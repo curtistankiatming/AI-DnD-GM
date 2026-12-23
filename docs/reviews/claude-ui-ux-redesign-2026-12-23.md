@@ -70,6 +70,8 @@ Alegreya Sans for everything you use. All three are free fonts inside the game.
 | Journal | Story, choices and what came of them, clues, people, quests, notes. |
 | Settings | Saves, three text sizes, day or night, the game master, the table's rules. |
 
+![The page after a won fight: what was won, what was found, and who is hurt](../images/end-of-fight.jpg)
+
 ![Five pages on a phone](../images/phone.jpg)
 
 ## Faults found on the way, and fixed
