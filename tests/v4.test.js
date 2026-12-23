@@ -203,7 +203,7 @@ test('support-oriented class refinements have real effects instead of enemy-only
 });
 
 test('ability rewards display the actual modifier and respect the cap of twenty',()=>{
-  let s=hero('fighter',4);const o=P.options(s.player,4).find(o=>o.id==='ability:con');assert.match(o.description,/14 → 16/);assert.match(o.description,/4 maximum HP/);
+  let s=hero('fighter',4);const o=P.options(s.player,4).find(o=>o.id==='ability:con');assert.equal(o.name,'+2 Constitution');assert.match(o.description,/from 14 to 16/);assert.match(o.description,/from \+2 to \+3/);assert.match(o.description,/4 maximum health/);
   s.player.abilities.str=19;s=act(s,{type:'choose-reward',level:4,optionId:'ability:str'});assert.equal(s.player.abilities.str,20);
 });
 

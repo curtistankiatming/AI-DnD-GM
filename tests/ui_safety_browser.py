@@ -1,197 +1,210 @@
-"""Batch 1 acceptance: real controls and temporary profiles; no real model calls."""
+"""Nothing a player did is lost without being asked. Real controls and temporary profiles; no real model calls."""
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.request import Request, urlopen
 from playwright.sync_api import expect
-from browser_begin import begin
-from workspace_browser import go, mode as choose_mode, instructions, scenario, model_settings
+from browser_begin import (LAPTOP, PHONE, begin, choose, close_sheet, compose, go, idle, model_settings, new_hero, outside, resize,
+                           snapshot, start, wishes)
 
 
-def choose(page, name):
-    dialog = page.locator('#sessionDecision')
-    expect(dialog).to_be_visible()
-    dialog.get_by_role('button', name=name, exact=True).click()
-    expect(dialog).to_have_count(0)
-
-
-def submit(page, text, mode='action'):
-    if mode=='instructions':
-        instructions(page,text)
-        return
-    choose_mode(page,mode)
-    page.locator('#actionInput').fill(text)
-    page.locator('#actionSubmitBtn').click()
-    expect(page.locator('#saveQuickBtn')).to_be_enabled()
+def hero(page, name):
+    page.wait_for_function('(name)=>Boolean(state)&&state.player.name===name&&!busy', arg=name)
 
 
 def save_as(page, slot):
-    go(page,'settings')
+    go(page, 'settings')
     page.locator('#saveSlotInput').fill(slot)
     page.locator('#saveBtn').click()
-    expect(page.locator('#saveStatus')).to_contain_text('Saved')
-    expect(page.locator('#saveStatus')).to_contain_text(slot)
-    expect(page.locator('#saveQuickBtn')).to_be_enabled()
+    expect(page.locator('#toastRegion')).to_contain_text(f'Saved as “{slot}”')
+    expect(page.locator('#saveStatus')).to_have_text('Saved')
+    idle(page)
 
 
-def select_save(page, slot):
-    go(page,'settings')
-    card = page.locator('#saveList .save-card').filter(has=page.get_by_text(slot, exact=True))
-    expect(card).to_have_count(1)
-    return card
+def saved(page, slot):
+    go(page, 'settings')
+    row = page.locator(f'#saveList [data-save-slot="{slot}"]')
+    expect(row).to_have_count(1)
+    return row
 
 
-def exercise_safety(page, output, offline):
-    expect(page.locator('#startCampaignBtn')).to_be_enabled()
-    expect(page.locator('#resumePanel')).to_be_visible()
-    page.locator('#titleNewBtn').click()  # the title page comes first
-    page.locator('#setupName').fill('Safety Hero A')
-    begin(page, 'Safety Hero A')
-    expect(page.locator('#playerIdentity')).to_contain_text('Safety Hero A')
+def exercise_safety(page, output, found, offline):
+    # The first story, under a name of its own; then a change that only the autosave has.
+    start(page, 'Safety Hero A')
+    expect(page.locator('#saveStatus')).to_have_text('Autosaved')
     save_as(page, 'ui-safety-a')
-    submit(page, 'Keep the weather calm.', 'instructions')
-    expect(page.locator('#saveStatus')).to_contain_text('Unsaved changes')
-    page.locator('#newGameBtn').click()
-    expect(page.locator('#returnToGameBtn')).to_be_visible()
-    page.locator('#setupName').fill('Safety Hero B')
+    wishes(page, 'Keep the weather calm.')
+    expect(page.locator('#saveStatus')).not_to_have_text('Saved')
+    # A new story asks what to do with this one. Cancel has the focus, and Escape loses nothing.
+    new_hero(page, 'Safety Hero B')
+    expect(page.locator('#returnToGameBtn')).to_contain_text('Safety Hero A')
+    before = snapshot(page)
     page.locator('#startCampaignBtn').click()
-    expect(page.locator('#sessionDecision')).to_be_visible()
-    expect(page.locator('#playerIdentity')).to_contain_text('Safety Hero A')
-    # Native modal focuses Cancel and Escape does not discard anything.
-    expect(page.locator('#sessionDecision button').first).to_be_focused()
-    page.screenshot(path=str(output / 'unsaved-warning.png'), full_page=True)
+    dialog = page.locator('#sessionDecision')
+    expect(dialog).to_contain_text('Safety Hero A')
+    expect(dialog.locator('button[value=cancel]')).to_be_focused()
+    page.screenshot(path=str(output / 'unsaved-warning.png'))
     page.keyboard.press('Escape')
-    expect(page.locator('#sessionDecision')).to_have_count(0)
-    expect(page.locator('#playerIdentity')).to_contain_text('Safety Hero A')
-    page.locator('#startCampaignBtn').click()
-    choose(page, 'Save and continue')
-    expect(page.locator('#playerIdentity')).to_contain_text('Safety Hero B')
-    expect(page.locator('#saveQuickBtn')).to_be_enabled()
-    second_slot = page.locator('#saveSlotInput').input_value()
-    assert second_slot != 'ui-safety-a'
+    expect(dialog).to_have_count(0)
+    idle(page)
+    assert snapshot(page) == before
+    expect(page.locator('#setupName')).to_have_value('Safety Hero B')
+    begin(page, 'Safety Hero B', 'save')
+    # The new hero never saves over the first one by default.
+    go(page, 'settings')
+    second = page.locator('#saveSlotInput').input_value()
+    assert second.lower() != 'ui-safety-a', second
     page.locator('#saveQuickBtn').click()
-    expect(page.locator('#saveStatus')).to_contain_text('Saved')
-    expect(page.locator('#saveStatus')).to_contain_text(second_slot)
-    expect(page.locator('#saveQuickBtn')).to_be_enabled()
-    go(page,'settings')
+    expect(page.locator('#saveStatus')).to_have_text('Saved')
+    idle(page)
+    second = page.evaluate('Game.saves.activeSlot')
+    assert second.lower() != 'ui-safety-a', second
+    # Writing over it by hand, deleting it: both name whose game it is, and Cancel leaves it be.
     page.locator('#saveSlotInput').fill('ui-safety-a')
     page.locator('#saveBtn').click()
-    expect(page.locator('#sessionDecision')).to_contain_text('Safety Hero A')
-    choose(page, 'Cancel')
-    select_save(page, 'ui-safety-a').get_by_role('button', name='Delete', exact=True).click()
-    expect(page.locator('#sessionDecision')).to_contain_text('Safety Hero A')
-    choose(page, 'Cancel')
-    select_save(page, 'ui-safety-a').get_by_role('button', name='Load', exact=True).click()
-    expect(page.locator('#playerIdentity')).to_contain_text('Safety Hero A')
-    expect(page.locator('#campaignInstructions')).to_have_text('Keep the weather calm.')
-    go(page,'adventure')
+    expect(dialog).to_contain_text('Safety Hero A')
+    choose(page, 'cancel')
+    saved(page, 'ui-safety-a').get_by_role('button', name='Delete').click()
+    expect(dialog).to_contain_text('Safety Hero A')
+    expect(dialog.locator('button[value=cancel]')).to_be_focused()
+    choose(page, 'cancel')
+    # "Keep a copy and go on" did keep what had only been in the autosave.
+    saved(page, 'ui-safety-a').get_by_role('button', name='Load').click()
+    hero(page, 'Safety Hero A')
+    assert page.evaluate('state.chat.instructions') == 'Keep the weather calm.'
+    # A message that was typed and not sent counts as something to lose.
+    compose(page)
     page.locator('#actionInput').fill('An unsent draft to keep.')
-    select_save(page, second_slot).get_by_role('button', name='Load', exact=True).click()
-    choose(page, 'Cancel')
+    saved(page, second).get_by_role('button', name='Load').click()
+    choose(page, 'cancel')
+    assert page.evaluate('state.player.name') == 'Safety Hero A'
+    go(page, 'adventure')
     expect(page.locator('#actionInput')).to_have_value('An unsent draft to keep.')
-    go(page,'adventure')
     page.locator('#actionInput').fill('')
-    page.locator('#newGameBtn').click()
-    expect(page.locator('#continueBtn')).to_contain_text('Safety Hero A')
-    page.locator('#continueBtn').click()
+    # The title page leads back to the running game, and after a reload offers the last one.
+    go(page, 'settings')
+    page.locator('#titlePageBtn').click()
+    page.locator('#returnToGameBtn').click()
     expect(page.locator('#setupOverlay')).to_be_hidden()
-    expect(page.locator('#playerIdentity')).to_contain_text('Safety Hero A')
-    select_save(page, second_slot).get_by_role('button', name='Delete', exact=True).click()
-    choose(page, 'Delete saved file')
-    expect(page.locator('#saveList')).not_to_contain_text(second_slot)
-    scenario(page,'Start Lantern Road')
-    expect(page.locator('#roadScenario')).to_contain_text('Active: wagon')
-    expect(page.locator('#storyChoices')).to_contain_text('Lantern Road')
-    expect(page.locator('#storyChoices')).not_to_contain_text('combat is active')
-    go(page,'party')
-    page.locator('#inventoryCards').get_by_role('button', name='Inspect', exact=True).first.click()
-    expect(page.locator('#sessionDecision')).to_be_visible()
-    choose(page, 'Close')
+    assert page.evaluate('state.player.name') == 'Safety Hero A'
+    page.reload(wait_until='load')
+    expect(page.locator('#continueBtn')).to_contain_text('Safety Hero A')
+    idle(page)
+    page.locator('#continueBtn').click()
+    hero(page, 'Safety Hero A')
+    saved(page, second).get_by_role('button', name='Delete').click()
+    choose(page, 'delete')
+    expect(page.locator(f'[data-save-slot="{second}"]')).to_have_count(0)
+    # From an empty table the autosave of another hero is not written over in silence either.
+    exercise_autosave_question(page)
     if not offline:
-        # A deliberately failed write must keep the current campaign open.
-        page.route('**/api/session/save', lambda route: route.fulfill(status=503, content_type='application/json', body='{"error":"Synthetic save failure"}'))
-        page.locator('#newGameBtn').click()
-        page.locator('#setupName').fill('Must Not Replace')
-        page.locator('#startCampaignBtn').click()
-        choose(page, 'Save and continue')
-        expect(page.locator('#toastRegion')).to_contain_text('Synthetic save failure')
-        expect(page.locator('#playerIdentity')).to_contain_text('Safety Hero A')
-        page.unroute('**/api/session/save')
-        page.locator('#returnToGameBtn').click()
+        exercise_failed_save(page)
         exercise_wait(page, output)
-    page.set_viewport_size({'width':390, 'height':844})
-    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    resize(page, *PHONE)
+    go(page, 'settings')
+    assert not outside(page), outside(page)
     page.screenshot(path=str(output / 'safety-mobile.png'), full_page=True)
-    (output / 'safety-summary.json').write_text(json.dumps({
-        'newCampaignSaveIsolation':True, 'saveAndContinue':True, 'cancelPreservesProgressAndDraft':True,
-        'overwriteWarning':True, 'deleteConfirmation':True, 'homeContinue':True,
-        'contextualEmptyState':True, 'equipmentInspection':True, 'failedSaveKeepsCampaign':not offline,
-        'modelWaitNavigationAndDraft':not offline, 'realModelCalls':0
-    }, indent=2), encoding='utf-8')
+    resize(page, *LAPTOP)
+
+
+def exercise_autosave_question(page):
+    page.reload(wait_until='load')
+    idle(page)
+    page.locator('#titleNewBtn').click()
+    page.locator('#setupName').fill('Safety Hero C')
+    page.locator('#startCampaignBtn').click()
+    dialog = page.locator('#sessionDecision')
+    expect(dialog).to_be_visible()
+    kept = page.evaluate("Game.saves.saves.find(s=>s.slot==='autosave').playerName")
+    expect(dialog).to_contain_text(kept)
+    expect(dialog.locator('button[value=cancel]')).to_be_focused()
+    page.keyboard.press('Escape')
+    expect(dialog).to_have_count(0)
+    assert page.evaluate("state===null&&Game.saves.saves.find(s=>s.slot==='autosave').playerName") == kept
+    begin(page, 'Safety Hero C', 'keep')
+    # The copy is on the list, under the first hero's name.
+    go(page, 'settings')
+    page.wait_for_function("(name)=>Game.saves.saves.some(s=>s.slot!=='autosave'&&s.playerName===name)", arg=kept)
+
+
+def exercise_failed_save(page):
+    """The disk refuses: the running game stays open, and says why."""
+    before = snapshot(page)
+    page.route('**/api/session/save', lambda route: route.fulfill(status=503, content_type='application/json', body='{"error":"Synthetic save failure"}'))
+    try:
+        new_hero(page, 'Must Not Replace')
+        page.locator('#startCampaignBtn').click()
+        choose(page, 'save')
+        expect(page.locator('#toastRegion')).to_contain_text('Synthetic save failure')
+        assert snapshot(page) == before
+    finally:
+        page.unroute('**/api/session/save')
+    page.locator('#returnToGameBtn').click()
+    expect(page.locator('#setupOverlay')).to_be_hidden()
 
 
 def exercise_wait(page, output):
-    arrived, release = threading.Event(), threading.Event()
-    requests = []
+    """While a slow model writes, the player can read on and type, and nothing is sent twice."""
+    arrived, release, requests = threading.Event(), threading.Event(), []
+
     class Model(BaseHTTPRequestHandler):
         def log_message(self, *_args):
             pass
+
         def do_POST(self):
-            body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
-            requests.append(body)
+            requests.append(json.loads(self.rfile.read(int(self.headers['Content-Length']))))
             arrived.set()
             if not release.wait(30):
                 self.send_error(504)
                 return
-            data = json.dumps({'choices':[{'finish_reason':'stop', 'message':{'content':json.dumps({'kind':'question','optionId':'','reply':'Synthetic description after a deliberate wait.'})}}]}).encode()
+            reply = {'kind': 'question', 'optionId': '', 'reply': 'Synthetic description after a deliberate wait.'}
+            data = json.dumps({'choices': [{'finish_reason': 'stop', 'message': {'content': json.dumps(reply)}}]}).encode()
             self.send_response(200)
-            self.send_header('Content-Type','application/json')
-            self.send_header('Content-Length',str(len(data)))
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(data)))
             self.end_headers()
             self.wfile.write(data)
-    base = page.url.rstrip('/')
-    with urlopen(base+'/api/ai/settings',timeout=5) as response:
-        original = json.load(response)['config']
-    model = ThreadingHTTPServer(('127.0.0.1',0),Model)
-    threading.Thread(target=model.serve_forever,daemon=True).start()
+
+    model = ThreadingHTTPServer(('127.0.0.1', 0), Model)
+    threading.Thread(target=model.serve_forever, daemon=True).start()
     try:
         model_settings(page)
-        page.locator('#aiProvider').select_option('local')
         page.locator('#localAIBase').fill(f'http://127.0.0.1:{model.server_port}/v1')
         page.locator('#localAIModel').fill('ui-wait-synthetic')
         page.locator('#localAIEnabled').check()
-        with page.expect_response(lambda r:r.url.endswith('/api/ai/settings') and r.request.method=='POST'):
-            page.get_by_role('button',name='Save AI settings',exact=True).click()
-        expect(page.locator('#saveQuickBtn')).to_be_enabled()
-        choose_mode(page,'question')
-        # Does not match the deterministic journal/road answer keywords.
+        page.locator('#aiSettingsSave').click()
+        expect(page.locator('#aiSettingsStatus')).to_contain_text('Settings saved')
+        close_sheet(page)
+        compose(page, 'question')
+        # Does not match the words the journal answers by itself.
         page.locator('#actionInput').fill('Describe the surrounding atmosphere.')
         page.locator('#actionSubmitBtn').click()
         assert arrived.wait(10), 'Synthetic model request did not arrive'
-        expect(page.locator('#waitNotice')).to_be_visible()
-        expect(page.locator('#saveQuickBtn')).to_be_disabled()
-        expect(page.locator('#actionSubmitBtn')).to_be_disabled()
-        expect(page.locator('#localAIModel')).to_be_disabled()
-        go(page,'journal')
-        expect(page.locator('#tabJournal')).to_be_visible()
-        go(page,'party')
-        page.locator('#inventoryCards').get_by_role('button',name='Inspect',exact=True).first.click()
-        choose(page,'Close')
-        go(page,'adventure')
+        wait = page.locator('#waitNotice')
+        expect(wait).to_contain_text('The game master is writing')
+        assert page.evaluate('busy')
+        for tab in ('journal', 'party', 'prepare', 'adventure'):
+            go(page, tab)
+        before = snapshot(page)
         page.locator('#actionInput').fill('Draft preserved during the wait.')
+        page.keyboard.press('Enter')  # not sent: one at a time
         page.keyboard.press('Control+s')
+        page.locator('#storyChoices button.choice:not([disabled])').first.click()
         expect(page.locator('#actionInput')).to_have_value('Draft preserved during the wait.')
-        page.screenshot(path=str(output/'model-wait.png'),full_page=True)
+        assert snapshot(page) == before
+        page.screenshot(path=str(output / 'model-wait.png'))
         release.set()
-        expect(page.locator('#waitNotice')).to_be_hidden(timeout=10000)
+        expect(wait).to_be_hidden(timeout=10000)
+        idle(page)
+        expect(page.locator('#storyProse')).to_contain_text('Synthetic description after a deliberate wait.')
         expect(page.locator('#actionInput')).to_have_value('Draft preserved during the wait.')
-        assert len(requests)==1
+        assert len(requests) == 1, len(requests)
         page.locator('#actionInput').fill('')
     finally:
         release.set()
-        try:
-            data=json.dumps({'config':original}).encode()
-            with urlopen(Request(base+'/api/ai/settings',data=data,headers={'Content-Type':'application/json','Origin':base}),timeout=5):
-                pass
-        finally:
-            model.shutdown();model.server_close()
+        model.shutdown()
+        model.server_close()
+    # Turning it off is one press, and the page that is open stays.
+    go(page, 'settings')
+    page.locator('#gmOffBtn').click()
+    expect(page.locator('#gmSetupBtn')).to_contain_text('Set up')
+    expect(page.locator('#workspace-settings')).to_be_visible()

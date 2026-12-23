@@ -33,16 +33,20 @@ test('a real item command still skips the model, and without AI the rules messag
   assert.match(JSON.stringify(off),/Name an item shown/);
 });
 
-test('a blocked expedition says another one is under way, not that a level is needed',()=>{
+test('a blocked expedition says another one is under way, not that a level is needed',async()=>{
   // Playtest: a level 15 hero saw a greyed "Depart" with "required level 13" while a chapter was in progress.
   const W=require('../src/world'),P=require('../src/progression'),{QUESTS,TOWNS}=require('../src/expansion');
   const q=QUESTS.road,s=E.createNewGame({classId:'ranger'});E.awardXp(s,P.XP_NEXT[q.level-1],[],'fixture');
   s.world.completed[q.unlock]={xp:0,gold:0};s.world.unlockedTowns=Object.keys(TOWNS);s.world.townId=q.town;s.story.nodeId=`town-${q.town}`;W.init(s);
   assert.equal(W.view(s).quests.find(c=>c.id==='road').canDepart,true);
-  s.world.activeQuest='bell';
-  const card=W.view(s).quests.find(c=>c.id==='road');
-  assert.equal(card.canDepart,false);assert.ok(card.busyWith);
-  assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname,'../public/expedition.js'),'utf8'),/Only one expedition can be under way at a time/);
+  // An adventure of the hero's own is under way, and the party is back in town for a rest.
+  const written=E.resolveAction(s,{type:'director-commission',draft:require('./fixtures/director-draft')()},()=>.5).state,own=Object.values(written.director.quests)[0];
+  Object.assign(written.world,{activeQuest:own.id,progress:{...written.world.progress,[own.id]:{node:`q-${own.id}-start`}}});
+  const card=W.view(written).quests.find(c=>c.id==='road');
+  assert.equal(card.canDepart,false);assert.equal(card.busyWith,own.name);
+  const page=await require('./helpers-page').openPage({game:written});await page.tab('prepare');
+  const row=page.text('[data-quest-id=road]');assert.match(row,new RegExp(`Finish “${own.name}” first\\.`));assert.doesNotMatch(row,/from level|at level|XP to go/);
+  assert.equal(page.names('[data-quest-id=road]').some(n=>/^Set out/.test(n)),false);assert.ok(page.find('Resume the journey'));
 });
 
 test('every Claude prompt that writes companions limits their habits',()=>{
