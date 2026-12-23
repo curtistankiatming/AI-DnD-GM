@@ -1,0 +1,115 @@
+/* The cover, the hero page and the shelf of saves (title.js). */
+.title-screen { min-height: 100vh; }
+/* A running game waits underneath while the cover is open. */
+.title-screen:not([hidden]) ~ .game { display: none; }
+.skip-link:has(+ .title-screen:not([hidden])) { display: none; }
+
+/* ---- The cover: the bell over Briarwatch, the title in the sky, and a caption strip like the one in the game. ---- */
+.cover { position: relative; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-height: 100vh; min-height: 100svh; overflow: hidden; background: var(--ink-sky); color: var(--text); }
+.cover-art { position: relative; grid-area: 1 / 1; margin-bottom: -112px; }
+.cover-title { position: relative; grid-area: 1 / 1; align-self: start; justify-self: start; padding: clamp(24px, 5.6vh, 72px) clamp(20px, 5vw, 96px) 30px; font: 600 clamp(4rem, min(12.6vw, 19.6vh), 16rem)/.79 var(--display); letter-spacing: -.01em; }
+.cover-title span { display: block; width: fit-content; }
+.cover-strip { position: relative; isolation: isolate; grid-area: 2 / 1; display: grid; grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); gap: 14px clamp(28px, 5vw, 90px); align-items: start; padding: 44px clamp(20px, 5vw, 96px) 34px; }
+.cover-strip::before { content: ""; position: absolute; inset: 0 0 -1px; z-index: -1; background: var(--page); clip-path: polygon(0 15px, 27% 4px, 58% 13px, 100% 0, 100% 100%, 0 100%); }
+.cover-line { grid-row: span 2; font: 400 1.5rem/1.28 var(--serif); text-wrap: balance; }
+.cover-buttons { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; }
+.cover-buttons .btn { min-height: 62px; padding: 10px 28px; font-size: 1.1875rem; }
+.cover-go { flex-direction: column; gap: 3px; align-items: flex-start; text-align: left; }
+.cover-go span { font-size: 1rem; font-weight: 500; text-wrap: balance; }
+.cover-more { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 26px; }
+.cover-note { color: var(--soft); } .cover-note.warn { color: var(--warn); }
+.cover-wait { min-height: 62px; color: var(--soft); }
+.cover-trouble { display: grid; gap: 8px; max-width: 34rem; }
+
+/* The bell rings once and its sound goes out over the village. */
+.bell { transform-box: fill-box; transform-origin: 50% 0; }
+.is-ringing .bell { animation: toll 2.6s .35s ease-in-out; }
+.is-ringing .arc { animation: sound 1.1s calc(.6s + var(--i) * 26ms) ease-out backwards; }
+@keyframes toll { 0%, 100% { transform: none; } 12% { transform: rotate(-17deg); } 30% { transform: rotate(14deg); } 48% { transform: rotate(-9deg); } 66% { transform: rotate(5deg); } 84% { transform: rotate(-2deg); } }
+@keyframes sound { 0% { opacity: 0; } 30% { opacity: 1; fill: var(--ink-light); } }
+
+/* ---- The other pages: the picture stays on the left, as it will in the game. ---- */
+.leaf-poster { position: fixed; inset: 0 auto 0 0; width: var(--poster); overflow: hidden; background: var(--page); color: var(--text); display: flex; flex-direction: column; justify-content: flex-end; }
+.leaf-art { position: absolute; inset: 0 0 96px; }
+.leaf-words { position: relative; isolation: isolate; display: grid; gap: 10px; padding: 32px clamp(20px, 2.2vw, 36px) 28px; }
+.leaf-words::before { content: ""; position: absolute; inset: 0 0 -1px; z-index: -1; background: var(--page); clip-path: polygon(0 11px, 41% 3px, 100% 15px, 100% 100%, 0 100%); }
+.poster-name { font: 700 2.25rem/1 var(--serif); overflow-wrap: anywhere; }
+.poster-book { font: 600 clamp(2.25rem, 3.3vw, 3.5rem)/.92 var(--display); text-wrap: balance; }
+.with-you { display: grid; grid-template-columns: 1fr auto; gap: 8px 18px; align-items: center; color: var(--soft); }
+.with-faces { display: flex; gap: 10px; color: var(--text); }
+/* Your colours: a pennant hung over the village, with the crest of the class you picked. */
+.pennant { position: absolute; top: 0; left: clamp(20px, 2.2vw, 36px); width: 128px; height: 218px; }
+.pennant::before, .pennant::after { content: ""; position: absolute; inset: 0; background: var(--ink-light); clip-path: polygon(0 0, 100% 0, 98% 100%, 51% 82%, 2% 98%); }
+.pennant::after { inset: 0 7px 11px; background: var(--ink-near); }
+.pennant > span { position: absolute; z-index: 1; inset: 0 0 34px; display: grid; place-items: center; color: var(--ink-light); animation: settle .28s ease-out; }
+.pennant .icon { width: 78px; height: 78px; }
+
+.leaf-page { margin-left: var(--poster); padding: 12px clamp(20px, 5vw, 72px) 34px; display: grid; gap: 22px; max-width: 960px; }
+.leaf-back { justify-self: start; margin-left: -10px; }
+.leaf-head { display: grid; gap: 8px; } .leaf-head h1 { font: 600 2.75rem/1 var(--display); }
+.leaf-label { font: 700 1.1875rem/1.25 var(--sans); }
+.name-row { display: grid; grid-template-columns: minmax(0, 20rem) auto; gap: 6px 12px; justify-content: start; align-items: center; } .name-row .field { grid-column: 1 / -1; }
+#setupName { min-height: 52px; font-size: 1.3125rem; font-weight: 700; } .name-row .btn { min-height: 52px; }
+.classes { display: grid; gap: 12px; }
+.class-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.4rem, 30%)), 1fr)); gap: 10px; }
+.class-cards > button, .pasts > button { position: relative; isolation: isolate; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; align-items: center; align-content: start; padding: 14px; border: 0; background: none; text-align: left; line-height: 1.3; cursor: pointer; }
+.class-cards > button::before, .pasts > button::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--raised); clip-path: var(--cut-a); }
+:is(.class-cards, .pasts) > button:nth-child(3n+2)::before { clip-path: var(--cut-b); } :is(.class-cards, .pasts) > button:nth-child(3n)::before { clip-path: var(--cut-c); }
+/* Picked: dark paper and a gold crest, by day and by night, so that Begin stays the only lit thing after dark. */
+:is(.class-cards, .pasts) > button[aria-checked="true"] { color: var(--ink-light); } :is(.class-cards, .pasts) > button[aria-checked="true"]::before { background: var(--ink-near); }
+@media (hover: hover) { :is(.class-cards, .pasts) > button[aria-checked="false"]:hover::before { background: var(--sunk); } }
+.class-cards strong { font-size: 1.1875rem; } .class-cards > button > span:last-child { grid-column: 1 / -1; text-wrap: balance; }
+.crest { position: relative; isolation: isolate; display: grid; place-items: center; width: 44px; height: 50px; flex: none; color: var(--place); }
+.crest::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--sunk); clip-path: polygon(3% 5%, 50% 0, 98% 4%, 94% 62%, 50% 100%, 7% 60%); }
+.crest .icon { width: 28px; height: 28px; margin-top: -5px; } .save > .crest { padding-bottom: 6px; font-size: 1.1875rem; font-weight: 700; } .save > .crest .icon { margin-top: 0; }
+[aria-checked="true"] > .crest { color: var(--ink-near); } [aria-checked="true"] > .crest::before { background: var(--ink-light); }
+.class-page > h3 { grid-column: 1 / -1; margin-bottom: -6px; }
+.class-page { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 16px 32px; padding: 8px 2px 0; }
+.class-facts { display: grid; gap: 12px; align-content: start; } .class-facts dt { color: var(--soft); }  .class-facts dd { font-weight: 500; }
+.class-moves { display: grid; gap: 12px; align-content: start; } .class-moves li { display: grid; grid-template-columns: 30px 1fr; gap: 12px; } .class-moves .icon { width: 30px; height: 30px; color: var(--place); }
+.more { display: grid; justify-items: start; gap: 2px; } .more.is-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; }
+.details { display: grid; gap: 30px; } .details > section { display: grid; gap: 11px; }
+.pasts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 10px; } .pasts > button { grid-template-columns: 1fr; } .pasts strong { font-size: 1.0625rem; } .pick-more { color: var(--soft); } [aria-checked="true"] > .pick-more { color: inherit; }
+.abilities { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 14px 32px; }
+.ability { display: flex; align-items: center; justify-content: space-between; gap: 14px; } .ability p { display: grid; line-height: 1.3; }
+.stepper { display: flex; align-items: center; gap: 4px; flex: none; } .btn-step { width: 44px; padding: 0; font-size: 1.375rem; }
+.score { display: grid; justify-items: center; width: 40px; line-height: 1.1; } .score b { font-size: 1.25rem; } .score small { font-size: .9375rem; color: var(--soft); }
+.practice { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; } .practice .field:nth-child(2) { flex: 1 1 15rem; max-width: 26rem; }
+
+.begin-bar { position: sticky; z-index: 10; bottom: 0; margin-left: var(--poster); }
+.begin-bar::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--raised); clip-path: polygon(0 5px, 38% 0, 71% 6px, 100% 1px, 100% 100%, 0 100%); }
+.begin-bar > div { display: flex; align-items: center; justify-content: space-between; gap: 18px; max-width: 960px; padding: 16px clamp(20px, 5vw, 72px); font-weight: 500; }
+.begin-bar .btn { min-width: 170px; min-height: 52px; font-size: 1.1875rem; }
+
+/* The bar must not hide what the keyboard is on. */
+html:has(.begin-bar) { scroll-padding-bottom: 116px; } #startCampaignBtn { scroll-margin-bottom: -116px; }
+:is(.cover-more, .more) > .link { min-height: 44px; }
+
+.saves { display: grid; gap: 10px; }
+.save { display: flex; align-items: center; gap: 16px; padding: 13px 14px 13px 16px; }
+.save-words { display: grid; line-height: 1.32; min-width: 0; overflow-wrap: anywhere; } .save-words strong { font-size: 1.125rem; }
+.save-actions { display: flex; gap: 4px; margin-left: auto; flex: none; }
+
+@media (max-width: 899px) {
+  .cover { grid-template-rows: minmax(108vw, 1fr) auto; } .cover-art { position: absolute; grid-area: 1 / 1 / 2 / 2; inset: 0 0 auto; height: max(162.5vw, calc(100% + 110px)); margin: 0; }
+  .cover-title { font-size: 16.6vw; line-height: .82; padding: clamp(16px, 4.6vh, 48px) 20px 0; } .cover-title span:nth-child(-n+2) { display: inline; }
+  .cover-strip { grid-template-columns: minmax(0, 1fr); padding: 34px 20px calc(20px + env(safe-area-inset-bottom, 0px)); }
+  .cover-line { font-size: 1.25rem; } .cover-buttons { flex-direction: column; } .cover-buttons .btn { min-height: 54px; }
+  .cover-more { display: grid; justify-items: start; }
+  .leaf-poster { position: relative; width: auto; height: clamp(104px, 31vw, 260px); } .leaf-art { inset: -4vw 0 auto; height: 52.3vw; } .leaf-words { display: none; }
+  .pennant { left: auto; right: 22px; width: 62px; height: 104px; } .pennant::after { inset: 0 4px 6px; } .pennant > span { inset: 0 0 16px; } .pennant .icon { width: 38px; height: 38px; }
+  .leaf-page { margin-left: 0; padding: 22px 18px 28px; }
+  .leaf-back { position: absolute; top: 8px; left: 10px; margin: 0; min-height: 40px; padding: 5px 12px; font-size: .9375rem; color: #fff; } .leaf-back::before { background: color-mix(in srgb, var(--ink-near) 82%, transparent); }
+  .begin-bar { margin-left: 0; } .begin-bar > div { padding: 10px 18px calc(10px + env(safe-area-inset-bottom, 0px)); } .begin-bar .btn { min-width: 118px; }
+  .class-page { grid-template-columns: minmax(0, 1fr); }
+  .save { gap: 12px; padding: 12px 8px 12px 14px; } .save-actions { flex-direction: column; align-items: stretch; }
+}
+@media (min-width: 600px) and (max-width: 899px) { .cover { grid-template-rows: minmax(0, 1fr) auto; } .cover-art { height: calc(100% + 60px); } .cover-art > .art-frame { left: -20%; } .cover-buttons { flex-direction: row; } }
+/* A phone on its side: the picture and the words stand next to each other. */
+@media (max-width: 899px) and (orientation: landscape) and (max-height: 520px) {
+  .leaf-poster { height: 58px; } .pennant { height: 54px; } .pennant > span { inset: 0 0 10px; } .pennant .icon { width: 28px; height: 28px; }
+  .cover { grid-template: minmax(0, 1fr) / minmax(0, 1.15fr) minmax(0, 1fr); } .cover-art { position: relative; height: auto; margin: 0 -26px 0 0; } .cover-title { font-size: min(9.4vw, 21vh); } .cover-title span:nth-child(-n+2) { display: block; } .cover-buttons { flex-direction: column; } .cover-art > .art-frame { left: 0; }
+  .cover-strip { grid-area: 1 / 2; align-content: center; padding: 20px 24px 20px 46px; } .cover-strip::before { inset: 0 -1px 0 0; clip-path: polygon(15px 0, 100% 0, 100% 100%, 9px 100%, 20px 62%, 5px 30%); }
+}
+@media (max-width: 479px) { .save > .crest { display: none; } }
+@media (max-width: 359px) { .pennant { right: 14px; width: 50px; height: 88px; } .leaf-page { padding-inline: 14px; } }
