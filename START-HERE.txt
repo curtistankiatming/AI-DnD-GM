@@ -9,8 +9,8 @@ THE QUICK WAY TO PLAY (Windows, full source)
 2. Extract the source ZIP to its own new folder.
 3. Double-click run-local.bat. The first run installs one small library, then
    the game opens in your browser at http://localhost:4173.
-4. Press "New adventure" on the title page, give your hero a name and pick a
-   class.
+4. Press "New story" on the title page. A hero is ready for you: change the name
+   and the class if you like, or just begin.
 On other systems, run "npm install" once and then "npm start".
 
 PLAY WITH THE CLAUDE AI GAME MASTER (optional, recommended)
@@ -19,9 +19,9 @@ story, and after the first story it can write new adventures for you. The game
 still rolls the dice and tracks items, gold and experience.
 1. Get an API key from console.anthropic.com, under API keys. Usage is billed
    to your Anthropic account.
-2. When you create your hero, choose "Claude AI game master", paste the key
-   into the box and press "Save key and test". That is all.
-   (Already playing? Open Settings, then "AI settings", and use the same box.)
+2. Press "Add an AI game master" on the title page, paste the key into the box
+   and press "Save the key and connect". That is all.
+   (Already playing? Open Settings, then "Set up an AI game master".)
 The key stays on this computer in a private file and is never put in a save.
 Without a key the game works fully offline with its written story and choices.
 A local model server can be used instead of Claude; see GAME-GUIDE.md.

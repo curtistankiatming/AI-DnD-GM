@@ -96,9 +96,9 @@ Three settlements provide preparation hubs:
 - **Ashford Crossing:** trade, better equipment, the bridge and archive contracts.
 - **Highpass Watch:** later expeditions, the regional crisis, advancement trial and aftermath.
 
-Services are functional: free civic recovery; paid inn benefits; condition treatment; a one-use saving-throw blessing; a practice arena; shop purchases and sales; equipment upgrades; two crafting recipes; shared storage; briefings; companion conversations and personal rewards; faction reputation and price effects; and an expedition board. Basic recovery remains free so an empty purse cannot trap a campaign. Supplies and equipment are shared across the party.
+Services are functional: free civic recovery; paid inn benefits; condition treatment; a one-use saving-throw blessing; a practice arena; shop purchases and sales; equipment upgrades; two crafting recipes; shared storage; briefings; companion conversations and personal rewards; faction reputation and price effects; and a notice board. Basic recovery remains free so an empty purse cannot trap a campaign. Supplies and equipment are shared across the party.
 
-Read a briefing before departing. The preparation panel discusses **only discovered threats**, not hidden encounter answers. Rope, a climbing kit, a shuttered lantern, tools, holy water, antitoxin and a storm grounder can support explicitly named approaches. A tool is passive unless its card provides a Use button; it does not need to be consumed to supply a listed check bonus.
+Read a briefing before departing. The notice board speaks only of **threats you have discovered**, not hidden encounter answers. Rope, a climbing kit, a shuttered lantern, tools, holy water, antitoxin and a storm grounder can support explicitly named approaches. A tool is passive unless its card provides a Use button; it does not need to be consumed to supply a listed check bonus.
 
 ### Wandering merchants
 
@@ -121,7 +121,7 @@ Stock and appearances persist across menu changes, travel and saves. Town stock 
 | 9 | +2 to objective checks and another Technique use |
 | 10 | The Oath of the Road trial, which teaches your class mastery skill, and a subsequent expedition |
 
-Talent choices appear in the development panel. They cannot be silently selected twice. XP, the next unlock, and outstanding rewards remain visible. Companions share the earned level.
+Talent choices appear under **Party → Growth**. They cannot be silently selected twice. XP, the next unlock, and outstanding rewards remain visible. Companions share the earned level.
 
 The trial can be retried without losing anything to one unlucky check. Heroes who chose a specialization at level 10 in an earlier version keep it as their 2nd job branch.
 
@@ -154,11 +154,11 @@ attack, Armor Class and saving throw bonuses from all sources together stop at +
 | Bard | Song of Rest | Jack of All Trades, Cutting Words | Lorekeeper / Battle Cantor / Envoy |
 
 Branch skills use the Advancement resource (2 uses per long rest, 3 from level
-30, 4 with the 3rd job, 5 with the 4th). The **job tree** in the development panel (Town tab) shows your 1st job,
+30, 4 with the 3rd job, 5 with the 4th). The **job tree** under **Party → Growth** shows your 1st job,
 all three 2nd-job branches with their skills and the 3rd and 4th jobs each one
 leads to, which skills you have learnt, and your next skill. Once you choose a
-branch, the other two are greyed out. In combat, the skill bar groups your
-actions into 1st, 2nd, 3rd and 4th job skills.
+branch, the other two are greyed out. In a fight, your moves are grouped by what they do:
+attack, guard and heal, items, and orders.
 
 A weapon skill never makes fewer strikes than the Attack action: a fighter's
 one-strike skill adds two plain follow-up strikes. Outside the hero's final
@@ -185,7 +185,7 @@ takes it first.
 
 ### Companions and equipment
 
-Orin and Maren start with the hero; Nessa can join through the original story or be recruited in town once eligible. A party with an empty place can hire someone at a tavern night, which opens only at turns in the story (from the Oath of the Road at level 10) and lasts until the party next sets out. Each night 2 or 3 people from a roster of 100 are there, picked at random; whoever you meet and do not hire moves on for good. Hires cost a one-off fee that grows with the square of the hero's level (about a tenth to a third of the gold a typical hero carries at that level, and never more than half of what you carry), have no personal quest, have their own say after each chapter, and have a part in the endings of Books Two, Three and Four. Companions have independent initiative, growing HP/resources, equipment, and distinct Aggressive, Balanced, Protective and Support policies. One free order per round can direct focus, protection or objective help. Support sometimes assists instead of attacking: inspect the mechanics feed to see the actual action.
+Orin and Maren start with the hero; Nessa can join through the original story or be recruited in town once eligible. A party with an empty place can hire someone at a tavern night, which opens only at turns in the story (from the Oath of the Road at level 10) and lasts until the party next sets out. Each night 2 or 3 people from a roster of 100 are there, picked at random; whoever you meet and do not hire moves on for good. Hires cost a one-off fee that grows with the square of the hero's level (about a tenth to a third of the gold a typical hero carries at that level, and never more than half of what you carry), have no personal quest, have their own say after each chapter, and have a part in the endings of Books Two, Three and Four. Companions have independent initiative, growing HP/resources, equipment, and distinct Aggressive, Balanced, Protective and Support policies. One free order per round can direct focus, protection or objective help. Support sometimes helps instead of attacking; what each of them did is told on the fight page.
 
 Each companion has a personal request tied to a regional expedition. Resolve the follow-up conversation in town for a mechanical choice: Watchful defense or Decisive attack/casting support. At level 7, completed personal quests unlock a once-per-encounter party combination that consumes the hero's bonus action and a Technique use. Bonds also affect relevant exploration assistance.
 
@@ -201,61 +201,92 @@ Combat objectives include rescuing people, securing crossings and releasing ward
 
 Retreat and defeat return the party to safety with a disclosed rescue cost, preserving XP, equipment and discoveries. Recovery and a retry route remain available. Finishing a quest, revisiting a scene, reloading, resting, or practicing cannot repeatedly grant the same objective reward. Story, Standard and Gritty difficulties adjust encounter pressure, not item truth or hidden dice manipulation.
 
-## Controls and recommended first session
+## The five pages, and a first session
 
-Choose a class preset or a legal 27-point allocation. Follow the opening story choices before expecting the regional board to unlock. Use the mechanics feed for rolls, damage, support and transaction results. At a town, expand a service heading, recover, inspect development choices, talk to companions, and review the next briefing. Spend only what supports your plan; basic lodging is free.
+![Five pages on a phone](docs/images/phone.jpg)
 
-During initiative, choose an action and an explicit target when requested, optionally use a bonus action and one companion order, then End Turn. Companion turns resolve automatically. Condition labels identify timed expiry turns; some effects instead last until their next attack/save/hit.
+| Page | What it is for |
+| --- | --- |
+| **Story** | The scene, what your last choice led to, and what you can do now. Fights are here too. |
+| **Party** | One page for each of you: health, gear and skills. Then the shared **Pack**, and **Growth** with your path of jobs and anything you still have to choose. |
+| **Journal** | Your story so far, the choices you made and what came of them, clues, people, quests and your own notes. |
+| **Town** | A street of doors: notice board, inn and shrine, outfitter, smith, companions, storage, the road, and records. |
+| **Settings** | Saves, text size, day or night colours, the game master, and the rules of this table. |
 
-Free text recognizes supported purchases, sales, equipping, item use and visible story approaches. Examples: `buy two healing potions`, `equip dueling blade`, `use healing potion on Maren`. A fuzzy match to a story approach asks for confirmation before rolling or moving. Unsupported or ambiguous requests are rejected honestly. This is **not unlimited natural-language world simulation**; the visible options remain the most reliable interface.
+A new hero is ready to go; the name, class, difficulty, background and ability
+scores (27 points) can all be changed first. Follow the opening story before you
+expect the notice board to offer regional work.
+
+**Choices.** The ring beside a choice is the chance that it works. Under it is who
+rolls, what they add and what they need. When you choose, the die lands on the same
+page and the story goes on from there. A choice that goes wrong still moves the
+story on.
+
+**Fights.** Pick an enemy, then a move; the button at the bottom says what is about
+to happen and the chance. Each turn you have one action and, if you have a move for
+it, one bonus action. You can also give your companions one order a round. Then end
+your turn: companions and enemies act by themselves. Press a condition on anyone to
+read what it does and how long it lasts. Afterwards one strip says what you won and
+who is hurt.
+
+**Town.** The notice board says what to do before you set out, for example when
+somebody is hurt or a companion wants a word. The outfitter lists what is better
+than what you wear first, and says who it is for and what it changes. A bed at the
+inn is always free.
+
+**Typing instead.** Open **Type a message** under the choices and pick Do, Say or
+Ask. Without an AI game master, the game understands purchases, sales, equipping,
+using items, the choices on the page and questions about the rules. Examples: `buy
+two healing potions`, `equip dueling blade`, `use healing potion on Maren`, `what is
+advantage?`. Before a typed choice rolls anything, you see it with its chance and
+can still say no. With an AI game master you can try anything you can describe.
 
 ## Saves and upgrading
 
-Quick Save and the Saves tab use JSON files under `saves/` by default. `SAVE_DIR` can point to a different directory. Save/load includes equipment assignments, partial item charges, currency, shop stock, merchant meetings, companion progression, choices and mid-combat objectives.
+The game saves itself after every move, and **Settings → This game** keeps extra copies under a name of your own. Saves are JSON files under `saves/` by default. `SAVE_DIR` can point to a different directory. Save/load includes equipment assignments, partial item charges, currency, shop stock, merchant meetings, companion progression, choices and mid-combat objectives.
 
 For a fresh V4 playthrough, start a new campaign. Compatible **Story Engine V3** JSON saves can be copied from the backup into the new `saves/` directory and loaded. The loader adds V4 systems; existing authored discoveries and identity are retained. Test coverage includes representative V3 migration, not every possible old save. V2 identity migration restarts the authored adventure rather than preserving the obsolete random world. Do not import the separate Bellfire Echoes build's saves. Keep original save backups: V4 saves are not intended for older versions.
 
 ## Chat, journal and optional local AI
 
-The game's chat separates Action, Dialogue, Question and Campaign Instructions.
-Instructions replace previous preference text and are saved with the campaign;
-`/instructions clear` clears them. A model proposal must be confirmed before a
-roll, inventory change or scene transition. Combat still uses explicit controls.
-Exact supported commands and journal questions can work without a model.
+The message box separates Do, Say and Ask. **Settings → Your wishes for the game
+master** replaces earlier wishes and is saved with the story; `/instructions clear`
+clears them. Anything a model proposes must be confirmed before a roll, a change to
+your items or a new scene. Fights use the moves on the page. Supported commands,
+questions about the rules and questions about your journal work without a model.
 
-Start Courier at the Ferry or Lantern Road from Briarwatch. Lantern Road connects
+Start the courier at the ferry or Lantern Road from the notice board in Briarwatch. Lantern Road connects
 wagon repairs, a crossing and medicine delivery, with trust, timing, a sealed-letter
 promise and one-time follow-up. The journal distinguishes verified facts, rumors,
 promises, relationships and leads. `/journal` gives a recap; `/note text` adds an
-unverified reminder; `/forget-note note-1` removes it. The panel has equivalent
-controls. Twelve note slots allow up to 400 characters each; notes grant no rewards
+unverified reminder; `/forget-note note-1` removes it. **Journal → Notes** does the
+same. Twelve note slots allow up to 400 characters each; notes grant no rewards
 and are excluded from regular model prompts.
 
 AI is optional and off by default. Three providers are available under
-**Settings → AI settings**:
+**Settings → Game master**:
 
-- **Claude API (recommended).** When you create a hero, choose **Claude AI game
-  master**, paste your API key (from console.anthropic.com) and press **Save key
-  and test**. The same key box is in **Settings → AI settings**. The game writes
+- **Claude (recommended).** Press **Set up an AI game master** (or **Add an AI game
+  master** on the title page), paste your API key (from console.anthropic.com) and
+  press **Save the key and connect**. The game writes
   the key to the git-ignored `.env` beside `package.json` (never to a save),
   turns the AI game master on and checks the key with one tiny request. Editing
   `.env` by hand (`ANTHROPIC_API_KEY=`) still works; restart the game afterwards.
   The model (Opus 5.5 by default; Sonnet 5.5 and Haiku 5.5 are faster and
-  cheaper), thinking effort and wait limit are under **Advanced settings**. Each
+  cheaper), thinking effort and wait limit are under **More settings**. Each
   chat turn is one API request and is billed to your Anthropic account.
   `run-local.bat` installs the Claude library on first run; from a terminal, run
   `npm install` once.
-- **OpenAI API.** Choose **OpenAI** under AI service, type a model ID
-  (`gpt-6.2-sol` by default, or press **List my OpenAI models**), paste your key
-  from platform.openai.com, tick **Turn on the AI game master** and press **Save
-  AI settings**. The key goes to the same git-ignored `.env` as
+- **OpenAI.** Choose **OpenAI**, paste your key from platform.openai.com and press
+  **Save the key and connect**. The model is `gpt-6.2-sol` unless you pick another
+  one under **More settings**. The key goes to the same git-ignored `.env` as
   `OPENAI_API_KEY`, never to a save, and the game checks it with one tiny
   request. OpenAI plays the full game master, just like Claude, and each chat
   turn is billed to your OpenAI account. Thinking effort and wait limit are
-  under **Advanced settings**. Nothing extra needs installing.
-- **Local model server.** Start Bionic or another compatible local server, choose
-  **Local model server**, then list and explicitly select the installed
-model ID. The usual address is `http://127.0.0.1:1234/v1`. Compact/Balanced/Expanded
+  under **More settings**. Nothing extra needs installing.
+- **A model on this computer.** Start LM Studio, Ollama, Bionic or another
+  compatible local server, choose **A model on this computer**, press **Look for my
+  models** and pick one. The usual address is `http://127.0.0.1:1234/v1`. Compact/Balanced/Expanded
 are request workloads, not certifications of a model size. The chat connection
 allows ten minutes per request; a proposal and later narration can be separate
 requests. The provider rejects overlapping work instead of retrying or silently
@@ -269,7 +300,7 @@ load them; inference may trigger the local server's just-in-time loading.
 
 ### Improvised actions (Claude only)
 
-In Action mode, describe anything sensible your hero tries. If no listed approach
+With **Do** picked, describe anything sensible your hero tries. If no listed approach
 fits, Claude proposes how to resolve it: a skill (or ability), a difficulty, what
 happens on success and failure, a reward and a risk. Before anything happens you
 see the roll you need and your chance. The engine enforces the limits:
@@ -287,8 +318,8 @@ Successful discoveries appear in the journal as *established* facts.
 
 ### Story director: new adventures (Claude only)
 
-After the bell chapter, every town's expedition board has **Ask the GM for a new
-adventure**. Type an optional wish in the message box first, or use
+After the bell chapter, every town's notice board has a place to ask the game master
+for a new adventure, with room for a wish. You can also type
 `/adventure <wish>` in chat. Claude writes a complete expedition in the same
 shape as the authored ones: a briefing, an investigation, an approach, a crisis
 with a peaceful resolution and a fight-side objective, an opponent, and two or
@@ -339,7 +370,7 @@ the same battle XP as winning the fight. The authored Briarwatch campaign (level
 1 to 10) keeps its hand-tuned quest and battle rewards.
 
 Before you depart on an AI adventure you can choose its difficulty on the
-expedition board:
+notice board:
 
 | Difficulty | Challenge | Rewards |
 | --- | --- | --- |
@@ -363,7 +394,7 @@ as levels, and boons picked then return when renown starts after level 100.
 ### Renown: progression after level 100
 
 After level 100, once the 4th job is learnt, every 26,750 XP earns a **renown rank**, without end. Each rank
-gives one boon, chosen in the character development panel. Boons stack up to a
+gives one boon, chosen under **Party → Growth**. Boons stack up to a
 limit, so they never break the d20 maths:
 
 | Boon | Effect per pick | Limit |
@@ -379,14 +410,14 @@ limit, so they never break the d20 maths:
 When every boon is full (18 ranks), ranks still record your legend. AI-directed
 adventures add half your renown rank, up to 6, to their enemy health and damage.
 
-Story narration uses the same AI settings: tick **AI narration for story
-scenes** to have the selected provider narrate resolved story choices and combat.
+Story narration uses the same AI settings: under **More settings** you choose whether
+the game master also tells what comes of the written choices and the fights.
 The older `AI_NARRATOR`/`AI_MODEL`/`LM_STUDIO_BASE_URL` environment variables were
-removed; use the settings panel instead.
+removed; use the settings page instead.
 
 The engine resolves rules first. The model receives bounded public facts, current
 combat resources and confirmed events; hidden facts are omitted. Its prose can
-still be wrong and is not an executable result. The mechanics feed is authoritative.
+still be wrong, but it never changes what the game has worked out.
 Loading restores saved narration or a current-state recap without another roll.
 Offline browser HTML never calls a model. Generated adventures use the existing
 rules, towns, items and enemy formulas; Claude cannot add new mechanics.

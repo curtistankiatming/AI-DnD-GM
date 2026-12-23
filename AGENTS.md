@@ -52,6 +52,21 @@
   generated content is re-bounded on load.
 - Tests and CI never call the paid Claude API or a real model: inject a fake
   client (see `tests/claude-ai.test.js`) or use isolated loopback mocks.
+- The interface (`public/`) is presentation: it draws what `src/engine-view.js`
+  gives it and sends one action at a time. No rule, number or price is worked out
+  in the browser. `public/app.js` holds the frame (tabs, sheets, toasts, saves) as
+  `window.Game`; each page has its own file (`story.js`, `combat.js`, `party.js`,
+  `journal.js`, `town.js`, `settings.js`, `title.js`); `dom.js` builds and patches
+  elements; `passage.js` turns narration and events into what the page shows;
+  `places.js` picks the drawn scene for where the party is (`art-*.js`); `theme.js`
+  makes the page colours from the scene's six inks. Read
+  `docs/reviews/claude-ui-ux-redesign-2026-12-23.md` before changing how it looks.
+- Interface words: plain sentences a new player understands. No DC, HP maths,
+  engine ids, "mode", "proposal" or "panel". A result appears next to the button
+  that was pressed; an answer that changes nothing never replaces the page.
+- What the player decided is read through `src/decisions.js` only (Journal, song
+  and storyteller agree). The people in the Journal are in `src/data/people.json`,
+  the rules answers without AI in `src/glossary.js`.
 - Authored content lives in `src/data/*.json`. Edit the data, not the loaders;
   `tests/content-data.test.js` checks that every reference resolves.
 - Hosted mode (`HOSTED=1`, `src/hosted.js`, docs/HOSTED.md) runs the game for

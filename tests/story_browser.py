@@ -269,7 +269,8 @@ def exercise_first_fight(page, output, found):
     if fighting(page):
         found.check(still(page) == place, f'an attack scrolls the fight from {place} to {page.evaluate("scrollY")}')
         expect(page.locator('#quickAttack')).to_be_focused()
-        expect(page.locator('#quickAttack')).to_have_attribute('aria-disabled', 'true')
+        # The action is spent: no second attack is offered. A hero who was hurt first is reminded of the bonus action instead.
+        expect(page.locator('#quickAttack:not([aria-disabled=true])[data-action-id]')).to_have_count(0)
         expect(page.locator('dialog[open]')).to_have_count(0)
         expect(page.locator('#combatLog')).to_contain_text(re.compile('hit|miss|damage', re.I))
     page.screenshot(path=str(output / 'fight-after-attack.png'))
