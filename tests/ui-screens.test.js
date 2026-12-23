@@ -65,7 +65,7 @@ test('a night at the inn, a blessing and a purchase answer in their own row and 
   const hurt=inTown();hurt.player.hp=5;let page=await openPage({game:hurt});await place(page,'Inn and shrine');
   await page.press(/^Sleep here/);answered(page,'service-civic-rest',{type:'town-service',serviceId:'civic-rest'},/Everyone slept well/);assert.equal(page.view.player.hp,page.view.player.maxHp);
   page.sent.length=0;await page.press(/^Bless yourself/);answered(page,'service-blessing',{type:'town-service',serviceId:'blessing',targetId:'player'},/You are blessed/);
-  page=await openPage({game:inTown()});await place(page,'Outfitter');await page.press(/^Buy Potion of Healing/);answered(page,'good-healing-potion',{type:'buy',market:'town',itemId:'healing-potion',quantity:1},/Bought for 15 gold\. You have 2 now/);
+  page=await openPage({game:inTown()});await place(page,'Outfitter');await page.press(/^Buy, .*: Potion of Healing$/);answered(page,'good-healing-potion',{type:'buy',market:'town',itemId:'healing-potion',quantity:1},/Bought for 15 gold\. You have 2 now/);
   await page.tab('adventure');assert.match(page.text('#narrationCard'),/The square is quiet/);assert.equal(page.$$('.receipt').length,0,'an old answer does not follow the player to another page');
 });
 test('the inn promises the temporary health that it then gives',async()=>{
@@ -78,12 +78,12 @@ test('the inn promises the temporary health that it then gives',async()=>{
 test('what was bought can be put on in the shop: the comparison comes true and the story stays as it was',async()=>{
   const page=await openPage({game:inTown()});await place(page,'Outfitter');const maren=()=>page.view.party.find(a=>/Maren/.test(a.name)),before=maren().ac;
   const at=()=>row(page,'good-studded-leather'),promised=Number(/Best for Maren: \+(\d+) armour/.exec(page.text(at()))[1]);
-  await page.press(/^Buy Studded Leather/);page.sent.length=0;await page.press('Give it to Maren',at());
+  await page.press(/^Buy, .*: Studded Leather$/);page.sent.length=0;await page.press('Give it to Maren',at());
   answered(page,'good-studded-leather',{type:'equip',itemId:'studded-leather',actorId:maren().id},/Maren wears it now\. The .+ is back in the pack/);assert.equal(maren().ac-before,promised);
 });
 test('a refused purchase says why and takes nothing',async()=>{
   const page=await openPage({game:inTown({gold:20}),routes:{'/api/action':body=>({...payload(body.state),result:{ok:false,error:'The shelf is empty.'},narration:{text:'The shelf is empty.',source:'deterministic',model:null}})}});
-  await place(page,'Outfitter');await page.press(/^Buy Potion of Healing/);
+  await place(page,'Outfitter');await page.press(/^Buy, .*: Potion of Healing$/);
   assert.equal(page.view.player.gold,20);assert.match(page.text('#toastRegion')+page.text('main'),/The shelf is empty/);assert.equal(page.state.lastNarration,kept);assert.doesNotMatch(page.text('main'),/Bought/);
 });
 
@@ -95,7 +95,7 @@ test('goods show their price, what they do, how rare they are and how much gold 
     assert.ok(words.startsWith(good.name),good.name);
     if(good.rarity!=='Common')assert.ok(words.includes(good.rarity),`${good.name} says ${good.rarity}`);
     if(good.stock<1)continue;
-    const buy=page.find(new RegExp(`^Buy ${good.name.replace(/[^\w ]/g,'.')}, `),at);assert.match(page.text(buy),new RegExp(`${good.price.toLocaleString('en-US')} gold`));
+    const buy=page.find(new RegExp(`^Buy, .*: ${good.name.replace(/[^\w ]/g,'.')}$`),at);assert.match(page.text(buy),new RegExp(`${good.price.toLocaleString('en-US')} gold`));
     assert.equal(buy.disabled,good.price>30,good.name);if(good.price>30)assert.ok(words.includes(`${good.price-30} gold short`),good.name);
   }
 });
@@ -104,14 +104,14 @@ test('gear that nobody in the party can use says so, and for whom it is',async()
   const page=await openPage({game:inTown({gold:5000})});await place(page,'Outfitter');await page.press(/^All/);
   const later=page.view.world.shop.filter(i=>i.comparisons?.length&&i.comparisons.every(c=>c.unmet));assert.ok(later.length>1);
   const fold=page.$('[data-shop-group=later]');assert.equal(fold.open,false,'out of the way until it is asked for');fold.querySelector('summary').click();await page.settle();
-  for(const item of later){const words=page.text(row(page,'good-'+item.id));assert.match(words,/Nobody can use this yet/);for(const need of item.requires.split(/ · |, | or /))assert.ok(words.includes(need),`${item.name} is for ${item.requires}: ${words}`);}
+  for(const item of later){const words=page.text(row(page,'good-'+item.id));assert.match(words,/Nobody (?:with you )?can use this yet|Only an? /);for(const need of item.requires.split(/ · |, | or /))assert.ok(words.includes(need),`${item.name} is for ${item.requires}: ${words}`);}
 });
 test('something useful or rare is only sold on a second press, and the first press lands on Keep it',async()=>{
   const s=inTown();s.player.inventory.push({itemId:'studded-leather',quantity:1});const page=await openPage({game:s});await place(page,'Storage');
-  await page.press(/^Sell Studded Leather/);assert.equal(page.actions().length,0);const at=()=>row(page,'spare-studded-leather');
+  await page.press(/^Sell, .*: Studded Leather$/);assert.equal(page.actions().length,0);const at=()=>row(page,'spare-studded-leather');
   assert.match(page.text(at()),/would do better with this/);assert.equal(page.text(page.document.activeElement),'Keep it','a hasty second press sells nothing');
   await page.press('Keep it');assert.equal(page.actions().length,0);
-  await page.press(/^Sell Studded Leather/);await page.press(/^Sell it, /);assert.deepEqual(page.actions(),[{type:'sell',market:'town',itemId:'studded-leather',quantity:1}]);assert.equal(page.state.player.inventory.some(i=>i.itemId==='studded-leather'),false);
+  await page.press(/^Sell, .*: Studded Leather$/);await page.press(/^Sell it, .*: Studded Leather$/);assert.deepEqual(page.actions(),[{type:'sell',market:'town',itemId:'studded-leather',quantity:1}]);assert.equal(page.state.player.inventory.some(i=>i.itemId==='studded-leather'),false);
 });
 test('items: averages, and plain words for every thing in the game',async()=>{
   const items=(await openPage({game:inTown()})).run('window.BriarwatchItems');

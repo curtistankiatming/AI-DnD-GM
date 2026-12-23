@@ -123,5 +123,5 @@ test('town shop cards carry the item\'s level, which a long shop on the Town tab
   const later = page.$('[data-shop-group=later]'); assert.equal(later.nodeName, 'DETAILS'); assert.equal(later.open, false);
   const locked = later.querySelectorAll('[data-shop-item]'), level = (n) => shop.find((i) => i.id === n.dataset.shopItem).level;
   assert.ok(locked.length > 0); assert.deepEqual(locked.map(level), locked.map(level).sort((a, b) => a - b));
-  for (const row of locked) { assert.match(page.text(row), /Nobody can use this yet/); if (level(row) > s.player.level) assert.match(page.text(row), new RegExp(`from level ${level(row)}\\b`)); }
+  for (const row of locked) { assert.match(page.text(row), /Nobody can use this yet|Only an? /); if (level(row) > s.player.level) assert.match(page.text(row), new RegExp(`from level ${level(row)}\\b`)); }
 });

@@ -127,7 +127,7 @@ test('a draft survives a fight that starts and a fight that ends around it',asyn
 test('a refused move changes nothing and the page being read stays the saved one',async()=>{
   const page=await openPage({game:inTown({reading:'Saved story beat.'}),routes:{'/api/action':refuse('Not available.')}});
   const before=JSON.stringify([page.state.player,page.state.world,page.state.story]),pages=page.game.pages.length,prose=page.text('#storyProse');
-  await page.tab('prepare');await page.press(/^Outfitter/);await page.press(/^Buy Potion of Healing/);
+  await page.tab('prepare');await page.press(/^Outfitter/);await page.press(/^Buy, .*: Potion of Healing$/);
   assert.equal(page.state.lastNarration,'Saved story beat.');assert.equal(JSON.stringify([page.state.player,page.state.world,page.state.story]),before);assert.equal(page.game.pages.length,pages);
   assert.match(page.text('[data-shop-item=healing-potion] .receipt'),/Not available\./,'the reason stands beside the press');
   await page.tab('adventure');assert.equal(page.text('#storyProse'),prose);assert.doesNotMatch(page.text('#workspace-adventure'),/Not available/);
@@ -135,7 +135,7 @@ test('a refused move changes nothing and the page being read stays the saved one
 test('a purchase is answered beside its button; the story page, the saved page and the place on the screen stay',async()=>{
   const page=await openPage({game:inTown({reading:'Saved story beat.'})});const pages=page.game.pages.length;
   await page.tab('prepare');await page.press(/^Outfitter/);const scrolls=page.scrolls.length,gold=page.view.player.gold;
-  await page.press(/^Buy Potion of Healing/);
+  await page.press(/^Buy, .*: Potion of Healing$/);
   assert.equal(page.$('.receipt').closest('[data-row]').dataset.shopItem,'healing-potion');assert.match(page.text('.receipt'),/Bought for \d+ gold/);
   assert.ok(page.view.player.gold<gold);assert.equal(page.game.current,'prepare');assert.equal(page.scrolls.length,scrolls);
   assert.equal(page.state.lastNarration,'Saved story beat.');assert.equal(page.game.pages.length,pages);

@@ -39,7 +39,7 @@
     return sum;
   }
   // The engine's rules wording, for somebody who does not know the rules.
-  const PLAIN = [[/\+(\d+) spell save DC\b/g, "spells $1 harder to resist"], [/\bArmor Class\b/g, "armour"], [/\bAC\b/g, "armour"], [/\+?(\d+) maximum HP\b/g, "$1 more health"], [/\bmaximum HP\b/g, "health"], [/\btemporary HP\b/g, "temporary health"], [/\bhit points\b/g, "health"], [/\bHit points\b/g, "Health"], [/\bHP\b/g, "health"],
+  const PLAIN = [[/\+(\d+) spell save DC\b/g, "spells $1 harder to resist"], [/\bArmor Class\b/g, "armour"], [/\barmor\b/g, "armour"], [/\bAC\b/g, "armour"], [/\+?(\d+) maximum HP\b/g, "$1 more health"], [/\bmaximum HP\b/g, "health"], [/\btemporary HP\b/g, "temporary health"], [/\bhit points\b/g, "health"], [/\bHit points\b/g, "Health"], [/\bHP\b/g, "health"],
     [/\bspell save DC\b/g, "to how hard your spells are to resist"], [/\bsave DCs\b/g, "how hard spells are to resist"], [/\bhas advantage\b/g, "rolls two dice and keeps the better"], [/\bhave advantage\b/g, "roll two dice and keep the better"], [/\bgains advantage\b/g, "rolls two dice and keeps the better"], [/\bhas disadvantage\b/g, "rolls two dice and keeps the worse"], [/\bwith advantage\b/g, "rolling two dice and keeping the better"], [/\bimposing disadvantage on\b/g, "leaving it the worse of two dice on"], [/\bdisadvantage on\b/g, "the worse of two dice on"], [/\badvantage on\b/g, "the better of two dice on"],
     [/\bcombat-objective checks\b|\bobjective checks\b/g, "rolls for the task of a fight"], [/\bset skill ([^:]+): /g, "the skill $1: "], [/ \u2192 /g, " to "], [/ · /g, ", "]];
   const words = (text) => PLAIN.reduce((t, [from, to]) => t.replace(from, to), String(text || "").trim());
@@ -258,6 +258,14 @@
   const upper = (s) => (s ? s[0].toUpperCase() + s.slice(1) : "");
   const isOpen = (id, usual = false) => (opened.has(id) ? opened.get(id) : usual);
 
+  // What a skill does for this hero, in real numbers: the fight page works them out (src/power.js), so its cards and these agree.
+  // A skill still ahead is shown as strong as on the day it is learnt. "" when only the description knows more.
+  const OPENS = { intercept: "Whoever is struck back is easier to hit for one attack.", weaponControl: "A hit also makes the enemy easier to hit for one attack.", snare: "A hit also makes the enemy easier to hit for one attack." };
+  function strength(skill) {
+    const you = G.state.player, text = window.BriarwatchCombat.power(skill, { ...you, level: Math.max(you.level, skill.level || 0) });
+    return B.words(text && OPENS[skill.kind] && you.progression?.choices?.["5"] === "control" && !/easier to hit/.test(text) ? `${text} ${OPENS[skill.kind]}` : text);
+  }
+
   // Sends a move. Some of the engine's answers are rules wording, so a move can bring its own words for success.
   async function move(action, said = "", options = {}) {
     const row = document.activeElement?.closest?.("[data-row]")?.dataset.row, answer = await G.send(action, options), done = Boolean(answer && answer.result?.ok !== false);
@@ -276,23 +284,23 @@
   const doing = (label, action, { said = "", before = null, options, ...props } = {}) => button(label, () => { before?.(); void move(action, said, options); }, { ...props, data: { action: JSON.stringify(action), ...(props.data || {}) } });
   function show(id) { at = id; kept.clear(); aided = ""; G.receipt(""); G.render(); }
   // A heading that opens and closes what is under it.
-  function fold(id, title, body, { usual = false, note = null, cls = "" } = {}) {
+  function fold(id, title, body, { usual = false, note = null, cls = "", level = 3 } = {}) {
     const open = isOpen(id, usual);
     return h("section.flap", { key: "fold-" + id, class: cls, data: { fold: id } },
-      h("h3", h("button.flap-head", { key: "head-" + id, aria: { expanded: open }, onclick: () => { opened.set(id, !open); G.render(); } }, h("span.flap-mark", { aria: { hidden: true } }), h("span", title, note ? h("small", note) : null))),
+      h("h" + level, h("button.flap-head", { key: "head-" + id, aria: { expanded: open }, onclick: () => { opened.set(id, !open); G.render(); } }, h("span.flap-mark", { aria: { hidden: true } }), h("span", title, note ? h("small", note) : null))),
       open ? h("div.flap-body", body()) : null);
   }
 
   // ---------------------------------------------------------------- the row of tabs
   const waitsFor = (a) => (a.hero ? "" : a.uneasy ? "may leave" : (() => { const q = questOf(a); return inTown() && q && (q.canResolve || !q.started) ? "wants to talk" : ""; })());
   function tabs() {
-    const waiting = G.waitingChoices(), p = G.view.progression, tab = (id, cls, label, body) => h("button.who", { key: "who-" + id, id: "party-" + id, class: cls, role: "tab", tabindex: at === id ? "0" : "-1", data: { who: id }, aria: { selected: at === id, controls: "partyPage", label }, onclick: () => show(id) }, body);
-    const all = [...people().map((a) => { const wait = waitsFor(a);
-      return tab(a.id, "", `${a.name}, ${a.hp <= 0 ? "down" : `health ${a.hp} of ${a.maxHp}`}, level ${a.level} ${a.hero ? a.className : a.role}${wait ? `, ${wait}` : ""}`,
-        [medallion(a), h("strong", nameOf(a)), h("small", { data: { health: healthTone(a) } }, a.hp <= 0 ? "Down" : `${a.hp}/${a.maxHp}`), h("small.who-role", wait ? upper(wait) : a.hero ? p?.job?.title || a.className : a.role), wait ? h("span.tab-dot") : null]); }),
-      ...(G.view.world?.away || []).map((a) => tab(a.id, "is-away", `${a.name}, away`, [h("span.medallion", icon(I.person(a))), h("strong", firstName(a.name)), h("small", "Away")])),
-      tab("pack", "is-shared", `Pack, ${plural(pack().length, "kind")} of things`, [h("span.who-mark", icon("light-backpack")), h("strong", "Pack")]),
-      tab("growth", "is-shared", `Growth${waiting ? `, ${plural(waiting, "choice")} waiting` : ""}`, [h("span.who-mark", icon("upgrade")), h("strong", "Growth"), waiting ? h("span.tab-note", String(waiting)) : null])];
+    // A tab's name is what stands on it. What is only a mark, or has no room on a phone, is there for the ear as well.
+    const waiting = G.waitingChoices(), p = G.view.progression, tab = (id, cls, body) => h("button.who", { key: "who-" + id, id: "party-" + id, class: cls, role: "tab", tabindex: at === id ? "0" : "-1", data: { who: id }, aria: { selected: at === id, controls: "partyPage" }, onclick: () => show(id) }, body);
+    const all = [...people().map((a) => { const wait = waitsFor(a), role = a.hero ? p?.job?.title || a.className : a.role;
+      return tab(a.id, "", [medallion(a), h("strong", nameOf(a)), h("small", { data: { health: healthTone(a) } }, a.hp <= 0 ? "Down" : [srOnly("health "), `${a.hp}/${a.maxHp}`]), h("small.who-role", { aria: { hidden: true } }, wait ? upper(wait) : role), srOnly(`${wait ? `${wait}, ` : ""}level ${a.level} ${role}`), wait ? h("span.tab-dot") : null]); }),
+      ...(G.view.world?.away || []).map((a) => tab(a.id, "is-away", [h("span.medallion", icon(I.person(a))), h("strong", firstName(a.name)), h("small", "Away")])),
+      tab("pack", "is-shared", [h("span.who-mark", icon("light-backpack")), h("strong", "Pack")]),
+      tab("growth", "is-shared", [h("span.who-mark", icon("upgrade")), h("strong", "Growth"), waiting ? h("span.tab-note", String(waiting), srOnly(` ${waiting === 1 ? "choice" : "choices"} waiting`)) : null])];
     return h("div.whos#partyJump", { role: "tablist", aria: { label: "The party" }, onkeydown: tabKeys, style: { "--people": String(all.length - 2), "--halves": String(2 * (all.length - 2)) } }, all);
   }
   function tabKeys(event) {
@@ -303,14 +311,23 @@
 
   // ---------------------------------------------------------------- one person
   const questOf = (a) => (G.view.world?.personal || []).find((q) => q.companionId === a.id) || null;
-  // To hit and damage as the engine works them out. A companion's stand only in the comparisons of the gear they could wear.
-  // Somebody who fights with spells sees the numbers of the spells, and those of a weapon only with one in hand.
+  // To hit and damage as they come out in a fight. The formula the engine shows ("1d10+7") leaves out what grows with the level,
+  // so the hero's damage comes from the fight page, and a companion's is added up here in the same way.
   function strikes(a, fact) {
-    const c = pack().flatMap((i) => i.comparisons || []).find((x) => x.actorId === a.id), armed = packItem(a.equipment?.mainHand)?.category === "weapon", magic = a.hero && a.abilities[{ Wizard: "int", Cleric: "wis", Bard: "cha" }[a.className]], out = [];
-    const hit = a.hero ? a.attack.bonus : c?.attackBefore, damage = a.hero ? a.attack.damage : c?.damageBefore;
+    const c = pack().flatMap((i) => i.comparisons || []).find((x) => x.actorId === a.id), held = packItem(a.equipment?.mainHand), armed = held?.category === "weapon", magic = a.hero && a.abilities[{ Wizard: "int", Cleric: "wis", Bard: "cha" }[a.className]], out = [];
     if (magic && c) out.push(fact("to hit with spells", signed(a.proficiency + magic.modifier + c.spellAttackBefore)), fact("to resist your spells", String(8 + a.proficiency + magic.modifier + c.spellDcBefore)));
-    if (armed || (a.hero && !magic)) out.push(fact(magic ? "to hit with a weapon" : "to hit", signed(hit)), fact(`a hit, ${damage}`, String(B.average(damage)), h("small", " damage")));
+    if (!(armed || (!held && !magic)) || !(a.hero || c)) return out; // somebody who fights with spells sees a weapon only with one in hand
+    const [, times, much] = a.hero ? /^(\w+) strikes? for (.+?) \w+ damage/.exec(window.BriarwatchCombat.power({ effects: [{ do: "weapon" }], target: "enemy" })) || [] : ["", "One", blow(a, c.damageBefore, held)];
+    out.push(fact(magic ? "to hit with a weapon" : "to hit", signed(a.hero ? a.attack.bonus : c.attackBefore)));
+    if (much) out.push(fact(times === "One" ? "damage a hit" : `damage a hit, ${times.toLowerCase()} strikes a turn`, much));
     return out;
+  }
+  function blow(a, formula, held) {
+    const who = G.state.party.find((x) => x.id === a.id), mods = (held ? B.parse(held).weapon?.ability || "" : "Strength").split(" or ").map((n) => Math.floor(((who?.abilities?.[n.slice(0, 3).toLowerCase()] ?? 10) - 10) / 2));
+    const high = a.level <= 20 ? a.level : 20 + Math.floor((a.level - 20) / 4), more = Math.max(0, ...mods) * Math.floor((high + 1) / 6) + (a.tactic === "aggressive" ? 1 : 0); // as src/power.js
+    const end = (top) => [...String(formula).matchAll(/([+-]?)(\d+)(?:d(\d+))?/g)].reduce((sum, [, sign, n, sides]) => sum + (sign === "-" ? -1 : 1) * n * (top && sides ? sides : 1), more);
+    const [low, best] = [end(false), end(true)].map((n) => Math.max(0, Math.floor(n * (1 + (who?.gearDealt || 0)))));
+    return low === best ? String(low) : `${low} to ${best}`;
   }
   function header(a) {
     const job = G.view.progression?.job, fact = (label, value, extra = null) => h("div", h("dd", value, extra), h("dt", label));
@@ -338,7 +355,7 @@
     return () => { const a = people().find((x) => x.id === id), n = a.hp - before.hp, who = a.hero ? "You get" : `${nameOf(a)} gets`, cured = (before.conditions?.length || 0) - (a.conditions?.length || 0);
       return n > 0 ? `${who} ${n} health back, ${a.hp} of ${a.maxHp} now.` : cured > 0 ? `${a.hero ? "You are" : nameOf(a) + " is"} no longer ${names(before.conditions.filter((c) => !a.conditions.some((y) => y.id === c.id)).map((c) => B.words(c.name).toLowerCase()))}.` : ""; };
   }
-  const conditionName = (c) => upper(B.words(c.name || titleCase(c.id)).replace(/^Objective help from (.+)$/, (_, who) => `${firstName(who)} is helping: two dice on your next roll for the task`).replace(/^Tactical encouragement from (.+)$/, (_, who) => `Encouraged by ${firstName(who)}: a d6 more on the next roll that would fail`)) + (c.effect ? `: ${B.words(c.effect)}` : "");
+  const conditionName = (c) => upper(B.words(c.name || titleCase(c.id)).replace(/^Objective help from (.+)$/, (_, who) => `${firstName(who)} is helping: two dice on your next roll for the task`).replace(/^Tactical encouragement from (.+)$/, (_, who) => `Encouraged by ${firstName(who)}: 1 to 6 more on the next roll that would fail`)) + (c.effect ? `: ${B.words(c.effect)}` : "");
   const conditions = (a) => (a.conditions?.length ? h("div.chips#playerConditions", { key: "conditions", aria: { label: "Conditions" } }, a.conditions.map((c) => h("span.chip", { data: { tone: HARM.includes(c.id) ? "bad" : "good" } }, icon("magic-swirl"), conditionName(c)))) : null);
 
   // ---- what they wear
@@ -347,7 +364,7 @@
   function slotButton(a, [slot, label, empty]) {
     const item = packItem(a.equipment?.[slot]), more = fighting() ? 0 : better(a, slot), lines = item ? B.effects(item) : [];
     const twoHands = slot === "offHand" && !item && packItem(a.equipment?.mainHand) && B.parse(packItem(a.equipment.mainHand)).twoHanded;
-    return h("button.slot", { key: "slot-" + slot, class: item ? "" : "is-empty", data: { owner: a.id, slot }, aria: { haspopup: "dialog", label: `${label}: ${item ? `${item.name}. ${lines.join(", ")}` : "empty"}.${more ? " There is something better in the pack." : ""} Change it.` }, onclick: () => gearSheet(a.id, slot) },
+    return h("button.slot", { key: "slot-" + slot, class: item ? "" : "is-empty", data: { owner: a.id, slot }, aria: { haspopup: "dialog" }, onclick: () => gearSheet(a.id, slot) },
       icon(item ? B.picture(item) : empty), h("span.slot-words", h("small", label), h("strong", item ? item.name : twoHands ? "Both hands are full" : "Empty"), item ? h("span", [lines[0], ...lines.slice(1, 3).map((l) => (/^[A-Z][a-z]/.test(l) ? l[0].toLowerCase() + l.slice(1) : l))].join(", ")) : null,
         more ? h("span.slot-more", icon("upgrade"), more === 1 ? "Something better in the pack" : `${more} better things in the pack`) : null));
   }
@@ -386,7 +403,7 @@
   }
   function inspiration(a) {
     const n = a.inspiration, on = a.inspirationPrepared;
-    return h("div.inspired", { key: "inspired", data: { row: "inspired" } }, h("div", h("strong", `Inspiration, ${n} left`), h("p.soft", on ? "Your next check rolls two dice and keeps the better one. It is only spent when it helps." : n ? "Spend one to roll two dice on your next check and keep the better one." : "Earned in the story and by a good night at the inn.")),
+    return h("div.inspired", { key: "inspired", data: { row: "inspired" } }, h("div", h("strong", `Inspiration, ${n} left`), h("p.soft", fighting() ? "It waits until the fight is over." : on ? "Your next check rolls two dice and keeps the better one. It is only spent when it helps." : n ? "Spend one to roll two dice on your next check and keep the better one." : "Earned in the story and by a good night at the inn.")),
       n || on ? doing(on ? "Save it" : "Use on the next check", { type: "prepare-inspiration" }, { id: "inspirationBtn", key: "inspirationBtn", cls: "btn-small", disabled: fighting(), aria: { pressed: on }, said: on ? "Saved for later." : "Ready. Your next check rolls two dice." }) : null);
   }
 
@@ -442,18 +459,31 @@
 
   // ---------------------------------------------------------------- a slot, and everything that could go in it
   const slotLabel = (slot) => SLOTS.find(([s]) => s === slot)[1];
+  // The whole party can be dressed from one sheet: the people and the four places stand at its top, and it ends with what is next.
   function gearSheet(personId, slot) {
-    // The order is decided when the sheet opens, so a row never jumps away from the finger that pressed it.
-    const order = fits(slot).map((i) => ({ i, w: B.who(i).find((w) => w.member.id === personId) })).sort((x, y) => (y.w?.worn || 0) - (x.w?.worn || 0) || (y.w?.gain || 0) - (x.w?.gain || 0)).map((x) => x.i.id);
+    let order = [];
     const person = () => people().find((a) => a.id === personId);
+    // The order is decided when a place is opened, so a row never jumps away from the finger that pressed it.
+    const arrange = () => { order = fits(slot).map((i) => ({ i, w: B.who(i).find((w) => w.member.id === personId) })).sort((x, y) => (y.w?.worn || 0) - (x.w?.worn || 0) || (y.w?.gain || 0) - (x.w?.gain || 0)).map((x) => x.i.id); };
+    const turn = (sheet, id, to) => { personId = id; slot = to; arrange(); G.receipt(""); sheet.draw(); };
+    const places = (sheet) => h("div.fit", { key: "places" },
+      h("div.fit-row", { role: "group", aria: { label: "Who" }, style: { "--n": String(people().length) } }, people().map((a) => h("button.fit-one", { key: "fit-" + a.id, data: { fitWho: a.id }, aria: { pressed: a.id === personId }, onclick: () => turn(sheet, a.id, slot) }, medallion(a), h("span", nameOf(a))))),
+      h("div.fit-row", { role: "group", aria: { label: "Where" }, style: { "--n": "4" } }, SLOTS.map(([id, label, empty]) => { const item = packItem(person().equipment?.[id]); return h("button.fit-one", { key: "fit-" + id, data: { fitSlot: id }, aria: { pressed: id === slot }, onclick: () => turn(sheet, personId, id) }, icon(item ? B.picture(item) : empty), h("span", label), !fighting() && better(person(), id) ? [h("span.tab-dot"), srOnly(", something better in the pack")] : null); })));
+    const next = (sheet) => {
+      const s = SLOTS[SLOTS.findIndex(([id]) => id === slot) + 1], a = people()[people().findIndex((x) => x.id === personId) + 1], go = (id, to) => () => { turn(sheet, id, to); sheet.dialog.scrollTop = 0; sheet.dialog.querySelector("h2").focus({ preventScroll: true }); };
+      return h("div.line-up", { key: "next" }, s ? button(`Next: ${s[1].toLowerCase()}`, go(personId, s[0]), { key: "next-slot" }) : null, a ? button(`Next: ${nameOf(a)}`, go(a.id, SLOTS[0][0]), { key: "next-person" }) : null, !s && !a ? button("Done", () => sheet.close(), { key: "next-done" }) : null);
+    };
+    arrange();
     G.sheet({ id: "gearSheet", onclose: () => G.receipt(""), title: () => `${nameOf(person() || { name: "" })}: ${slotLabel(slot).toLowerCase()}`, body: (sheet) => {
       const a = person(); if (!a) return null;
       const all = fits(slot).sort((x, y) => (order.indexOf(x.id) + 1 || 999) - (order.indexOf(y.id) + 1 || 999)).map((i) => ({ i, w: B.who(i).find((w) => w.member.id === a.id) })).filter((x) => x.w), able = all.filter((x) => x.w.can || x.w.worn), rest = all.filter((x) => !x.w.can && !x.w.worn);
       const shop = inTown() && G.view.world.town.emptied !== true ? button("See what the shop has", () => { sheet.close(); G.go("prepare", { part: "outfitter", top: true }); }) : null;
       return [
+        places(sheet),
         fighting() ? h("p.warn", { key: "locked" }, "Gear stays as it is until the fight is over.") : null,
         able.length ? h("ul.choices-gear", { key: "able" }, able.map(({ i, w }) => h("li", { key: "wear-" + i.id }, B.row(i, { key: "wear-" + i.id, note: w.worn ? h("p.thing-note", h("strong", B.hasNow(i, a.hero ? "You" : ""))) : h("p.thing-note", B.changes(w.lines), i.available < 1 ? h("span.soft", `. ${names(M.owners(G.view, i.id).map((o) => firstName(o.name)))} ${M.owners(G.view, i.id).length > 1 ? "have" : "has"} the only ${i.quantity > 1 ? "ones" : "one"}`) : null), doing: wearButton(i, w) })))) : h("p.empty", { key: "none" }, `Nothing in the pack goes here for ${a.hero ? "you" : nameOf(a)} yet.`),
         shop && !able.some((x) => !x.w.worn && x.i.available > 0) ? h("div", { key: "shop" }, shop) : null,
+        next(sheet),
         rest.length ? fold("not-" + slot, `${plural(rest.length, "thing")} ${a.hero ? "you" : nameOf(a)} can't use`, () => h("ul.choices-gear", rest.map(({ i, w }) => h("li", { key: "no-" + i.id }, B.row(i, { key: "no-" + i.id, note: h("p.thing-note.warn", w.why) }))))) : null
       ];
     } });
@@ -474,7 +504,8 @@
       const gains = w.lines.filter((l) => l.tone !== "warn").slice(0, 3).map((l) => l.text).join(", ");
       await move({ type: "equip", itemId: item.id, actorId: a.id }, `${a.hero ? "You have" : who + " has"} the ${item.name}${holder ? ` from ${firstName(holder.name)}` : ""}${w.bothHands ? `, and the ${packItem(a.equipment?.mainHand)?.name || "weapon"} is in the pack` : ""}${gains ? `: ${gains}` : ""}.`);
     };
-    return button(holder ? `Take from ${holder.actorId === "player" ? G.view.player.name : firstName(holder.name)}` : label, () => void wear(), { ...props, aria: { label: `${holder ? "Take" : "Equip"} ${item.name}${a.hero ? "" : ` for ${who}`}` } });
+    const says = holder ? `Take from ${holder.actorId === "player" ? G.view.player.name : firstName(holder.name)}` : label, whom = a.hero || says.includes(who) ? "" : ` for ${who}`;
+    return button(says, () => void wear(), { ...props, aria: { label: says === "Equip" ? `Equip ${item.name}${whom}` : `${says}: ${item.name}${whom}` } }); // the name begins with the words on the button
   }
 
   // ---------------------------------------------------------------- the pack
@@ -533,7 +564,7 @@
     if (!usable(item)) return null;
     if (!item.canUseStory) return h("p", { key: "use" }, h("strong", "This is for a fight. "), "It stands among your actions there.");
     if (fighting()) return h("p", { key: "use" }, "Use it from the fight itself.");
-    const send = (targetId, label, name) => doing(label, { type: "use-item", itemId: item.id, targetId }, { key: `use-${item.id}-${targetId}`, cls: "btn-small", said: helped(targetId), data: { targetId }, aria: { label: `Use ${item.name}${name ? ` on ${name}` : " here"}` } });
+    const send = (targetId, label, name) => doing(label, { type: "use-item", itemId: item.id, targetId }, { key: `use-${item.id}-${targetId}`, cls: "btn-small", said: helped(targetId), data: { targetId }, aria: { label: name ? `Use ${item.name} on ${name}` : `${label}: ${item.name}` } });
     if (item.targetKind !== "ally") return h("div.line-up", { key: "use", data: { row: "use-here" } }, send("player", "Use it here"), h("span.soft", "It only does something in a few places."));
     const heals = HEALS.includes(item.id);
     return h("section", { key: "use" }, h("h3", heals ? "Who needs it?" : "Who is it for?"), h("ul.wearers", [...people()].sort((x, y) => (heals ? share(x) - share(y) : (y.conditions?.length || 0) - (x.conditions?.length || 0))).map((a) => h("li.wearer", { key: "on-" + a.id, data: { row: `use-${item.id}-${a.id}` } }, medallion(a), h("div", h("strong", nameOf(a)), h("p.soft", a.hp <= 0 ? "Down" : `Health ${a.hp} of ${a.maxHp}`, a.conditions?.length ? `, ${a.conditions.map((c) => B.words(c.name).toLowerCase()).join(", ")}` : "")),
@@ -543,24 +574,48 @@
   // ---------------------------------------------------------------- growth
   const ABILITY = { str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma" };
   const KEY = { Fighter: "str", Rogue: "dex", Wizard: "int", Cleric: "wis", Ranger: "dex", Bard: "cha" }; // what the class's own skills are rolled with
-  const REFINED = { force: ["Force", "+2 damage on attacks and damage spells that hit."], control: ["Control", "Your class technique also leaves the enemy open to the next attack."], economy: ["Endurance", "One more Technique between rests, and +1 to rolls for the task of a fight."] };
+  const REFINED = { force: ["Force", "+2 damage on attacks and damage spells that hit."], control: ["Control", "Your class technique also leaves the enemy easier to hit for one attack."], economy: ["Endurance", "One more Technique between rests, and +1 to rolls for the task of a fight."] };
+  const refined = (id) => (id === "control" && { Cleric: ["Control", "Whoever you heal with Sanctuary also rolls two dice on their next attack and keeps the better one."], Bard: ["Control", "Rallying Verse helps everyone's next attack, not only the next one in the party."] }[G.view.player.className]) || REFINED[id];
   let picked = ""; // the option that is chosen but not yet learnt
+
+  // What each level brings. The engine's own texts for these are notes ("3 Technique uses"), so here are sentences:
+  // [its name in the path, how "Level 5 …" goes on, what that means].
+  const TECHNIQUE = {
+    Fighter: { name: "Interception Stance", kind: "intercept", target: "ally" }, Rogue: { name: "Dirty Trick", kind: "weaponControl", target: "enemy" }, Wizard: { name: "Arcane Snare", kind: "snare", target: "enemy", ability: "int" },
+    Cleric: { name: "Sanctuary", kind: "sanctuary", target: "ally" }, Ranger: { name: "Pinning Shot", kind: "weaponControl", target: "enemy" }, Bard: { name: "Rallying Verse", kind: "rally", target: "none" }
+  };
+  function brings(n) {
+    const t = TECHNIQUE[G.view.player.className], { job, specialization } = G.view.progression, skill = job?.skills.find((s) => s.level === n && !s.learnt), does = skill ? strength(skill) || plainSkill(skill.description) : "";
+    if (n < 10) return {
+      2: [t.name, `teaches you ${t.name}`, `${strength({ ...t, level: 2 })} You can use it twice between rests.`],
+      3: ["Choose a talent", "lets you choose a talent", "It can be better aim, tougher armour, steadier nerves, sharper eyes or stronger healing."],
+      4: ["Raise an ability", "lets you raise an ability", "The one you choose goes up by two points, to 20 at most."],
+      5: ["Sharpen what you do", "lets you sharpen what you do", `You choose more damage, a better ${t.name} or more uses of it. Your attacks get stronger as well.`],
+      6: ["Train in something", "lets you train in something", "You choose what. The tools in the pack help you more from then on, too."],
+      7: ["Fighting together", "lets you fight together with your companions", `Once you have helped a companion with their own trouble, you can strike as one. You also get one more use of ${t.name} between rests.`],
+      8: ["Choose a talent, or raise an ability", "lets you choose a second talent or raise an ability", "You keep it for good."],
+      9: ["Mastery", `makes you a master of ${t.name}`, `You get one more use of ${t.name} between rests, and +2 to rolls for the task of a fight.`]
+    }[n];
+    if (n === 10) return ["The Oath of the Road", "opens the trial of the Oath of the Road", skill ? `It teaches you ${skill.name}. ${does}` : ""];
+    if (n === 20 && !specialization) return ["Your 2nd job", "lets you choose your 2nd job, one of three", "You learn its first skill at once."];
+    if ((n === 40 || n === 70) && job?.branch) return [n === 40 ? job.branch.third : job.branch.fourth, `opens the trial that makes you ${window.BriarwatchBoard.an(n === 40 ? job.branch.third : job.branch.fourth)}`, "It starts from the notice board in town."];
+    return skill ? [skill.name, `teaches you ${skill.name}`, does] : ["", "brings more health, and a little more damage and healing", "The enemies you meet get stronger as well."];
+  }
   function experience() {
-    const p = G.view.progression, x = G.view.player, r = p.renown, early = r && p.job.tier < 4; // renown waits for the 4th job
+    const p = G.view.progression, x = G.view.player, r = p.renown, early = r && p.job.tier < 4, ahead = p.nextXp && brings(x.level + 1); // renown waits for the 4th job
     const [from, of, to] = p.nextXp ? [x.xp - p.previousXp, p.nextXp - p.previousXp, `to level ${x.level + 1}`] : r && !early ? [r.xpIntoRank, r.rankXp, `to renown rank ${r.rank + 1}`] : [1, 1, ""];
     return h("section.xp#xpSummary", { key: "xp" }, h("p", h("strong", to ? `${number(from)} of ${number(of)} XP` : "The highest level"), to ? ` ${to}` : ""),
       h("span.bar.is-xp", h("span", { style: { width: `${Math.max(0, Math.min(100, (100 * from) / Math.max(1, of)))}%` } })),
-      h("p.soft", early ? "Take your 4th job, and every bit of XP after it counts towards renown." : p.nextXp ? `Level ${x.level + 1} brings ${lowerFirst(B.words(p.nextReward))}` : `Each rank gives you one more boon, and takes ${number(of)} XP.`, p.nextXp && G.view.party.length ? " Your companions level up with you." : ""));
+      h("p.soft", early ? "Take your 4th job, and every bit of XP after it counts towards renown." : p.nextXp ? `Level ${x.level + 1} ${ahead[1]}. ${ahead[2]}` : `Each rank gives you one more boon, and takes ${number(of)} XP.`, p.nextXp && G.view.party.length ? " Your companions level up with you." : ""));
   }
-  const lowerFirst = (s) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
   // An option in a player's words: what it is, and what changes.
   function optionWords(o) {
     const x = G.view.player, [type, id] = o.id.split(":");
     if (type === "ability") { const a = x.abilities[id], to = Math.min(20, a.score + 2), up = Math.floor((to - 10) / 2) - a.modifier, uses = upper(B.words(a.summary.replace(/\.$/, ""))); return { name: `${ABILITY[id]}, ${a.score} to ${to}`, about: `${up ? `The bonus goes from ${signed(a.modifier)} to ${signed(a.modifier + up)}` : "No change to the bonus yet"}. ${uses}.${id === "con" && up ? ` You get ${up * x.level} more health at once.` : ""}`, note: KEY[x.className] === id ? `What a ${x.className.toLowerCase()} relies on` : "" }; }
     if (type === "skill") { const s = x.skills[id], to = s.bonus + x.proficiency; return { name: s.name, about: `${signed(s.bonus)} becomes ${signed(to)}${s.proficient ? ", an expert's bonus" : ""}` }; }
+    if (REFINED[id || type]) { const [name, about] = refined(id || type); return { name, about }; }
     return { name: o.name, about: B.words(o.description).replace("Does not increase how hard spells are to resist.", "Spells do not get harder to resist.") };
   }
-  const TITLES = { 3: "Choose a talent", 4: "Raise an ability", 5: "Sharpen what you do", 6: "Train in something", 8: "Choose a talent, or raise an ability" };
   // One card. Pressing it chooses; the button that learns it for good then stands inside.
   function option(group, o, { learn, note = "", lead = null, more = null, disabled = false }) {
     const id = `${group}/${o.id}`, on = picked === id;
@@ -570,9 +625,9 @@
   }
   function picks() {
     const p = G.view.progression, x = G.view.player, groups = [];
-    for (const r of p.pending) groups.push({ id: "level-" + r.level, title: TITLES[r.level] || "Choose one", note: `from level ${r.level}`, small: r.level === 6, options: r.options.map((o) => { const w = { id: o.id, ...optionWords(o) }, name = w.name.replace(/, .*/, ""); return [w, { note: "You keep it for good.", learn: doing(o.id.startsWith("ability") ? `Raise ${name}` : o.id.startsWith("skill") ? `Train ${name}` : `Learn ${name}`, { type: "choose-reward", level: r.level, optionId: o.id }, { cls: "is-lit", key: "learn", said: o.id.startsWith("ability") ? `${name} is now ${x.abilities[o.id.slice(8)].score + 2 > 20 ? 20 : x.abilities[o.id.slice(8)].score + 2}.` : o.id.startsWith("skill") ? `You are now ${x.skills[o.id.slice(6)].proficient ? "an expert" : "trained"} in ${name}.` : `You have learnt ${name}.` }) }]; }) });
-    if (p.specializationOptions?.length) groups.push({ id: "branch", title: "Choose your 2nd job", note: "one of three, for good", about: "It gives you new skills now, and decides what you can become at level 40 and 70. You keep every skill you already have.", options: p.specializationOptions.map((s) => [{ id: s.id, name: s.name, about: s.style }, { learn: doing(`Become ${window.BriarwatchBoard.an(s.name)}`, { type: "specialize", specializationId: s.id }, { cls: "is-lit", key: "learn" }), note: "You will be asked once more.", lead: h("p", `Later ${s.third} at level 40, and ${s.fourth} at level 70.`), more: skillRows(s.skills.map((k) => ({ ...k, learnt: k.level <= x.level })), true) }]) });
-    if (p.renown?.pending) groups.push({ id: "boon", title: `Choose ${p.renown.pending === 1 ? "a boon" : plural(p.renown.pending, "boon")}`, note: `renown rank ${p.renown.rank}`, about: "Each can be taken again until it is full. Adventures written for you get tougher as your renown rises.", options: p.renown.boons.map((b) => [{ id: b.id, name: b.name, note: `${b.stacks} of ${b.cap} taken`, about: B.words(b.description) }, { disabled: !b.available, learn: doing(`Take ${b.name}`, { type: "choose-boon", boonId: b.id }, { cls: "is-lit", key: "learn", said: `${b.name} is yours. ${B.words(b.description)}` }) }]) });
+    for (const r of p.pending) groups.push({ id: "level-" + r.level, title: brings(r.level)[0], note: `from level ${r.level}`, small: r.level === 6, options: r.options.map((o) => { const w = { id: o.id, ...optionWords(o) }, name = w.name.replace(/, .*/, ""); return [w, { note: "You keep it for good.", learn: doing(o.id.startsWith("ability") ? `Raise ${name}` : o.id.startsWith("skill") ? `Train ${name}` : `Learn ${name}`, { type: "choose-reward", level: r.level, optionId: o.id }, { cls: "is-lit", key: "learn", said: o.id.startsWith("ability") ? `${name} is now ${x.abilities[o.id.slice(8)].score + 2 > 20 ? 20 : x.abilities[o.id.slice(8)].score + 2}.` : o.id.startsWith("skill") ? `You are now ${x.skills[o.id.slice(6)].proficient ? "an expert" : "trained"} in ${name}.` : `You have learnt ${name}.` }) }]; }) });
+    if (p.specializationOptions?.length) groups.push({ id: "branch", title: "Choose your 2nd job", note: "one of three, for good", about: "It gives you new skills now, and decides what you can become at level 40 and 70. You keep every skill you already have.", options: p.specializationOptions.map((s) => ({ ...s, skills: s.skills.map((k, i) => (i ? k : { ...s, ...k, tag: costOf(s) })) })).map((s) => [{ id: s.id, name: s.name, about: picked === "branch/" + s.id ? s.style : [s.style, h("span.option-now", h("strong", `${s.skills[0].name}. `), strength(s.skills[0]))] }, { learn: doing(`Become ${window.BriarwatchBoard.an(s.name)}`, { type: "specialize", specializationId: s.id }, { cls: "is-lit", key: "learn", said: `You are ${window.BriarwatchBoard.an(s.name)} now, and you have learnt ${s.skills[0].name}.` }), note: "You will be asked once more.", lead: h("p", `Later ${s.third} at level 40, and ${s.fourth} at level 70.`), more: skillRows(s.skills.map((k) => ({ ...k, learnt: k.level <= x.level })), true) }]) });
+    if (p.renown?.pending) groups.push({ id: "boon", title: `Choose ${p.renown.pending === 1 ? "a boon" : plural(p.renown.pending, "boon")}`, note: `renown rank ${p.renown.rank}`, about: "Each can be taken again until it is full. Adventures written for you get tougher as your renown rises.", options: p.renown.boons.map((b) => [{ id: b.id, name: b.name, note: `${b.stacks} of ${b.cap} taken`, about: b.available ? B.words(b.description) : `${B.words(b.description)} You have all there is of this one.` }, { disabled: !b.available, learn: doing(`Take ${b.name}`, { type: "choose-boon", boonId: b.id }, { cls: "is-lit", key: "learn", said: `${b.name} is yours. ${B.words(b.description)}` }) }]) });
     if (!groups.length) return null;
     const open = groups.find((g) => opened.get("pick") === g.id) || groups[0];
     return groups.map((g) => h("section.pick", { key: "pick-" + g.id, class: g === open ? "is-open" : "", data: { pick: g.id } },
@@ -593,51 +648,48 @@
     if (t.ultimate) return "Ultimate, once between nights";
     return [t.cost === "bonus" ? "Bonus action" : t.cost === "action" ? "Action" : "", t.resource ? COST[t.resource] || "a use" : "", t.limit === "oncePerCombat" ? "once a fight" : ""].filter(Boolean).join(", ");
   }
-  // "Mastered technique: +2 on ..." stands under a heading that already says so.
-  const afterColon = (text) => String(text || "").replace(/^[A-Z][^:.]{3,24}: /, "");
   const plainSkill = (text) => B.words(String(text || "").replace(/^(Bonus action|Action): /, "").replace(/ ?(Costs )?one spell slot\.?$/i, "").replace(/^Ultimate\. /, "").replace(/ At your level its dice and amounts are multiplied by (\d)\./, (_, n) => ` ${{ 2: "Twice", 3: "Three times" }[n] || n + " times"} as strong at your level.`).replace(/Its objective push works once per fight/, "The task moves on only once per fight").replace(/the combat objective advances/g, "the task of the fight moves on").replace(/advances the combat objective/g, "moves the task of the fight on").replace(/advance an objective twice/, "move the task of the fight on two steps").replace(/make two points of objective progress/, "move the task of the fight on two steps").replace(/an interception ward/g, "a ward that weakens the next hit").replace(/ Free cantrip;? ?(improved at level 5)?/, " Costs nothing").replace(/;$/, "")).replace(/^([a-z])/, (c) => c.toUpperCase()).replace(/([^.!?])$/, "$1.");
   function skillRows(skills, all = false) {
     return h("ul.skills", skills.map((k) => h("li", { key: "skill-" + (k.key || k.id || k.name), class: k.learnt ? "" : "is-ahead", data: { state: k.learnt ? "learnt" : "ahead" } },
-      h("span.skill-level", k.learnt && !all ? icon("check-mark") : null, srOnly(k.learnt ? "Learnt, level " : "At level "), String(k.level)), h("div", h("strong", k.name), k.tag || k.passive || k.ultimate ? h("small", k.tag || (k.ultimate ? "Ultimate, once between nights" : "Always on")) : null, h("p", plainSkill(k.description))))));
+      h("span.skill-level", k.learnt && !all ? icon("check-mark") : null, srOnly(k.learnt ? "Learnt, level " : "At level "), String(k.level)), h("div", h("strong", k.name), k.tag || k.passive || k.ultimate ? h("small", k.tag || (k.ultimate ? "Ultimate, once between nights" : "Always on")) : null, h("p", strength(k) || plainSkill(k.description))))));
   }
   // The first job: what the class can do, the choices made on the way, and the small gains between them.
   function firstJob() {
-    const p = G.view.progression, x = G.view.player, chosen = (r) => { const [type, id] = String(r.choice).split(":"), talent = p.talents.find((t) => t.id === r.choice); return type === "ability" ? { name: `${ABILITY[id]} raised`, description: `+2 ${ABILITY[id]}.` } : type === "skill" ? { name: `Training in ${x.skills[id]?.name || titleCase(id)}`, description: "A better bonus on every such check." } : talent ? { name: talent.name, description: talent.description } : { name: REFINED[r.choice]?.[0] || titleCase(r.choice), description: REFINED[r.choice]?.[1] || "" }; };
-    const own = p.techniques.filter((t) => !/^(spec|job):/.test(t.id)).map((t) => ({ key: t.id, level: t.minLevel || 1, name: t.name, tag: costOf(t), description: t.description, learnt: true }));
+    const p = G.view.progression, x = G.view.player, chosen = (r) => { const [type, id] = String(r.choice).split(":"), talent = p.talents.find((t) => t.id === r.choice); return type === "ability" ? { name: `${ABILITY[id]} raised`, description: `+2 ${ABILITY[id]}.` } : type === "skill" ? { name: `Training in ${x.skills[id]?.name || titleCase(id)}`, description: "A better bonus on every such check." } : talent ? { name: talent.name, description: talent.description } : { name: refined(r.choice)?.[0] || titleCase(r.choice), description: refined(r.choice)?.[1] || "" }; };
+    const own = p.techniques.filter((t) => !/^(spec|job):/.test(t.id)).map((t) => ({ ...t, key: t.id, level: t.minLevel || 1, tag: costOf(t), learnt: true }));
     const steps = p.rewards.filter((r) => !r.through && [2, 3, 4, 5, 6, 7, 8, 9].includes(r.level)).map((r) => (r.choice ? { key: "step-" + r.level, level: r.level, tag: "Your choice", learnt: true, ...chosen(r) }
-      : TITLES[r.level] ? { key: "step-" + r.level, level: r.level, name: TITLES[r.level], learnt: false, tag: r.reached ? "waiting for you, above" : "", description: afterColon(r.description) }
-      : r.level === 2 && r.reached ? null : { key: "step-" + r.level, level: r.level, name: { 2: "A class technique", 7: "Fighting together", 9: "A mastered technique" }[r.level], learnt: r.reached, description: afterColon(r.description) })).filter(Boolean);
+      : r.level === 2 && r.reached ? null : { key: "step-" + r.level, level: r.level, name: brings(r.level)[0], learnt: r.reached && [2, 7, 9].includes(r.level), tag: r.reached && ![7, 9].includes(r.level) ? "waiting for you, above" : "", description: brings(r.level)[2] })).filter(Boolean);
     return [...own, ...steps, ...jobSkills(p.job.skills.filter((s) => s.source === "1st job"))].sort((a, b) => a.level - b.level);
   }
   // A learnt skill is described as it works now, at this level.
   function jobSkills(skills) {
     const now = G.view.progression.techniques;
-    return skills.map((s) => { const t = now.find((x) => x.id === `job:${s.id}` || x.id === `spec:${s.id}`); return { ...s, description: (t?.description || s.description).replace(`${s.name}: `, ""), tag: t ? costOf(t) : "" }; });
+    return skills.map((s) => { const t = now.find((x) => x.id === `job:${s.id}` || x.id === `spec:${s.id}`); return { ...s, ...(t && { kind: t.kind, effects: t.effects, ability: t.ability, target: t.target }), description: (t?.description || s.description).replace(`${s.name}: `, ""), tag: t ? costOf(t) : s.cost ? costOf(s) : "" }; });
   }
   const lineOf = (skills) => names(skills.map((s) => s.name));
   function step(id, from, state, title, note, skills, { usual = false } = {}) {
     const learnt = skills.filter((s) => s.learnt), open = isOpen("step-" + id, usual);
     return h("li.stage", { key: "step-" + id, data: { state, tier: id } }, h("span.stage-mark", { aria: { hidden: true } }, state === "done" ? icon("check-mark") : String(from)),
-      h("div", h("h3", h("button.flap-head", { key: "head-step-" + id, aria: { expanded: open }, onclick: () => { opened.set("step-" + id, !open); G.render(); } }, h("span", title, h("small", note)), h("span.flap-mark", { aria: { hidden: true } }))),
+      h("div", h("h4", h("button.flap-head", { key: "head-step-" + id, aria: { expanded: open }, onclick: () => { opened.set("step-" + id, !open); G.render(); } }, h("span", title, h("small", note)), h("span.flap-mark", { aria: { hidden: true } }))),
         open ? skillRows(skills) : h("p.soft", learnt.length === skills.length ? lineOf(skills) : learnt.length ? `${learnt.length} of ${skills.length} learnt. Next ${skills.find((s) => !s.learnt).name} at level ${skills.find((s) => !s.learnt).level}` : lineOf(skills), "."))) ;
   }
   function branchFold(b, taken) {
-    return fold("branch-" + b.id, b.name, () => [h("p", `${b.style} Later ${b.third}, then ${b.fourth}.`), skillRows([...b.skills, ...b.thirdSkills, ...b.fourthSkills], true)], { note: taken ? "not taken" : b.style });
+    return fold("branch-" + b.id, b.name, () => [h("p", `${b.style} Later ${b.third}, then ${b.fourth}.`), skillRows([...b.skills, ...b.thirdSkills, ...b.fourthSkills], true)], { note: taken ? "not taken" : b.style, level: 5 });
   }
   function path() {
     const p = G.view.progression, job = p.job, level = G.view.player.level; if (!job) return null;
     const b = job.branch, second = b ? jobSkills(job.skills.filter((s) => s.source === b.name && !s.third && !s.fourth)) : [], third = jobSkills(job.skills.filter((s) => s.third)), fourth = jobSkills(job.skills.filter((s) => s.fourth)), others = job.branches.filter((x) => !x.chosen);
     const state = (tier, skills) => (skills.length && skills.every((s) => s.learnt) ? "done" : job.tier === tier ? "now" : job.tier < tier ? (job.tier === tier - 1 ? "next" : "later") : "now");
     const first = firstJob();
-    return h("section.path#jobTree", { key: "path", aria: { labelledby: "pathTitle" } }, h("h2#pathTitle", "Your path"),
+    return h("section.path#jobTree", { key: "path", aria: { labelledby: "pathTitle" } }, h("h3#pathTitle", "Your path"),
       h("p.soft", job.nextSkill ? `Next: ${job.nextSkill.name.replace(/^Choose /, "choose ").replace(/^Pass /, "pass ")}${job.nextSkill.level > level ? ` at level ${job.nextSkill.level}` : ""}.` : "You have learnt every skill on this path."),
       h("ol.stages", step("first", 1, state(1, first), job.className, "level 1 to 19", first, { usual: job.tier === 1 && level < 20 }),
         b ? step("second", 20, state(2, second), b.name, "2nd job, level 20 to 39", second, { usual: job.tier === 2 })
-          : h("li.stage", { key: "step-open", data: { state: level >= 20 ? "now" : "next", tier: "second" } }, h("span.stage-mark", { aria: { hidden: true } }, "20"), h("div", h("h3", "Your 2nd job", h("small", "one of three, at level 20")), h("div", others.map((x) => branchFold(x, false))))),
-        b ? step("third", 40, job.trial === "third" && job.trialReady ? "now" : state(3, third), b.third, `3rd job, level 40 to 69${job.tier < 3 ? ", after a trial" : ""}`, third, { usual: job.tier === 3 }) : h("li.stage", { key: "step-40", data: { state: "later" } }, h("span.stage-mark", { aria: { hidden: true } }, "40"), h("div", h("h3", "Your 3rd job", h("small", "follows from the 2nd, after a trial")))),
-        b ? step("fourth", 70, job.trial === "fourth" && job.trialReady ? "now" : state(4, fourth), b.fourth, `4th job, level 70 to 100${job.tier < 4 ? ", after a trial" : ""}`, fourth, { usual: job.tier === 4 }) : h("li.stage", { key: "step-70", data: { state: "later" } }, h("span.stage-mark", { aria: { hidden: true } }, "70"), h("div", h("h3", "Your 4th job", h("small", "after a last trial")))),
-        h("li.stage", { key: "step-renown", data: { state: p.renown ? "now" : "later" } }, h("span.stage-mark", { aria: { hidden: true } }, "100"), h("div", h("h3", "Renown", h("small", p.renown ? `rank ${p.renown.rank}` : "after level 100")), h("p.soft", p.renown ? names(p.renown.boons.filter((x) => x.stacks).map((x) => `${x.name} ${x.stacks} of ${x.cap}`)) || "No boons yet." : "Every rank after the last level gives you a boon.")))),
-      b ? fold("not-taken", "Paths not taken", () => others.map((x) => branchFold(x, true)), { note: names(others.map((x) => x.name)), cls: "is-not" }) : null);
+          : h("li.stage", { key: "step-open", data: { state: level >= 20 ? "now" : "next", tier: "second" } }, h("span.stage-mark", { aria: { hidden: true } }, "20"), h("div", h("h4", "Your 2nd job", h("small", "one of three, at level 20")), h("div", others.map((x) => branchFold(x, false))))),
+        b ? step("third", 40, job.trial === "third" && job.trialReady ? "now" : state(3, third), b.third, `3rd job, level 40 to 69${job.tier < 3 ? ", after a trial" : ""}`, third, { usual: job.tier === 3 }) : h("li.stage", { key: "step-40", data: { state: "later" } }, h("span.stage-mark", { aria: { hidden: true } }, "40"), h("div", h("h4", "Your 3rd job", h("small", "follows from the 2nd, after a trial")))),
+        b ? step("fourth", 70, job.trial === "fourth" && job.trialReady ? "now" : state(4, fourth), b.fourth, `4th job, level 70 to 100${job.tier < 4 ? ", after a trial" : ""}`, fourth, { usual: job.tier === 4 }) : h("li.stage", { key: "step-70", data: { state: "later" } }, h("span.stage-mark", { aria: { hidden: true } }, "70"), h("div", h("h4", "Your 4th job", h("small", "after a last trial")))),
+        h("li.stage", { key: "step-renown", data: { state: p.renown ? "now" : "later" } }, h("span.stage-mark", { aria: { hidden: true } }, "100"), h("div", h("h4", "Renown", h("small", p.renown ? `rank ${p.renown.rank}` : "after level 100")), h("p.soft", p.renown ? names(p.renown.boons.filter((x) => x.stacks).map((x) => `${x.name} ${x.stacks} of ${x.cap}`)) || "No boons yet." : "Every rank after the last level gives you a boon.")))),
+      b ? fold("not-taken", "Paths not taken", () => others.map((x) => branchFold(x, true)), { note: names(others.map((x) => x.name)), cls: "is-not", level: 4 }) : null);
   }
   function growth() {
     const x = G.view.player, waiting = picks(), job = G.view.progression.job;
@@ -652,7 +704,7 @@
   function draw(root) {
     const everyone = people(), gone = (G.view.world?.away || []).find((a) => a.id === at), here = everyone.find((a) => a.id === at);
     if (!here && !gone && !["pack", "growth"].includes(at)) at = "player";
-    patch(root, tabs(), h("section.party-page#partyPage", { role: "tabpanel", tabindex: "-1", aria: { labelledby: "party-" + at }, data: { at } },
+    patch(root, h("h1.sr-only.page-name", { key: "page-name" }, "The party"), tabs(), h("section.party-page#partyPage", { role: "tabpanel", tabindex: "-1", aria: { labelledby: "party-" + at }, data: { at } },
       h("div", { key: "page-" + at }, at === "pack" ? packPage() : at === "growth" ? growth() : gone ? away(gone) : person(here || everyone[0]))));
   }
   function enter(part) {

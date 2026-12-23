@@ -2,13 +2,15 @@
 // Durable player knowledge is projected from confirmed engine records, not from
 // narration or the short chat transcript. Notes are kept separately and cannot
 // authorize mechanics. This is save continuity, not anti-cheat for edited saves.
-const {CLUES,STORY_NODES}=require('./content');
-const {PERSONAL,standing,storyLine,liveLines,dialogueText}=require('./expansion');
+const {CLUES,STORY_NODES,COMPANIONS}=require('./content');
+const {PERSONAL,standing,storyLine,liveLines,dialogueText,lineApplies}=require('./expansion');
+const Book=require('./book');
 const RoadState=require('./road-state');
 const Improvise=require('./improvise');
 const Director=require('./director');
 const Chronicle=require('./chronicle');
 const Telling=require('./telling');
+const {people:PEOPLE}=require('./data/people.json');
 // How a finished adventure was settled, in words for the player.
 const SETTLED={peaceful:'Settled without a fight.',objective:'Won by getting the job done in the middle of the fight.',force:'Won by fighting.',costly:'Settled, at a cost.'};
 // What a decision led to: plain text, or a written list told only where it applies to this save.
@@ -17,6 +19,87 @@ function consequence(state,text){
   const lines=liveLines(state,text.map(storyLine));
   return {text:dialogueText(lines),lines:lines.map(l=>l.narration?{narration:l.narration}:{speaker:l.speaker,speakerId:l.speakerId||'',text:l.text})};
 }
+// ---- What this save has lived through, for the records written by hand below and in src/data/people.json.
+// A page is left behind once a choice on it was made ("page", or "page>choice" for one choice of it).
+const chosen=(state,page)=>{const [node,choice]=page.split('>'),made=state.story?.completedChoices?.[node];return Array.isArray(made)&&(choice?made.includes(choice):made.length>0);};
+const holds=(state,{done,seen,when,book})=>(!book||Book.reads(state,book))&&(!done||Boolean(state.world?.completed?.[done]))&&(!seen||chosen(state,seen))&&lineApplies(state,{when});
+const firstOf=(state,lines)=>lines.find(l=>holds(state,l));
+// The people the party has met, each with the latest thing worth knowing about them.
+function people(state){
+  return PEOPLE.filter(p=>holds(state,{book:p.book})&&p.met.some(m=>holds(state,m))).map(p=>{const line=firstOf(state,p.lines);return {id:'person:'+p.id,title:p.name,where:line.where||p.where,status:'met',text:line.text};});
+}
+// Where the hero stands (src/data/standing.json) is written about the hero, for the AI. The journal says it to the player.
+const YOU=[[/\b(T|t)he hero's\b/g,(m,t)=>t==='T'?'Your':'your'],[/\b(T|t)he hero\b/g,(m,t)=>t==='T'?'You':'you'],[/\b(they|them)\b/g,'you'],[/\btheir\b/g,'your']];
+const toYou=text=>YOU.reduce((t,[from,to])=>t.replace(from,to),text);
+
+// ---- Decisions
+// The answers a chapter ended with. The page keeps the one that was taken. Older saves kept only its flag, which several
+// answers of a chapter may share: then the one that fits the save best is told, and never all of them.
+function taken(state,quest){
+  const all=quest.decisions||[],known=all.filter(d=>chosen(state,`q-${quest.id}-after>${d.id}`));
+  if(known.length)return known;
+  const flags=state.story?.flags||{},ids=everybody(state),best=new Map();
+  for(const d of all){
+    if(!flags[d.flag])continue;
+    const r=d.requires||{},fit=Object.entries(d.setFlags||{}).filter(([k,v])=>flags[k]===v).length+(!r.companion||ids.includes(r.companion))+(!r.absent||!ids.includes(r.absent))+(r.flagsAll||[]).every(k=>flags[k])+(r.flagsNone||[]).every(k=>!flags[k]);
+    if(!(best.get(d.flag)?.fit>=fit))best.set(d.flag,{d,fit});
+  }
+  return [...best.values()].map(x=>x.d);
+}
+const everybody=state=>[...new Set([...(state.party||[]),...Object.values(state.world?.away||{}).map(a=>a?.member)].filter(Boolean).map(m=>m.id))];
+// The save as it was when a decision was taken: a companion who left for a chapter, or came back since, was there or was
+// not. Who was there is kept from the first time the decision is written down (company). In a save from before that,
+// everybody who has ever walked along counts as having been there.
+function asDecided(state,key,needs,before,company){
+  const ids=new Set(company[key]=Array.isArray(before?.[key])?before[key].filter(id=>Object.hasOwn(COMPANIONS,id)):before?(state.party||[]).map(m=>m.id):everybody(state));
+  if(needs?.companion)ids.add(needs.companion);
+  if(needs?.absent)ids.delete(needs.absent);
+  const known=[...(state.party||[]),...Object.values(state.world?.away||{}).map(a=>a?.member).filter(Boolean)];
+  return {...state,party:[...ids].map(id=>known.find(m=>m.id===id)||COMPANIONS[id])};
+}
+
+// ---- Book One's first chapter
+// It ends without a decision, so its story is told from what was done on the way. In every row the first line that holds
+// is told; a row in which none holds is left out, so a save that kept little still reads well.
+const BELL=[
+  [ // the village
+    [{when:{clue:'black-wax'},text:'The cut bell rope in the square bore a thumbprint of black wax. Somebody had silenced the bell on purpose.'},{when:{flag:'ropeTimingKnown'},text:'The bell rope in the square told you one thing: the bell had stopped before anybody cut it.'}],
+    [{seen:'briarwatch-square>question-reeve',when:{clue:'sable-dispute',notFlag:'infirmaryHint'},text:'Reeve Aveline told you that Warden Sable had argued with the bell-keeper in the tower, and had ridden north before dawn.'}],
+    [{seen:'dera-forge>keep-lit',text:'You asked Dera to keep the forge lit, and she said that she was going to anyway.'},{seen:'dera-forge>pay-gossip',text:'You paid Dera in gossip, and she told you that the fog moved toward the village and not with the wind.'}],
+    [{when:{flag:'tovinFrightened'},text:'You pressed Tovin for the verse that opens the old shrine, hurt as he was. He gave it to you with his face to the wall.'},{seen:'tovin-infirmary>press-tovin',text:'You pressed Tovin, hurt as he was, until Maren put you out of the room.'},{seen:'tovin-infirmary>calm-tovin',when:{clue:'hushed-verse'},text:'You let Tovin set the pace, and he gave you the verse that opens the old shrine.'},{seen:'tovin-infirmary>calm-tovin',text:'You let Tovin set the pace, and he drew you the old shrine with one finger in the dust.'}],
+    [{when:{clue:'thorn-wound'},text:'The wound in Tovin’s shoulder came from a briar hook, and somebody had blessed it for the purpose.'}]
+  ],
+  [ // the Briarwood
+    [{when:{flag:'ambushSurprise'},text:'On the north road you found an ambush before it closed, and turned it on the people who had laid it.'},{seen:'forest-edge>track-wagon',text:'You followed the wagon ruts into the fern, and masked figures rose on both sides of you.'},{seen:'forest-edge>main-road',text:'You went up the north road in the open, and masked figures were waiting for you.'},{seen:'forest-edge>pilgrim-path',text:'You took the old pilgrim path, up to a shrine that nobody had visited in a hundred years.'},{seen:'forest-edge>follow-whisper',text:'You followed an impossible bell note down into the mist.'}],
+    [{when:{flag:'nessaRescuedQuietly'},text:'In Mist Hollow you took a scout down from a snare without the wolves hearing you. Her name was Nessa Reed, and she came along.'},{seen:'mist-hollow>hold-wolves',text:'In Mist Hollow Orin held off the wolves while you cut a scout down from a snare. Her name was Nessa Reed, and she came along.'},{seen:'mist-hollow',text:'In Mist Hollow you got a scout out of a snare the loud way, with the wolves already coming. Her name was Nessa Reed, and she came along.'}],
+    [{when:{flag:'lysaSpared',anyFlag:['safeGateSign']},text:'You stopped for a wounded lookout of the cult. Her name was Lysa, and because you had stopped she told you the truth about Sable’s rite.'},{when:{flag:'lysaSpared'},text:'You stopped for a wounded lookout of the cult. Her name was Lysa, and you let her go.'},{when:{flag:'sableHandSign'},text:'You threatened a wounded lookout of the cult until she gave you Sable’s hand-sign, and then she crawled away.'},{seen:'ambush-aftermath>threaten-lookout',text:'You threatened a wounded lookout of the cult, and she called your bluff and got away into the trees.'}],
+    [{when:{clue:'bell-true-name'},text:'At the old shrine the bell got its first name back: Aster Vey, the star that answers.'}],
+    [{when:{clue:'wraith-bound'},text:'You learned who was in the bell: no monster, but the first bell-keeper, bound by a rite that Sable had changed.'}]
+  ],
+  [ // the Hollow Court and the last door
+    [{seen:'root-gate>speak-true-name',text:'The root-gate opened to the bell’s true name.'},{seen:'root-gate>use-cult-seal',text:'You opened the root-gate with the cult’s own seal.'},{seen:'root-gate>pick-root-lock',text:'You found the living lock in the root-gate, and worked it open.'},{seen:'root-gate>break-gate',text:'You broke the root-gate down, and everybody beyond it knew that you were there.'}],
+    [{seen:'hollow-court>nessa-steal-ledger',text:'Nessa stole Sable’s ledger from under his own desk. One of the buyers of his rite was Central Command, at Highpass.'},{when:{clue:'sable-payments'},text:'Sable’s ledger showed you who had paid for his rite. One of them was Central Command, at Highpass.'}],
+    [{seen:'vault-antechamber>maren-rite',text:'At the last door everybody had a plan. You went with Maren’s: to give the verse back its real words.'},{seen:'vault-antechamber>orin-chain',text:'At the last door everybody had a plan. You went with Orin’s: to break the winch that pulled the chains.'},{seen:'vault-antechamber>nessa-key',text:'At the last door everybody had a plan. You went with Nessa’s: to take the key off Sable’s belt.'},{seen:'vault-antechamber>player-plan',text:'At the last door everybody had a plan. You went in all together instead, with nothing but what you knew.'}]
+  ],
+  [ // the vault, and what came of it
+    [{seen:'bell-vault>name-the-spirit',text:'In the vault you rang the silver chime and called the spirit by her name.'},{seen:'bell-vault>expose-sable',text:'In the vault you put Sable’s own ledger into his followers’ hands.'},{seen:'bell-vault>turn-binding-key',text:'In the vault you turned Sable’s own key against his ritual.'},{seen:'bell-vault>attack-final',text:'In the vault you set out to break the ritual by force.'}],
+    [{when:{flag:'spiritFreed'},text:'Aster Vey went free, and returned to the ward because she chose to.'},{when:{flag:'ritualWeakened'},text:'The ritual was broken, but the spirit in the bell will need time to recover.'},{text:'The ritual was stopped by force before it could spread beyond Briarwatch.'}],
+    [{when:{flag:'cultDefects'},text:'Sable’s own followers left him. He was taken alive, and went to Highpass in chains to answer for the binding.'},{text:'Sable was taken alive when he fell, and went to Highpass in chains to answer for the binding.'}],
+    [{when:{flag:'lysaSpared'},text:'Lysa lived to testify about the cult.'}],
+    [{when:{flag:'tovinFrightened'},text:'Tovin has not forgotten how he was asked.'}]
+  ]
+];
+// What the player did in the vault stands for the decision. Saves that did not keep it say what the flags still show.
+// After a lost fight the last pages are chosen again, so there only the last answer counts.
+function bellFact(save){
+  const made={...save.story?.completedChoices};for(const page of ['vault-antechamber','bell-vault'])if(Array.isArray(made[page]))made[page]=made[page].slice(-1);
+  const state={...save,story:{...save.story,completedChoices:made}};
+  const did=STORY_NODES['bell-vault'].choices.find(c=>chosen(state,'bell-vault>'+c.id)),f=state.story?.flags||{};
+  const title=did?.label||(f.spiritFreed?'Set the spirit in the bell free':f.cultDefects?'Turn Sable’s own followers against him':'Break the ritual by force');
+  const told=BELL.map(rows=>rows.map(row=>firstOf(state,row)?.text).filter(Boolean).join(' ')).filter(Boolean);
+  return {id:'decision:bell:'+(did?.id||'vault'),title,status:'verified',text:told.join('\n'),lines:told.map(narration=>({narration})),source:'What you did on the way to the bell'};
+}
+
 const MAX_NOTES=12,MAX_NOTE_LENGTH=400;
 const safeText=(value,limit)=>typeof value==='string'?value.slice(0,limit):'';
 function normalizeNotes(raw){
@@ -31,8 +114,10 @@ function normalizeNotes(raw){
   }
   return out;
 }
+const isObject=v=>Boolean(v)&&typeof v==='object'&&!Array.isArray(v);
 function sync(state){
-  const j={version:1,chronicle:[],telling:[],facts:[],rumors:[],promises:[],relationships:[],leads:[],completed:[],notes:normalizeNotes(state.journal?.notes)};
+  const before=isObject(state.journal?.company)?state.journal.company:null;
+  const j={version:1,chronicle:[],telling:[],facts:[],rumors:[],promises:[],relationships:[],leads:[],completed:[],standing:standing(state,'hero').map(toYou),people:people(state),company:{},notes:normalizeNotes(state.journal?.notes)};
   const node=STORY_NODES[state.story?.nodeId];
   j.current={scene:node?.title||'Current adventure',objective:node?.objective||'Consult the available approaches.',combat:Boolean(state.combat?.active)};
   for(const id of [...new Set(state.story?.clues||[])]){
@@ -84,10 +169,11 @@ function sync(state){
     if(id!=='bell'&&!def&&!record?.name)continue;
     const title=def?.name||record?.name||'The Bell Beneath Briarwatch';
     j.completed.push({id:'quest:'+id,title,status:'completed',text:SETTLED[record?.quality]||'Done.'});
-    for(const decision of def?.decisions||[]){
-      if(state.story?.flags?.[decision.flag])j.facts.push({id:'decision:'+id+':'+decision.id,title:decision.label,status:'verified',...consequence(state,decision.text),source:'Your choice at the end of '+title});
+    if(id==='bell')j.facts.push(bellFact(state));
+    for(const decision of def?taken(state,def):[]){
+      const key=id+':'+decision.id,then=asDecided(state,key,decision.requires,before,j.company);
+      j.facts.push({id:'decision:'+key,title:decision.label,status:'verified',...consequence(then,decision.text),source:'Your choice at the end of '+title});
     }
-
   }
   for(const [id,heard]of Object.entries(state.world?.rumors||{})){
     const def=Director.quest(state,id);
@@ -148,4 +234,4 @@ function forPrompt(state,maxChars=1200){
   for(const candidate of candidates){selected.push(candidate);out.omittedRecords=candidates.length-selected.length;if(JSON.stringify(out).length>maxChars){selected.pop();out.omittedRecords=candidates.length-selected.length;}}
   return out;
 }
-module.exports={sync,addNote,removeNote,answer,recap,forPrompt,MAX_NOTES,MAX_NOTE_LENGTH};
+module.exports={sync,taken,toYou,BELL,addNote,removeNote,answer,recap,forPrompt,MAX_NOTES,MAX_NOTE_LENGTH};

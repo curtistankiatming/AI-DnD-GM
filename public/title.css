@@ -46,7 +46,7 @@
 
 .leaf-page { margin-left: var(--poster); padding: 12px clamp(20px, 5vw, 72px) 34px; display: grid; gap: 22px; max-width: 960px; }
 .leaf-back { justify-self: start; margin-left: -10px; }
-.leaf-head { display: grid; gap: 8px; } .leaf-head h1 { font: 600 2.75rem/1 var(--display); }
+.leaf-head { display: grid; gap: 8px; } .leaf-head h1 { font: 600 var(--title, 2.75rem)/1 var(--display); }
 .leaf-label { font: 700 1.1875rem/1.25 var(--sans); }
 .name-row { display: grid; grid-template-columns: minmax(0, 20rem) auto; gap: 6px 12px; justify-content: start; align-items: center; } .name-row .field { grid-column: 1 / -1; }
 #setupName { min-height: 52px; font-size: 1.3125rem; font-weight: 700; } .name-row .btn { min-height: 52px; }
@@ -71,7 +71,7 @@
 .details { display: grid; gap: 30px; } .details > section { display: grid; gap: 11px; }
 .pasts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 10px; } .pasts > button { grid-template-columns: 1fr; } .pasts strong { font-size: 1.0625rem; } .pick-more { color: var(--soft); } [aria-checked="true"] > .pick-more { color: inherit; }
 .abilities { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 14px 32px; }
-.ability { display: flex; align-items: center; justify-content: space-between; gap: 14px; } .ability p { display: grid; line-height: 1.3; }
+.ability { display: flex; align-items: center; justify-content: space-between; gap: 14px; } .ability p { display: grid; line-height: 1.3; } .ability-why { min-height: 1.3em; } /* room for the reason, so the buttons never move under a finger */
 .stepper { display: flex; align-items: center; gap: 4px; flex: none; } .btn-step { width: 44px; padding: 0; font-size: 1.375rem; }
 .score { display: grid; justify-items: center; width: 40px; line-height: 1.1; } .score b { font-size: 1.25rem; } .score small { font-size: .9375rem; color: var(--soft); }
 .practice { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; } .practice .field:nth-child(2) { flex: 1 1 15rem; max-width: 26rem; }
@@ -99,9 +99,10 @@ html:has(.begin-bar) { scroll-padding-bottom: 116px; } #startCampaignBtn { scrol
   .leaf-poster { position: relative; width: auto; height: clamp(104px, 31vw, 260px); } .leaf-art { inset: -4vw 0 auto; height: 52.3vw; } .leaf-words { display: none; }
   .pennant { left: auto; right: 22px; width: 62px; height: 104px; } .pennant::after { inset: 0 4px 6px; } .pennant > span { inset: 0 0 16px; } .pennant .icon { width: 38px; height: 38px; }
   .leaf-page { margin-left: 0; padding: 22px 18px 28px; }
-  .leaf-back { position: absolute; top: 8px; left: 10px; margin: 0; min-height: 40px; padding: 5px 12px; font-size: .9375rem; color: #fff; } .leaf-back::before { background: color-mix(in srgb, var(--ink-near) 82%, transparent); }
+  .leaf-back { position: absolute; top: 8px; left: 10px; margin: 0; min-height: 44px; padding: 5px 12px; font-size: .9375rem; color: #fff; } .leaf-back::before { background: color-mix(in srgb, var(--ink-near) 82%, transparent); }
   .begin-bar { margin-left: 0; } .begin-bar > div { padding: 10px 18px calc(10px + env(safe-area-inset-bottom, 0px)); } .begin-bar .btn { min-width: 118px; }
-  .class-page { grid-template-columns: minmax(0, 1fr); }
+  .class-page { grid-template-columns: minmax(0, 1fr); } .leaf-head h1 { font-size: var(--title, 2.25rem); }
+  .leaf-page .switch > button, .leaf-page .link { min-height: 44px; } .cover-note .link { min-height: 44px; margin-block: -6px; }
   .save { gap: 12px; padding: 12px 8px 12px 14px; } .save-actions { flex-direction: column; align-items: stretch; }
 }
 @media (min-width: 600px) and (max-width: 899px) { .cover { grid-template-rows: minmax(0, 1fr) auto; } .cover-art { height: calc(100% + 60px); } .cover-art > .art-frame { left: -20%; } .cover-buttons { flex-direction: row; } }
@@ -110,6 +111,10 @@ html:has(.begin-bar) { scroll-padding-bottom: 116px; } #startCampaignBtn { scrol
   .leaf-poster { height: 58px; } .pennant { height: 54px; } .pennant > span { inset: 0 0 10px; } .pennant .icon { width: 28px; height: 28px; }
   .cover { grid-template: minmax(0, 1fr) / minmax(0, 1.15fr) minmax(0, 1fr); } .cover-art { position: relative; height: auto; margin: 0 -26px 0 0; } .cover-title { font-size: min(9.4vw, 21vh); } .cover-title span:nth-child(-n+2) { display: block; } .cover-buttons { flex-direction: column; } .cover-art > .art-frame { left: 0; }
   .cover-strip { grid-area: 1 / 2; align-content: center; padding: 20px 24px 20px 46px; } .cover-strip::before { inset: 0 -1px 0 0; clip-path: polygon(15px 0, 100% 0, 100% 100%, 9px 100%, 20px 62%, 5px 30%); }
+}
+@media (forced-colors: active) {
+  :is(.class-cards, .pasts) > button, .begin-bar { border: 1px solid; } .pennant { display: none; }
+  .leaf-page [role="radio"][aria-checked="true"]:not(:focus-visible) { outline: 3px solid Highlight; outline-offset: -4px; }
 }
 @media (max-width: 479px) { .save > .crest { display: none; } }
 @media (max-width: 359px) { .pennant { right: 14px; width: 50px; height: 88px; } .leaf-page { padding-inline: 14px; } }

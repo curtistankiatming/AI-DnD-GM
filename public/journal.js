@@ -39,7 +39,8 @@
     return (G.view.world?.completed || []).map((q) => {
       const written = own.get(q.id), made = (j.facts || []).filter((f) => f.id.startsWith(`decision:${q.id}:`)).map((f) => ({ id: f.id, label: f.title, lines: linesOf(f.text, f.lines) }));
       if (!made.length && written?.choice) made.push({ id: "own:" + q.id, label: written.choice, lines: linesOf(written.consequence) });
-      return { id: q.id, name: title(q.name), book: bookOf(q.id), day: q.quality ? q.day : 0, how: HOW[q.quality] || "", learned: written?.brief || facts.get(`clue:${q.id}-evidence`)?.text || "", choices: made, song: songs.get(q.id) };
+      // The first chapter tells for itself how a fight in the vault ended.
+      return { id: q.id, name: title(q.name), book: bookOf(q.id), day: q.quality ? q.day : 0, how: q.id === "bell" && q.quality === "force" ? "" : HOW[q.quality] || "", learned: written?.brief || facts.get(`clue:${q.id}-evidence`)?.text || (q.id === "bell" && made[0]?.lines.at(-1)?.narration) || "", choices: made, song: songs.get(q.id) };
     });
   }
   function byBook(list) { const out = new Map(); for (const c of list) { if (!out.has(c.book)) out.set(c.book, []); out.get(c.book).push(c); } return [...out]; }
@@ -107,8 +108,9 @@
   const FOLK = { wardens: ["The wardens", "Their towns"], trade: ["The trading houses", "Their towns"], wilds: ["The folk of the wild country", "Their towns"], wold: ["The people of the Wold", "Lantry and Orme"] };
   const regard = (n) => (n >= 15 ? "count you as one of their own" : n >= 8 ? "trust you" : n > 0 ? "think well of you" : n > -5 ? "have their doubts about you" : "want nothing to do with you");
   // What the choices have added up to. A good name lowers prices by half a percent for each point, ten at most (src/world.js).
+  // Where the hero stands after the great choices comes first (src/journal.js words it for the player).
   function sum() {
-    const w = G.view.world || {}, lines = [...(G.view.scene.endingSummary || []), ...(w.regionalCrisisResolved && w.recap ? [w.recap] : [])];
+    const w = G.view.world || {}, lines = [...(book().standing || []), ...(G.view.scene.endingSummary || []), ...(w.regionalCrisisResolved && w.recap ? [w.recap] : [])];
     for (const [id, n] of Object.entries(w.reputation || {})) {
       if (!n || !FOLK[id]) continue;
       const less = Math.floor(Math.min(10, n * .5));
@@ -131,7 +133,7 @@
     const road = (list, first) => h("ol.road", list.map((c, i) => choiceNode(c, first && i < 2)));
     return [
       finder(all.length),
-      added.length && !find ? h("section", { key: "sum" }, h("h3", "What your choices have added up to"), h("ul.plain", added.map((t) => h("li", t)))) : null,
+      added.length && !find ? h("section", { key: "sum" }, h("h3", "Where your choices have brought you"), h("ul.plain", added.map((t) => h("li", t)))) : null,
       find ? (hit.length ? road(hit, false) : nothing()) : all.length ? shelves(all, "choices", "choice", (id, list, first) => road(list, first))
         : soft("Every chapter ends with a decision that is yours. It is kept here, with what came of it."),
       small.length && !find ? h("section", { key: "steps" }, h("h3", "On the way, latest first"), h("ul.way-steps", some(small, 8, "steps", stepNode, (n) => `Show ${n} more`))) : null
@@ -172,10 +174,13 @@
       h("div.person-words", h("h4", m.name), h("p", h("span", { class: m.bond < 0 || m.uneasy ? "warn" : "good" }, `${bond(Number(m.bond) || 0)}.`), m.uneasy ? ` One more choice ${name} can't stand behind, and you walk on without them for a while.` : ""),
         lived.length ? h("ul.lived", some(lived, 2, "lived-" + m.id, (t) => h("li.told", { key: t.slice(0, 60) }, forHero(t)), (n) => `Show ${n} earlier`)) : null, request ? soft(request) : null));
   }
-  // Everyone who had something to say when you decided, and the people of the adventures written for you.
+  // The people of the story (src/data/people.json), everyone else who spoke up when you decided, and the people of the
+  // adventures written for you.
   function met() {
-    const out = new Map(), add = (p) => { out.delete(p.name); out.set(p.name, p); };
-    for (const c of chapters()) for (const x of c.choices) for (const l of x.lines) if (l.speaker && !l.speakerId) add({ name: l.speaker, where: c.name, quote: l.text });
+    const out = new Map(), add = (p) => { out.delete(p.name); out.set(p.name, p); }, folk = book().people || [], words = (name) => name.toLowerCase().split(/\s+/);
+    const known = (name) => folk.some((p) => words(name).every((w) => words(p.title).includes(w)));
+    for (const c of chapters()) for (const x of c.choices) for (const l of x.lines) if (l.speaker && !l.speakerId && !known(l.speaker)) add({ name: l.speaker, quote: l.text, where: `In ${c.name}` });
+    for (const p of folk) add({ id: p.id, name: p.title, place: p.where, about: p.text });
     const MOOD = { friendly: "Glad of you", hostile: "Against you", dead: "Dead", missing: "Missing" };
     for (const p of G.state.chronicle?.cast || []) add({ name: p.name, mood: MOOD[p.status === "alive" ? p.attitude : p.status], about: [p.role, p.wants ? `Wants ${lower(p.wants)}` : ""].filter(Boolean).map(sentence).join(" ") });
     const t = (book().relationships || []).find((r) => r.id === "tamsin");
@@ -183,10 +188,10 @@
     return [...out.values()].reverse();
   }
   const lower = (t) => (/^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
-  const metNode = (p) => h("li.met", { key: "met-" + p.name, data: { journalId: p.id } }, h("h4", p.name, p.mood ? h("span.soft", `, ${lower(p.mood)}`) : null), p.quote ? h("p.told", `“${p.quote}”`) : null, p.about ? h("p", p.about) : null, p.where ? h("p.soft.small", `In ${p.where}`) : null);
+  const metNode = (p) => h("li.met", { key: "met-" + p.name, data: { journalId: p.id } }, h("h4", p.name, p.mood || p.place ? h("span.soft", `, ${p.place || lower(p.mood)}`) : null), p.quote ? h("p.told", `“${p.quote}”`) : null, p.about ? h("p", p.about) : null, p.where ? h("p.soft.small", p.where) : null);
   const KEPT = { active: "You gave your word, and it is still to be kept.", kept: "You kept your word.", broken: "You broke your word.", declined: "You made no promise." };
   function people() {
-    const away = G.view.world.away || [], others = met(), hit = find ? others.filter((p) => has(p.name, p.where || "", p.quote || "", p.about || "")) : others, owed = book().promises || [];
+    const away = G.view.world.away || [], others = met(), hit = find ? others.filter((p) => has(p.name, p.place || "", p.where || "", p.quote || "", p.about || "")) : others, owed = book().promises || [];
     return [
       finder(others.length),
       find ? null : h("section", { key: "companions", data: { journalGroup: "relationships" } }, h("h3", "Those who walk with you"), h("ul.companions", G.view.party.map(companionNode),
@@ -244,7 +249,9 @@
   async function keepNote() {
     const box = byId("journalNoteInput"), text = box.value.trim();
     if (!text) { box.focus(); return; }
-    if (await jot("/note " + text, "Written down.")) { byId("journalNoteInput").value = ""; count(); byId("journalNoteInput").focus({ preventScroll: true }); }
+    if (!await jot("/note " + text, "Written down.")) return;
+    const next = byId("journalNoteInput"); // gone once the page is full: then the newest note holds the place
+    if (next) { next.value = ""; count(); next.focus({ preventScroll: true }); } else root.querySelector(".note .link")?.focus({ preventScroll: true });
   }
   async function dropNote(note) {
     const answer = await G.ask({ title: "Cross out this note?", message: `“${note.text}”`, choices: [["cancel", "Keep it"], ["confirm", "Cross it out"]] });
@@ -267,7 +274,7 @@
     story: { draw: story, any: () => true },
     choices: { draw: choices, any: () => steps().length > 0 || chapters().some((c) => c.choices.length) },
     known: { draw: clues, any: () => known().length > 0 || (book().rumors || []).length > 0 },
-    people: { draw: people, any: () => G.view.party.length > 0 || (G.view.world.away || []).length > 0 || (book().promises || []).length > 0 },
+    people: { draw: people, any: () => G.view.party.length > 0 || (book().people || []).length > 0 || (G.view.world.away || []).length > 0 || (book().promises || []).length > 0 },
     quests: { draw: quests, any: () => openQuests().length > 0 || loose().length > 0 || finished().length > 0 },
     notes: { draw: notes, any: () => true }
   };

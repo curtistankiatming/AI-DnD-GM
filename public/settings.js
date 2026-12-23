@@ -339,6 +339,7 @@
   async function saveWishes(event) {
     event.preventDefault();
     const text = byId("campaignInstructions").value.trim();
+    if (text === (G.view.chat?.instructions || "")) return;
     if (await decide({ type: "chat-instructions", text }, text ? "Your game master will keep to that." : "Your wishes are cleared.")) { wishes = null; redraw(); }
   }
   function table() {
@@ -347,22 +348,24 @@
     return [
       h("form.stack", { key: "wishes", data: { row: "wishes" }, onsubmit: saveWishes },
         h("label.field", "Your wishes for the game master", h("small", `The mood you like, words or subjects to leave out, how much to describe. They change how the story is told, never the dice or the rewards.${ai ? "" : offline ? " This edition has no AI to read them. They stay with your saved game." : " They count once an AI game master is on."}`),
-          h("textarea#campaignInstructions", { rows: "3", maxlength: "2000", value: wishes ?? kept, oninput: (e) => { wishes = e.target.value; const b = byId("wishesSave"); b.disabled = wishes.trim() === kept; } })),
-        h("div", h("button.btn#wishesSave", { type: "submit", disabled: (wishes ?? kept).trim() === kept }, "Save your wishes"))),
+          h("textarea#campaignInstructions", { rows: "3", maxlength: "2000", value: wishes ?? kept, oninput: (e) => { wishes = e.target.value; const b = byId("wishesSave"); b.setAttribute("aria-disabled", wishes.trim() === kept); } })),
+        h("div", h("button.btn#wishesSave", { type: "submit", aria: { disabled: (wishes ?? kept).trim() === kept } }, "Save your wishes"))),
       v.scene.companionsCanRoll ? h("div.stack", { key: "roller", data: { row: "roller" } }, h("h4#rollerTitle", "Who rolls when a choice needs a check"), h("div.switch", { role: "radiogroup", aria: { labelledby: "rollerTitle" }, onkeydown: rollerKeys }, roll("best", "Whoever is best at it"), roll("hero", `Always ${v.player.name}`))) : null,
       level ? h("p", { key: "fights" }, h("strong", `${level.name} difficulty. `), `${FIGHTS[level.id] || level.description} It was chosen when this story began, and it stays.`) : null,
       h("div", { key: "help" }, button("How the game works", explain, { id: "howItWorksBtn" }))
     ];
   }
+  // The tips that are shown once, and where: on the story page (story.js) and in the first fight (combat.js).
+  const FIRST_TIPS = ["briarwatch.howToPlay.v1", "briarwatch.firstFight.v1"];
   function explain() {
-    const entry = (title, text) => h("section", h("h3", title), h("p", text)), tip = "briarwatch.howToPlay.v1";
-    let again = store.get(tip) !== "seen";
+    const entry = (title, text) => h("section", h("h3", title), h("p", text));
+    const again = (sheet) => { FIRST_TIPS.forEach((tip) => store.remove(tip)); sheet.draw(); byId("firstTips").focus(); };
     G.sheet({ id: "howItWorks", title: "How the game works", body: (sheet) => [
       entry("Choices", "When a choice can go wrong, a twenty-sided die decides. The ring beside the choice shows the chance that it works. The roll adds what that person is good at. A choice that goes wrong still moves the story on."),
       entry("Fights", "You and your enemies act in turn. Pick what to do, then who it is for. Your companions fight for themselves unless you give them an order. A 20 on the die always hits, and hits hard; a 1 always misses. Losing a fight is not the end of the story."),
       entry("Towns", "Between journeys you rest, trade and talk in town. The next chapter waits on the notice board."),
       entry("What you decide", "Every chapter ends with a decision that is yours. What came of it is kept in your journal, and people remember it. The prices in towns and who walks with you depend on it."),
-      h("p", { role: "status" }, again ? "The first tip is on the story page, above your choices." : h("button.link", { onclick: () => { store.remove(tip); again = true; sheet.draw(); } }, "Show the first tip on the story page again"))
+      h("p#firstTips", { role: "status", tabindex: "-1" }, FIRST_TIPS.some((tip) => store.get(tip) === "seen") ? h("button.link", { onclick: () => again(sheet) }, "Show the tips for beginners again") : "The tips for beginners show up by themselves: one above your choices, one in your next fight.")
     ] });
   }
   function rollerKeys(event) {
@@ -378,8 +381,9 @@
   ];
   const about = () => [
     h("p", `Briarwatch: Roads Beyond the Bell${version ? `, version ${version}` : ""}.`),
-    h("p", "Icons by Lorc, Delapouite and contributors, from ", away("https://game-icons.net", "game-icons.net"), ", under the ", away("https://creativecommons.org/licenses/by/3.0/", "Creative Commons Attribution 3.0 licence"), " (CC BY 3.0). Only their colour and size are changed."),
-    h("p", "Typefaces: Alegreya, Alegreya Sans and Grenze Gotisch, under the ", away("https://openfontlicense.org", "SIL Open Font License"), ".")
+    h("p", "Icons by Lorc, Delapouite and contributors, from game-icons.net, under the Creative Commons Attribution 3.0 licence (CC BY 3.0). Only their colour and size are changed."),
+    h("p", "Typefaces: Alegreya, Alegreya Sans and Grenze Gotisch, under the SIL Open Font License."),
+    h("div.line-up", away("https://game-icons.net", "game-icons.net"), away("https://creativecommons.org/licenses/by/3.0/", "The icons’ licence"), away("https://openfontlicense.org", "The typefaces’ licence"))
   ];
 
   const part = (id, title, content) => (content ? h("section.part", { key: id, id: "settings-" + id, aria: { labelledby: `settings-${id}-title` } }, h("h3", { id: `settings-${id}-title`, tabindex: "-1" }, title), h("div.part-in", content)) : null);

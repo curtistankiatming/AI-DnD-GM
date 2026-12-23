@@ -162,19 +162,21 @@ const passiveTotals=player=>learntSkills(player).filter(s=>s.passive).reduce((t,
 // Flat bonuses stack from talents, job passives and boons, so each total has
 // a ceiling; real power comes from new skills, not +1s.
 const BONUS_CAPS=Object.freeze({attack:4,ac:4,save:4});
+// What a skill needs to be put in the hero's own numbers on the page.
+const workings=s=>s?.effects||s?.kind?{kind:s.kind,cost:s.cost,target:s.target,ability:s.ability,effects:s.effects}:{};
 function jobView(player){
   const job=JOBS[player.classId];if(!job)return null;
   const b=branchOf(player),p=ensure(player);
   const third=Boolean(b&&p.thirdJob),fourth=Boolean(third&&p.fourthJob);
   const title=b?(fourth?b.fourth:third?b.third:b.name):CLASSES[player.classId]?.name;
-  const describe=s=>({level:s.level,id:s.legacy||s.id,name:s.legacy?(SPECIALIZATIONS[player.classId]||[]).find(x=>x.id===s.legacy)?.description.split(':')[0]||b?.name:s.name,description:s.legacy?(SPECIALIZATIONS[player.classId]||[]).find(x=>x.id===s.legacy)?.description:s.description,passive:Boolean(s.passive),...(s.ultimate?{ultimate:true}:{})});
+  const describe=s=>({level:s.level,id:s.legacy||s.id,name:s.legacy?(SPECIALIZATIONS[player.classId]||[]).find(x=>x.id===s.legacy)?.description.split(':')[0]||b?.name:s.name,description:s.legacy?(SPECIALIZATIONS[player.classId]||[]).find(x=>x.id===s.legacy)?.description:s.description,...workings(s.legacy?(SPECIALIZATIONS[player.classId]||[]).find(x=>x.id===s.legacy):s),passive:Boolean(s.passive),...(s.ultimate?{ultimate:true}:{})});
   const learnt=new Set(learntSkills(player).map(s=>s.id||s.legacy));
   const row=(s,source)=>({...describe(s),source,learnt:learnt.has(s.id||s.legacy)});
   const skills=[row(job.mastery,'1st job'),...job.firstJob.map(s=>row(s,'1st job')),...(b?b.skills.map(s=>row(s,b.name)):[]),
     ...(b?(b.thirdSkills||[]).map(s=>({...row(s,b.third),third:true})):[]),...(b?(b.fourthSkills||[]).map(s=>({...row(s,b.fourth),fourth:true})):[])];
   // The whole tree, for the job screen: every branch with its skills, even
   // before one is chosen, and the 3rd and 4th jobs that follow each branch.
-  const later=(list,unlocked)=>(list||[]).map(s=>({level:s.level,id:s.id,name:s.name,description:s.description,passive:Boolean(s.passive),...(s.ultimate?{ultimate:true}:{}),learnt:unlocked&&player.level>=s.level}));
+  const later=(list,unlocked)=>(list||[]).map(s=>({level:s.level,id:s.id,name:s.name,description:s.description,...workings(s),passive:Boolean(s.passive),...(s.ultimate?{ultimate:true}:{}),learnt:unlocked&&player.level>=s.level}));
   const branches=branchOptions(player).map(o=>{const def=job.branches.find(x=>x.id===o.id),mine=b?.id===o.id;
     return {id:o.id,name:o.name,style:o.style,third:o.third,fourth:o.fourth,chosen:mine,closed:Boolean(b)&&!mine,
       skills:o.skills.map((s,i)=>({...s,id:def.skills[i].id||o.id,learnt:mine&&(s.level===SECOND_JOB_LEVEL||player.level>=s.level)})),
@@ -370,7 +372,7 @@ const capital=t=>t.charAt(0).toUpperCase()+t.slice(1);
 function branchOptions(player){
   return (JOBS[player.classId]?.branches||[]).map(b=>{const spec=(SPECIALIZATIONS[player.classId]||[]).find(x=>x.id===b.id);
     return {...spec,id:b.id,name:b.name,style:b.style,third:b.third,fourth:b.fourth,description:`${b.style} ${spec.description}`,
-      skills:b.skills.map(s=>s.legacy?{level:s.level,name:spec.description.split(':')[0],description:capital(spec.description.split(': ').slice(1).join(': '))}:{level:s.level,name:s.name,description:s.description,passive:Boolean(s.passive)})};});
+      skills:b.skills.map(s=>s.legacy?{level:s.level,name:spec.description.split(':')[0],description:capital(spec.description.split(': ').slice(1).join(': ')),...workings(spec)}:{level:s.level,name:s.name,description:s.description,...workings(s),passive:Boolean(s.passive)})};});
 }
 function view(player,world){
   const p=ensure(player);

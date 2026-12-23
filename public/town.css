@@ -26,6 +26,7 @@
 /* A place. */
 .place-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; }
 .place-head > p:last-child:not(.place-purse) { flex: 1 1 100%; color: var(--soft); max-width: 62ch; }
+.place-head h2 { font-size: var(--title, 2.75rem); }
 .place-purse { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; } .place-purse .icon { color: var(--place); }
 .shelf, .notices { display: grid; gap: 10px; }
 .shelf > h3, .notices > h3, .before > h3 { font-size: 1.25rem; }
@@ -36,6 +37,7 @@
 /* What to see to before leaving. */
 .before { position: relative; isolation: isolate; display: grid; gap: 8px; padding: 14px 18px 12px; }
 .before::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--warn-wash); clip-path: var(--cut-b); }
+.before.is-line { grid-template-columns: 1fr auto; align-items: center; gap: 8px 16px; } .before .btn::after { background: var(--warn-wash); }
 .readiness-line { display: grid; grid-template-columns: 22px 1fr auto; gap: 2px 11px; align-items: center; line-height: 1.35; } .readiness-line .icon { width: 21px; height: 21px; color: var(--warn); }
 
 /* Goods are paper, as on the party page (party.css: .thing). Services and people are rows on the page itself,
@@ -53,6 +55,9 @@
 #goodSheet .sheet-actions { position: sticky; bottom: 0; z-index: 2; align-items: center; margin: 0 -4px; padding: 12px 4px; background: var(--page); }
 .sheet-actions > .receipt { order: -1; flex: 1 1 100%; }
 .town .thing-do { flex-direction: column; flex-wrap: nowrap; align-items: flex-end; gap: 3px; max-width: 13rem; }
+/* What the purse cannot pay lies flat, without the frame of something to press, and says beside it how much is missing. */
+.town .btn:disabled { color: var(--soft); font-weight: 500; } .town .btn:disabled::before { background: var(--sunk); } .town .btn:disabled::after { display: none; }
+.town .thing:hover .btn:disabled::before { background: var(--page); }
 .ware-more { margin-top: 6px; }
 .ware .odds { width: 46px; height: 46px; margin: -2px -4px 0; font-size: 1.0625rem; } .ware:has(> .odds) { grid-template-columns: 46px minmax(0, 1fr) auto; }
 .is-person { grid-template-columns: 56px minmax(0, 1fr) auto; } .is-person .medallion { margin-top: -4px; }
@@ -92,13 +97,13 @@
 .deeds-done li, .standing li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 12px; line-height: 1.36; } .deeds-done .icon, .standing .icon { width: 22px; height: 22px; margin-top: 1px; color: var(--place); }
 .ahead-level { font-size: 1.1875rem; line-height: 1.2; color: var(--place); text-align: right; }
 
-/* The board's own rows, in the narrower column beside the signpost. */
-@container place (max-width: 700px) {
-  .place .deed { grid-template-columns: 38px minmax(0, 1fr); } .place .deed > .icon { width: 30px; height: 30px; }
-  .place .deed-do { grid-column: 2; grid-auto-flow: column; justify-content: start; align-items: center; justify-items: start; gap: 6px 14px; max-width: none; margin-top: 7px; text-align: left; }
-}
+/* The board's own rows look as they do on the story page, buttons at the right, until there is no room for that. */
+.place .deed-do { max-width: 11.5rem; }
+@container place (max-width: 580px) { .kinds > button { padding-inline: 8px; } .kind-count { margin-left: 5px; } }
 @container place (max-width: 520px) {
-  .place .deed-do { display: flex; flex-wrap: wrap; }
+  .place .deed { grid-template-columns: 34px minmax(0, 1fr); } .place .deed > .icon { width: 28px; height: 28px; }
+  .place .deed-do { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; max-width: none; margin-top: 7px; text-align: left; }
+  .before.is-line { grid-template-columns: 1fr; justify-items: start; }
   .town .thing, .ware { grid-template-columns: 30px minmax(0, 1fr); column-gap: 13px; } .town .thing > .icon, .ware > .icon { width: 28px; height: 28px; }
   .town .thing-do, .ware-do { grid-column: 2; display: flex; flex-flow: row wrap; align-items: center; justify-content: flex-start; gap: 4px 14px; max-width: none; margin-top: 5px; text-align: left; }
   .is-person { grid-template-columns: 50px minmax(0, 1fr); } .is-person .medallion { width: 50px; height: 50px; }
@@ -107,7 +112,9 @@
 }
 
 /* Fingers need room, also on the small buttons and links in a row. */
-@media (max-width: 899px), (pointer: coarse) { .town :is(.link, .btn-small) { min-height: 44px; } .town .link { display: inline-flex; align-items: center; text-align: left; } }
+@media (max-width: 899px), (pointer: coarse) { .town :is(.link, .btn, .switch > button, input) { min-height: 44px; } .town .link { display: inline-flex; align-items: center; text-align: left; } }
+@media (max-width: 899px) { .place-head h2 { font-size: var(--title, 2.25rem); } }
+@media (min-width: 900px) { .place-purse { display: none; } } /* the bar on top shows the gold there */
 @media (max-width: 899px) { .guests { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; text-align: center; } }
 @container place (max-width: 480px) { .kinds { display: grid; grid-template-columns: repeat(3, auto); } .kinds > button { padding: 6px 8px; min-height: 44px; } }
 @container place (max-width: 19rem) { .kinds { grid-template-columns: repeat(2, auto); } }
@@ -135,4 +142,13 @@
   .doors.is-hub { grid-template-columns: repeat(auto-fit, minmax(7.75rem, 1fr)); }
   .doors.is-hub .door { grid-template-columns: 21px minmax(0, 1fr); gap: 0 8px; padding-inline: 9px 6px; } .doors.is-hub .door > .icon { width: 21px; height: 21px; }
   .doors.is-hub .door-long { display: none; } .doors.is-hub .door-brief { display: inline; }
+}
+
+/* Forced colours take the fills away, so what is chosen is marked in the system's own way. */
+@media (forced-colors: active) {
+  .town :is(.door, .switch > button) { border: 1px solid ButtonText; }
+  .town :is(.door, .switch > button)[aria-pressed="true"] { forced-color-adjust: none; border: 1px solid Highlight; background: Highlight; color: HighlightText; }
+  .town :is(.door, .switch > button)[aria-pressed="true"]::before { background: none; }
+  .town .btn:disabled { border-color: GrayText; color: GrayText; }
+  .town :is(.thing, .deed, .before) { border: 1px solid; }
 }

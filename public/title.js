@@ -188,25 +188,27 @@
       h("h3", `As ${article(c.name)} ${c.name.toLowerCase()}`),
       h("dl.class-facts",
         h("div", h("dt", "Good at"), h("dd", `${skills(c.defaultSkills)}, and most things that take ${G.catalog.abilities[c.primaryAbility].name}`)),
-        h("div", h("dt", "Hit points"), h("dd", `${hp}, ${hp >= 12 ? "hard to bring down" : hp >= 9 ? "can take a few blows" : "keep out of reach"}`)),
+        h("div", h("dt", "Health"), h("dd", `${hp}, ${hp >= 12 ? "hard to bring down" : hp >= 9 ? "can take a few blows" : "keep out of reach"}`)),
         slots ? h("div", h("dt", "Spell slots"), h("dd", `${slots}, back after a night’s sleep`)) : null),
       h("ul.class-moves#setupFeatureList", c.actions.map((a) => h("li", { key: "move-" + a.id }, icon(I.action(a)), h("p", h("strong", a.name), " ", h("span", (DOES[a.id] || a.description) + uses(c, a)))))));
   }
   function abilityRow(id) {
     const a = G.catalog.abilities[id], score = hero.abilities[id], up = score < 15 && spent() - COST[score] + COST[score + 1] <= 27, down = score > 8;
     // Not `disabled`: a button that switches itself off would drop the keyboard focus.
-    const step = (by, can) => button(by > 0 ? "+" : "−", () => { if (!can) return; hero.abilities[id] = score + by; draw(); G.announce(`${a.name} ${score + by}`); }, { key: `${id}${by}`, cls: "btn-step", aria: { label: `${by > 0 ? "Raise" : "Lower"} ${a.name}, now ${score}`, disabled: can ? undefined : true } });
-    return h("li.ability", { key: "ability-" + id }, h("p", h("strong", a.name), h("span.small.soft", a.summary)), h("div.stepper", step(-1, down), h("span.score", h("b", String(score)), h("small", `${signed(Math.floor((score - 10) / 2))}`)), step(1, up)));
+    // So it says why it does nothing: beside the ability, in its name, and once more when it is pressed.
+    const left = 27 - spent(), least = down ? "" : "8 is the least.", most = score === 15 ? "15 is the most a new hero can have." : !up && left ? `The next step costs ${COST[score + 1] - COST[score]} points.` : "";
+    const step = (by, can) => { const no = can ? "" : by < 0 ? least : most || "All points are spent."; return button(by > 0 ? "+" : "−", () => { if (!can) { G.announce(no); return; } hero.abilities[id] = score + by; draw(); G.announce(`${a.name} ${score + by}`); }, { key: `${id}${by}`, cls: "btn-step", aria: { label: `${by > 0 ? "Raise" : "Lower"} ${a.name}, now ${score}${no ? `. ${no}` : ""}`, disabled: can ? undefined : true } }); };
+    return h("li.ability", { key: "ability-" + id }, h("p", h("strong", a.name), h("span.small.soft", a.summary), h("span.small.ability-why", most || least)), h("div.stepper", step(-1, down), h("span.score", h("b", String(score)), h("small", `${signed(Math.floor((score - 10) / 2))}`)), step(1, up)));
   }
   function detailsPage() {
     const c = G.catalog, left = 27 - spent(), usual = ABILITIES.every((id) => hero.abilities[id] === chosen().preset[id]);
     return h("div.details#setupCustomise",
-      h("section", h("h3", "How hard the fights are"),
+      h("section", h("h2.leaf-label", "How hard the fights are"),
         choose(c.difficulties, hero.difficulty, (id) => { hero.difficulty = id; }, { id: "setupDifficulty", cls: "switch", label: "How hard the fights are" }, (d) => d.name),
         h("p#difficultyDescription", TABLES[hero.difficulty] || one(c.difficulties, hero.difficulty).description, " ", h("span.soft", "This stays for the whole story."))),
-      h("section", h("h3", "What you did before"),
+      h("section", h("h2.leaf-label", "What you did before"),
         choose(c.backgrounds, hero.backgroundId, (id) => { hero.backgroundId = id; }, { id: "setupBackground", cls: "pasts", label: "What you did before" }, (b) => [h("strong", b.name), h("span", b.summary), h("span.pick-more", `Knows ${skills(b.skills)}. Brings ${BRINGS[b.item] || titleCase(b.item)} and ${b.gold} gold.`)])),
-      h("section", h("h3", "Ability scores"),
+      h("section", h("h2.leaf-label", "Ability scores"),
         h("p", usual ? `These suit a ${chosen().name.toLowerCase()} well. ` : "", left ? `${plural(left, "point")} left to spend.` : "All 27 points are spent, so lower one to raise another.", " ", h("span.soft", "The step to 14 and the step to 15 cost two points each. The small number is what you add to a roll.")),
         h("ul.abilities#abilityBuilder", ABILITIES.map(abilityRow)),
         usual ? null : h("button.link#useClassPresetBtn", { onclick: () => { hero.abilities = { ...chosen().preset }; draw(); byId("detailsBtn").focus(); } }, `Use the scores that suit a ${chosen().name.toLowerCase()}`)));
@@ -287,8 +289,8 @@
     if (!offline) return null;
     return h("div.more#setupOfflineTools", h("button.link", { key: "others", aria: { expanded: othersOpen }, onclick: () => { othersOpen = !othersOpen; draw(); } }, "Other ways to start"),
       othersOpen ? h("div.details",
-        h("section", h("h3", "Open a backup"), h("p", "Carry on with a game you saved to a file."), button("Choose the file", pickBackup)),
-        h("section", h("h3", "Start further in"),
+        h("section", h("h2.leaf-label", "Open a backup"), h("p", "Carry on with a game you saved to a file."), button("Choose the file", pickBackup)),
+        h("section", h("h2.leaf-label", "Start further in"),
           h("p", `A practice ${chosen().name.toLowerCase()} with 400 gold and supplies, to try a later part of the story. Practice heroes are kept apart from your real saves. A chapter that needs a higher level raises the hero to it.`),
           h("div.practice", h("label.field", "Level", h("select#practiceLevel", { value: practiceLevel, onchange: (e) => { practiceLevel = e.target.value; } }, Array.from({ length: 10 }, (_, i) => h("option", { value: String(i + 1) }, String(i + 1))))),
             h("label.field", "Where", h("select#practicePlace", { value: practicePlace, onchange: (e) => { practicePlace = e.target.value; } }, h("option", { value: "town" }, "In town"), offline.scenarios.map((s) => h("option", { value: s.id }, `${s.name}, from level ${s.level}`)))),

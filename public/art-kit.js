@@ -90,7 +90,13 @@
         const ww = w * .15, wh = h * .3; if (lit > 0) g.window(x + w * (lit > 1 ? .22 : .42), y - h * .68, ww, wh); if (lit > 1) g.window(x + w * .62, y - h * .68, ww, wh);
       },
       window(x, y, w, h, color = ink.light) { add(`<path fill="${color}" d="M${n(x)} ${n(y + h)}V${n(y + w * .5)}Q${n(x + w / 2)} ${n(y - w * .35)} ${n(x + w)} ${n(y + w * .5)}V${n(y + h)}Z"/>`); },
-      smoke(x, y, len, color) { const d = []; for (let i = 0; i < 9; i++) { const t = i / 9; d.push(gouge(x + Math.sin(t * 5) * 9 * k + t * t * len * .5, y - t * len, (14 + t * 40) * k, (2 + t * 4) * k, -1.1 + t * .9)); } marks(d, color, .75); },
+      // Chimney smoke: one soft cut-paper shape that widens as it climbs and leans away with the wind.
+      smoke(x, y, len, color) {
+        const at = t => [x - len * (.46 * t * t + .05 * Math.sin(t * 7) * t), y - len * .92 * t], L = [], R = [], c = 9;
+        for (let i = 0; i <= c; i++) { const t = i / c, [cx, cy] = at(t), a = at(t - .02), b = at(t + .02), d = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / d, ny = -(b[0] - a[0]) / d, w = len * (.028 + .13 * t ** .8) * (i === c ? .5 : 1); L.push([cx + nx * w * (1 + .2 * Math.sin(i * 2.2)), cy + ny * w * (1 + .2 * Math.sin(i * 2.2))]); R.push([cx - nx * w * (1 + .2 * Math.cos(i * 1.9)), cy - ny * w * (1 + .2 * Math.cos(i * 1.9))]); }
+        const p = [...L, ...R.reverse()], mid = (a, b) => `${n((a[0] + b[0]) / 2)} ${n((a[1] + b[1]) / 2)}`;
+        add(`<path fill="${color}" opacity=".8" d="M${mid(p[p.length - 1], p[0])}${p.map((q, i) => `Q${n(q[0])} ${n(q[1])} ${mid(q, p[(i + 1) % p.length])}`).join('')}Z"/>`);
+      },
       bell(cx, y, s, color) { add(`<path fill="${color}" d="M${n(cx - s * .1)} ${n(y)}h${n(s * .2)}q${n(s * .32)} ${n(s * .14)} ${n(s * .34)} ${n(s * .6)}q${n(s * .02)} ${n(s * .2)} ${n(s * .16)} ${n(s * .3)}h${n(-s * 1.2)}q${n(s * .14)} ${n(-s * .1)} ${n(s * .16)} ${n(-s * .3)}q${n(s * .02)} ${n(-s * .46)} ${n(s * .34)} ${n(-s * .6)}Z"/><circle cx="${n(cx)}" cy="${n(y + s * .98)}" r="${n(s * .1)}" fill="${color}"/>`); },
       // A bell tower with an open belfry; the bell hangs against the light.
       tower(x, y, w, h, color, o = {}) {
@@ -133,7 +139,7 @@
       const far = g.hills(H * (tall ? .62 : .7), 26 * k, ink.far); g.forest(far, 26, 60, 120, ink.far); g.forest(x => far(x) + 34 * k, 18, 80, 150, mix(ink.far, ink.mid, .55), mix(ink.far, ink.haze, .3));
       const hill = g.hills(ground - 10 * k, 16 * k, ink.mid, 1.4);
       g.tower(tx, ground + 10 * k, 86 * k, (tall ? 400 : 310) * k, ink.mid, { cut: mix(ink.mid, ink.far, .7), lit: 1, open: o.silent ? mix(ink.sky, ink.haze, .7) : ink.light, trim: ink.near, roofInk: ink.near, bellInk: ink.near });
-      for (const [dx, w, h, l, c] of [[-.52, 118, 78, 2, 1], [-.33, 92, 96, 1, 0], [-.17, 104, 70, 2, 1], [.14, 110, 84, 2, 1], [.3, 96, 66, 1, 0]]) g.house(tx + dx * (tall ? W : W * .62), hill(tx) + 24 * k, w * k, h * k, mix(ink.mid, ink.near, .35), { lit: l, chimney: c, smoke: c && dx < 0 ? mix(ink.haze, ink.sky, .3) : null, roofInk: ink.near });
+      for (const [dx, w, h, l, c] of [[-.52, 118, 78, 2, 1], [-.33, 92, 96, 1, 0], [-.17, 104, 70, 2, 1], [.14, 110, 84, 2, 1], [.3, 96, 66, 1, 0]]) g.house(tx + dx * (tall ? W : W * .62), hill(tx) + 24 * k, w * k, h * k, mix(ink.mid, ink.near, .35), { lit: l, chimney: c, smoke: c && dx < 0 && (W < H * 2 || dx > -.4) ? mix(ink.haze, ink.sky, .3) : null, roofInk: ink.near });
       const g2 = g.hills(ground + 44 * k, 12 * k, ink.near, 1.2); void g2;
       const d = []; for (let i = 0; i < 40; i++) { const t = r(); d.push(gouge(W * .16 + t * (tx - W * .16) + (r() - .5) * 60 * k * (1 - t), H - (H - ground - 40 * k) * t, (30 + r() * 40) * k * (1.3 - t), 2.4 * k * (1.2 - t), -.35)); } g.marks(d, mix(ink.near, ink.mid, .8));
       g.briar(-20, H * .98, W * .5, H * (tall ? .83 : .9), [-W * .1, -H * .16], 17 * k, ink.near, mix(ink.near, ink.mid, .9)); g.briar(W + 20, H * 1.02, W * .56, H * (tall ? .87 : .93), [W * .06, -H * .13], 15 * k, ink.near, mix(ink.near, ink.mid, .9)); g.briar(-30, H * .7, W * .13, H * (tall ? .4 : .3), [-W * .08, -H * .1], 13 * k, ink.near, mix(ink.near, ink.mid, .9));
@@ -142,11 +148,18 @@
   };
   // Add a picture. inks: six colours of its own, or the name of a set above.
   function add(name, inks, draw) { INKS[name] = typeof inks === 'string' ? INKS[inks] : inks; SCENES[name] = draw; }
+  // Words and cards lie over the foot of every picture: the poster's caption, and the fighters in a fight. raised() lifts
+  // a whole drawing by so many units (tall, band, wide), so that what matters in it stands clear of them. The purse and the
+  // save button cover the top right corner of a phone's band: a picture with its tower there is turned round (turn).
+  const raised = (draw, up, { foot = g => g.ink.near, turn = false } = {}) => (g, o) => {
+    const shape = g.H > g.W ? 0 : g.W > g.H * 2.3 ? 2 : 1, y = up[shape], back = shape === 1 && (typeof turn === 'function' ? turn(o || {}) : turn);
+    g.add(`<g transform="translate(${back ? g.W : 0} ${-y})${back ? ' scale(-1 1)' : ''}">`); draw(g, o); g.add(`</g><rect y="${g.H - y - 2}" width="${g.W}" height="${y + 2}" fill="${foot(g, o || {})}"/>`);
+  };
   const FORMATS = { tall: [640, 1040, 1], band: [900, 470, .72], wide: [1680, 620, .82] };
   function svg(scene, format = 'tall', o = {}) {
     const [W, H, k] = FORMATS[format] || FORMATS.tall, name = Object.hasOwn(SCENES, scene) ? scene : 'briarwatch', g = canvas(W, H, k, INKS[o.ink || name] || INKS.briarwatch, rng(name + format));
     SCENES[name](g, o);
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${g.out.join('')}</svg>`;
   }
-  return { INKS, SCENES, FORMATS, add, svg, mix, rng };
+  return { INKS, SCENES, FORMATS, add, raised, svg, mix, rng };
 });

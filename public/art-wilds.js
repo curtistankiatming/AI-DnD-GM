@@ -33,7 +33,8 @@
       // A tapering limb: a root, a bough, a rope of smoke.
       limb(x0, y0, x1, y1, bx, by, w0, w1, fill, op) { const mx = (x0 + x1) / 2 + bx, my = (y0 + y1) / 2 + by, L = [], Q = [], m = Math.max(w0, w1) < 7 * s ? 5 : Math.hypot(x1 - x0, y1 - y0) < 90 * s ? 7 : 14; for (let i = 0; i <= m; i++) { const u = i / m, v = 1 - u, x = v * v * x0 + 2 * u * v * mx + u * u * x1, y = v * v * y0 + 2 * u * v * my + u * u * y1, a = Math.atan2(2 * v * (my - y0) + 2 * u * (y1 - my), 2 * v * (mx - x0) + 2 * u * (x1 - mx)), h = (w0 + (w1 - w0) * u) / 2; L.push([x - Math.sin(a) * h, y + Math.cos(a) * h]); Q.push([x + Math.sin(a) * h, y - Math.cos(a) * h]); } P([...L, ...Q.reverse()], fill, op); },
       // Smoke, standing up and leaning with the wind.
-      plume(x, y, h, lean, w, fill, op) { const mx = x + lean * .55, my = y - h * .6; t.limb(x, y, mx, my, -lean * .22, 0, w * .3, w, fill, op); t.limb(mx - lean * .02, my + 2 * s, x + lean * 1.3, y - h, -lean * .14, 0, w, w * .04, fill, op); },
+      plume(x, y, h, lean, w, fill, op) { const at = u => [x + lean * 1.25 * u ** 1.6 + Math.sin(u * 6) * w * .3 * u, y - h * u], L = [], Q = [], m = 9; for (let i = 0; i <= m; i++) { const u = i / m, [px, py] = at(u), a = at(Math.max(0, u - .02)), b = at(u + .02), d = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / d, ny = (a[0] - b[0]) / d, v = w * (.12 + .44 * u ** .8) * (i === m ? .5 : 1), e = v * (1 + .16 * Math.sin(i * 2.2)), f = v * (1 + .16 * Math.cos(i * 1.9)); L.push([px + nx * e, py + ny * e]); Q.push([px - nx * f, py - ny * f]); }
+        const p = [...L, ...Q.reverse()], md = (a, b) => `${n((a[0] + b[0]) / 2)} ${n((a[1] + b[1]) / 2)}`; D(`M${md(p[p.length - 1], p[0])}${p.map((v, i) => `Q${n(v[0])} ${n(v[1])} ${md(v, p[(i + 1) % p.length])}`).join('')}Z`, fill, op); },
       // A cloaked figure with its feet at (x, y).
       fig(x, y, h, fill, o = {}) { const f = o.flip ? -1 : 1, X = v => n(x + v * h * f), Y = v => n(y - v * h);
         D(`M${X(-.17)} ${Y(0)}Q${X(-.15)} ${Y(.5)} ${X(-.1)} ${Y(.74)}Q${X(0)} ${Y(.86)} ${X(.1)} ${Y(.74)}Q${X(.15)} ${Y(.5)} ${X(.19)} ${Y(0)}Z`, fill); E(x + .01 * h * f, y - .89 * h, .085 * h, .1 * h, fill);
@@ -70,7 +71,7 @@
     t.house = (x, y, w, h, f, o = {}) => g.house(x, y, w, h, q(f), { ...o, ...o.roofInk && { roofInk: q(o.roofInk) } });
     return t;
   }
-  const add = (name, inks, draw) => Art.add(name, inks, (g, o) => draw(g, bench(g), o || {}));
+  const add = (name, inks, draw, up = [62, 78, 70], turn = false) => Art.add(name, inks, Art.raised((g, o) => draw(g, bench(g), o || {}), up, { turn }));
 
   // ---- Book One: the Briarwood and what is under it ----
 
@@ -113,11 +114,16 @@
     t.bough(tx + 6 * s, by - 60 * s, 130 * s, 1, 16 * s, col); t.bough(tx + 20 * s, by + 180 * s, 100 * s, 1, 13 * s, col);
     t.cuts(16, i => [tx + (6 + Math.sin(i / 16 * 3.1) * 28 + (r() - .5) * 26) * s, base - i * 26 * s, (24 + r() * 26) * s, 1.8 * s, 1.4], c('mid', 'far', .35));
     const sx = cx + 6 * s, sy = by + 12 * s, hy = sy + 92 * s;
-    t.line(sx, sy - 34 * s, sx, hy, 'near', 2 * s);
-    if (!o.after) { const z = 1.25 * s, L = (x0, y0, x1, y1, w0, w1) => t.limb(sx + x0 * z, hy + y0 * z, sx + x1 * z, hy + y1 * z, 0, 0, w0 * z, w1 * z, 'near'); L(-8, -3, 6, 1, 8, 8); L(0, -4, 5, 50, 9, 14); L(6, 48, 34, 30, 13, 10); L(33, 28, 30, 58, 10, 7); L(25, 58, 40, 60, 7, 6); L(5, 42, 1, 92, 22, 27); L(-9, 84, -20, 132, 9, 6); L(11, 84, 25, 126, 9, 6); t.disc(sx, hy + 104 * z, 10.5 * z, 'near'); L(0, 104, -3, 146, 19, 3); }
-    else { t.S(`M${n(sx)} ${n(hy)}q${n(-16 * s)} ${n(20 * s)} 0 ${n(26 * s)}q${n(16 * s)} ${n(-6 * s)} 0 ${n(-26 * s)}`, 'near', 2.4 * s); t.seated(cx - 60 * s, fy + 34 * s, 78 * s, 'near'); }
+    if (!o.after) { t.line(sx, sy - 34 * s, sx, hy, 'near', 2 * s); const z = 1.25 * s, L = (x0, y0, x1, y1, w0, w1) => t.limb(sx + x0 * z, hy + y0 * z, sx + x1 * z, hy + y1 * z, 0, 0, w0 * z, w1 * z, 'near'); L(-8, -3, 6, 1, 8, 8); L(0, -4, 5, 50, 9, 14); L(6, 48, 34, 30, 13, 10); L(33, 28, 30, 58, 10, 7); L(25, 58, 40, 60, 7, 6); L(5, 42, 1, 92, 22, 27); L(-9, 84, -20, 132, 9, 6); L(11, 84, 25, 126, 9, 6); t.disc(sx, hy + 104 * z, 10.5 * z, 'near'); L(0, 104, -3, 146, 19, 3); }
+    else {
+      // The snare, cut through: a stub of rope with its end frayed, the rest slack in the mud, and her on her feet.
+      const fray = (x, y, a, z) => { for (const [d2, l] of [[-.62, 17], [-.3, 22], [.02, 19], [.34, 24], [.66, 15]]) t.limb(x, y, x + Math.cos(a + d2) * l * z, y + Math.sin(a + d2) * l * z, Math.sin(a) * d2 * 5 * z, 0, 2.6 * z, .8 * z, 'near'); };
+      const kx = cx + (tx - cx) * .36, ky = by + 14 * s; for (const d2 of [-7, 0, 7]) t.line(kx + (d2 - 3) * s, ky - 26 * s, kx + (d2 + 3) * s, ky + 8 * s, c('far', 'haze', .3), 4 * s); t.limb(kx, ky, kx + 3 * s, ky + 46 * s, 2 * s, 0, 6 * s, 6 * s, 'near'); fray(kx + 3 * s, ky + 44 * s, 1.5, s);
+      const gy = fy + 34 * s; t.S(`M${n(cx + 62 * s)} ${n(gy + 2 * s)}q${n(26 * s)} ${n(-16 * s)} ${n(50 * s)} ${n(-3 * s)}t${n(48 * s)} ${n(-2 * s)}t${n(44 * s)} ${n(4 * s)}`, 'near', 4.6 * s); fray(cx + 203 * s, gy + 3 * s, .1, s);
+      t.fig(cx - 62 * s, gy, 148 * s, 'near'); t.fig(cx + 10 * s, gy + 4 * s, 132 * s, c('near', 'mid', .3)); t.limb(cx - 54 * s, gy - 100 * s, cx + 2 * s, gy - 74 * s, 4 * s, 12 * s, 17 * s, 11 * s, 'near'); t.fig(cx - 138 * s, gy + 6 * s, 140 * s, 'near', { flip: 1, lamp: 1, pack: 0 }); t.glow(cx - 186 * s, gy - 68 * s, 18 * s, 66 * s, 20, 'light', .8);
+    }
     t.ground(base, 6); const th = c('near', 'mid', .12);
-    for (let i = 0, m = pick(5, 6, 10); i < m; i++) { const x = (i - .3) / m * W; t.briar(x, base + 26 * s, x + W / m * 1.7, base + 22 * s, [0, -(70 + r() * 60) * s], 12 * s, th); }
+    for (let i = 0, m = pick(5, 6, 10); i < m; i++) { const x = (i - .3) / m * W; if (o.after && x < cx + 190 * s && x + W / m * 1.7 > cx + 60 * s) continue; t.briar(x, base + 26 * s, x + W / m * 1.7, base + 22 * s, [0, -(70 + r() * 60) * s], 12 * s, th); }
   });
 
   add('shrine', { sky: '#8d8199', haze: '#ead9c8', far: '#ad9da8', mid: '#5b4d62', near: '#231b2a', light: '#fff3d2' }, (g, t) => {
@@ -139,7 +145,7 @@
     for (let i = 0; i < 4; i++) t.R(x - (66 + i * 20) * s, y + (i * 13) * s, (132 + i * 40) * s, 15 * s, c('far', i % 2 ? 'mid' : 'haze', i % 2 ? .35 : .15));
     t.ground(base, 10); for (const [u, h] of pick([[.03, 120], [.13, 74], [.9, 92], [1, 132]], [[.03, 130], [.1, 84], [.7, 74], [.93, 120], [1, 90]], [[.03, 130], [.08, 90], [.62, 70], [.7, 96], [.9, 120], [.97, 90]])) t.pine(W * u, base + 24 * s, h * s, 'near');
     t.D(`M${n(x + 176 * s)} ${n(base + 20 * s)}l${n(4 * s)} ${n(-50 * s)}q${n(3 * s)} ${n(-15 * s)} ${n(15 * s)} ${n(-15 * s)}t${n(15 * s)} ${n(15 * s)}l${n(4 * s)} ${n(50 * s)}Z`, 'near');
-  });
+  }, [62, 78, 104]);
 
   // A passage in one-point perspective. Under-road: drowned. Gallery: dry, with a bronze bell in every niche.
   const passage = dry => (g, t) => {
@@ -165,7 +171,7 @@
   add('gallery', { sky: '#4a2c2e', haze: '#c97a4c', far: '#80493c', mid: '#432a2c', near: '#1b1114', light: '#ffc061' }, passage(true));
 
   add('rootgate', { sky: '#33463a', haze: '#8ba177', far: '#566f56', mid: '#263a30', near: '#0d1814', light: '#e9a94f' }, (g, t) => {
-    const { W, H, s, r, c, base, pick } = t, cx = W * pick(.5, .5, .5), y = base + 6 * s, w = pick(430, 440, 470) * s, h = pick(560, 520, 520) * s;
+    const { W, H, s, r, c, base, pick } = t, cx = W * pick(.5, .5, .5), y = base + 6 * s, w = pick(420, 410, 410) * s, h = pick(480, 420, 400) * s;
     t.R(0, 0, W, H, c('far', 'mid', .55));
     // Laid stone, course by course.
     for (let row = 0, yy = -10; yy < base; row++, yy += 46 * s) for (let x = -(row % 2) * 60 * s; x < W; x += (96 + r() * 40) * s) if (Math.abs(x + 50 * s - cx) > w * .42 || yy < y - h) t.R(x + 3 * s, yy + 3 * s, (86 + r() * 14) * s, 40 * s, c('far', 'mid', .3 + r() * .45));
@@ -177,11 +183,11 @@
     const half = w * .47; for (let i = 0; i < 17; i++) { const u = (i + .5) / 17 * 2 - 1, x = cx + u * half, ty = y - h * (1 - Math.abs(u) ** 1.7 * .52) + 26 * s, tone = [c('mid', 'far', .15), 'mid', c('mid', 'near', .4), c('mid', 'far', .45)][i % 4]; const sway = (r() - .5) * 90 * s; t.limb(x + (r() - .5) * 40 * s, y + 8 * s, x * .9 + cx * .1, ty, sway, 0, (30 + r() * 18) * s, 10 * s, tone); t.cuts(7, j => { const v = j / 7, bow = 2 * v * (1 - v) * sway; return [x + bow + (r() - .5) * 10 * s, y - (y - ty) * v, (22 + r() * 26) * s, 1.6 * s, 1.57 + (r() - .5) * .2]; }, i % 4 === 3 ? c('far', 'haze', .3) : c('far', 'mid', .1)); }
     for (let i = 0; i < 6; i++) { const yy = y - h * (.1 + i * .12), d = i % 2 ? 1 : -1; const m0 = cx + (r() - .5) * 60 * s, col = i % 3 ? c('mid', 'near', .55) : c('mid', 'far', .3); for (const e of [-1, 1]) t.limb(m0 - e * 3 * s, yy, cx + e * half * (.98 - i * .07), yy + e * d * 44 * s, 0, (12 + r() * 40) * s, 24 * s, 5 * s, col); }
     // The bronze mouth, with the seal-mark on its tongue.
-    const my = y - h * .42; t.E(cx, my, 74 * s, 60 * s, 'near'); t.glow(cx, my, 72 * s, 118 * s, 26, 'light', .5); t.E(cx, my, 62 * s, 48 * s, 'light'); t.E(cx, my, 50 * s, 36 * s, c('light', 'near', .45)); t.D(`M${n(cx - 42 * s)} ${n(my - 4 * s)}Q${n(cx)} ${n(my - 34 * s)} ${n(cx + 42 * s)} ${n(my - 4 * s)}Q${n(cx)} ${n(my + 40 * s)} ${n(cx - 42 * s)} ${n(my - 4 * s)}Z`, 'near'); t.D(`M${n(cx - 21 * s)} ${n(my + 6 * s)}Q${n(cx)} ${n(my - 10 * s)} ${n(cx + 21 * s)} ${n(my + 6 * s)}L${n(cx + 17 * s)} ${n(my + 46 * s)}Q${n(cx)} ${n(my + 62 * s)} ${n(cx - 17 * s)} ${n(my + 46 * s)}Z`, 'light'); t.disc(cx, my + 30 * s, 9 * s, c('light', 'near', .6));
+    const my = y - h * pick(.42, .46, .5); t.E(cx, my, 74 * s, 60 * s, 'near'); t.glow(cx, my, 72 * s, 118 * s, 26, 'light', .5); t.E(cx, my, 62 * s, 48 * s, 'light'); t.E(cx, my, 50 * s, 36 * s, c('light', 'near', .45)); t.D(`M${n(cx - 42 * s)} ${n(my - 4 * s)}Q${n(cx)} ${n(my - 34 * s)} ${n(cx + 42 * s)} ${n(my - 4 * s)}Q${n(cx)} ${n(my + 40 * s)} ${n(cx - 42 * s)} ${n(my - 4 * s)}Z`, 'near'); t.D(`M${n(cx - 21 * s)} ${n(my + 6 * s)}Q${n(cx)} ${n(my - 10 * s)} ${n(cx + 21 * s)} ${n(my + 6 * s)}L${n(cx + 17 * s)} ${n(my + 46 * s)}Q${n(cx)} ${n(my + 62 * s)} ${n(cx - 17 * s)} ${n(my + 46 * s)}Z`, 'light'); t.disc(cx, my + 30 * s, 9 * s, c('light', 'near', .6));
     // Roots over the sill, briars at the edges.
     for (let i = 0; i < 11; i++) { const u = i / 10 * 2 - 1; t.limb(cx + u * half * .9, y - 26 * s, cx + u * w * .95, y + (34 + r() * 30) * s, u * 20 * s, -22 * s, 28 * s, 6 * s, i % 2 ? 'near' : c('near', 'mid', .55)); }
     t.ground(base + 16 * s, 5); const b = c('near', 'mid', .35); t.briar(-20, base, W * pick(.2, .24, .22), H * .06, [-60 * s, 0], 20 * s, 'near', b); t.briar(W + 20, base, W * pick(.8, .76, .78), H * .1, [60 * s, 0], 20 * s, 'near', b);
-  });
+  }, [62, 78, 104]);
 
   add('court', { sky: '#3a3550', haze: '#8d7a99', far: '#5d5270', mid: '#2a2440', near: '#120e1d', light: '#f6bd66' }, (g, t) => {
     const { W, H, s, r, c, base, pick } = t, fy = base - 60 * s, wall = c('far', 'sky', .45), cx = W * pick(.42, .4, .38);
@@ -200,14 +206,14 @@
     // Acolytes with their bronze bowls.
     for (const [x, h, f] of pick([[.68, 126, 1], [.1, 118, 0]], [[.62, 122, 1], [.12, 118, 0], [.2, 108, 0]], [[.55, 126, 1], [.18, 122, 0], [.24, 112, 0], [.88, 118, 1]])) { t.fig(W * x, fy + 18 * s, h * s, c('mid', 'near', .8), { flip: f }); t.D(`M${n(W * x + (f ? -46 : 10) * s)} ${n(fy + (18 - h * .6) * s)}h${n(36 * s)}q${n(-4 * s)} ${n(18 * s)} ${n(-18 * s)} ${n(18 * s)}t${n(-18 * s)} ${n(-18 * s)}Z`, 'light'); }
     t.ground(base + 6 * s, 5);
-  });
+  }, [62, 78, 104]);
 
   add('bellvault', { sky: '#1f3038', haze: '#577a74', far: '#34524f', mid: '#1a2c31', near: '#091318', light: '#f7e6a6' }, (g, t, o) => {
     const { W, H, s, r, c, base, pick } = t, cx = W * pick(.5, .5, .56), y = base;
     t.R(0, 0, W, H, 'mid');
     if (o.door) {
       const y = base - 56 * s;
-      const w = 420 * s, h = pick(560, 500, 500) * s; t.cuts(pick(60, 70, 120), () => [r() * W, r() * base, (30 + r() * 60) * s, 2 * s, (r() - .5) * .3], c('mid', 'far', .5)); t.rings(cx, y - h * .5, w * .62, Math.max(W, H) * .7, 34 * s, c('far', 'haze', .5), .7);
+      const w = pick(400, 350, 330) * s, h = pick(450, 374, 330) * s; t.cuts(pick(60, 70, 120), () => [r() * W, r() * base, (30 + r() * 60) * s, 2 * s, (r() - .5) * .3], c('mid', 'far', .5)); t.rings(cx, y - h * .5, w * .62, Math.max(W, H) * .7, 34 * s, c('far', 'haze', .5), .7);
       t.arch(cx, y, w + 70 * s, h + 44 * s, c('far', 'mid', .2)); t.arch(cx, y, w + 18 * s, h + 12 * s, 'light'); t.arch(cx, y, w, h, c('mid', 'near', .5)); t.cuts(34, i => { const d = i % 2 ? 1 : -1; return [cx + d * (24 + r() * 170) * s, y - (40 + r() * h * .7 / s) * s, (50 + r() * 80) * s, 2 * s, 1.57]; }, c('mid', 'far', .3));
       t.R(0, y, W, H, c('mid', 'far', .35)); t.cuts(40, () => [r() * W, y + r() * 60 * s, (40 + r() * 90) * s, 2 * s, 0], c('far', 'haze', .2));
       for (const d of [-1, 1]) for (let i = 0; i < pick(2, 3, 5); i++) t.limb(cx + d * (w * .62 + (40 + i * 130) * s), -20, cx + d * (w * .6 + (20 + i * 120 + r() * 80) * s), y + 20 * s, d * (30 - r() * 90) * s, 0, (40 - i * 3) * s, 14 * s, 'near');
@@ -223,19 +229,24 @@
     if (o.ringing) t.rings(cx, by + z * .55, z * .78, Math.max(W, H) * .8, pick(27, 28, 31) * s, c('haze', 'light', .6), .9);
     // Black roots hold it.
     for (const [a, b, w, bend] of [[-250, -60, 60, 40], [-90, -20, 70, -40], [70, 24, 66, 50], [240, 70, 58, -30], [-330, -110, 34, 60], [330, 116, 36, -60]]) t.limb(cx + a * s, -30, cx + b * s, by + 30 * s, bend * s, 0, w * s, 26 * s, 'near');
-    // Pale fire in the pit.
-    t.E(cx, y - 14 * s, 300 * s, 46 * s, 'near'); t.E(cx, y - 16 * s, 262 * s, 34 * s, c('light', 'haze', .45)); for (let i = 0; i < 13; i++) { const u = i / 12 * 2 - 1; t.flame(cx + u * 236 * s, y - 14 * s, (70 + (1 - u * u) * 56 + r() * 30) * s, c('light', 'haze', .5)); }
-    t.bell(cx, by, z, c('mid', 'near', .35));
-    // Light along the bronze, the crack, and the shape that presses against it.
-    t.cuts(30, i => { const u = i / 30; return [cx - z * (.3 + u * u * .22) + r() * 10 * s, by + z * (.12 + u * .7), (30 + r() * 26) * s, 3 * s, 1.75 - (u > .75 ? .45 : 0)]; }, c('far', 'haze', .7)); t.cuts(26, i => { const u = r(); return [cx + (r() - .1) * z * (.28 + u * .16), by + z * (.14 + u * .7), (20 + r() * 40) * s, 2 * s, 1.5]; }, c('mid', 'far', .7));
-    for (const v of [.2, .78]) t.D(`M${n(cx - z * (v < .5 ? .37 : .465))} ${n(by + z * v)}Q${n(cx)} ${n(by + z * (v + .06))} ${n(cx + z * (v < .5 ? .37 : .465))} ${n(by + z * v)}v${n(9 * s)}Q${n(cx)} ${n(by + z * (v + .06) + 12 * s)} ${n(cx - z * (v < .5 ? .37 : .465))} ${n(by + z * v + 9 * s)}Z`, c('mid', 'haze', .45));
-    const px = cx + 14 * s, py = by + z * .44, hf = c('mid', 'light', .66), q = z / 330; t.glow(px, py + 40 * q, 74 * q, 128 * q, 22, hf, .5);
-    t.D(`M${n(px - 48 * q)} ${n(py + 116 * q)}Q${n(px - 54 * q)} ${n(py + 46 * q)} ${n(px - 14 * q)} ${n(py + 32 * q)}V${n(py + 20 * q)}H${n(px + 14 * q)}V${n(py + 32 * q)}Q${n(px + 54 * q)} ${n(py + 46 * q)} ${n(px + 48 * q)} ${n(py + 116 * q)}Z`, hf); t.E(px, py, 21 * q, 26 * q, hf);
-    for (const d of [-1, 1]) { t.limb(px + d * 40 * q, py + 70 * q, px + d * 72 * q, py + 12 * q, d * 16 * q, 14 * q, 17 * q, 11 * q, hf); t.E(px + d * 73 * q, py + 2 * q, 11 * q, 13 * q, hf); for (let i = 0; i < 4; i++) t.limb(px + d * (66 + i * 5) * q, py - 4 * q, px + d * (62 + i * 8) * q, py - (24 - Math.abs(i - 1.5) * 4) * q, 0, 0, 5.4 * q, 4 * q, hf); }
-    t.cuts(16, i => [px + (r() - .5) * 90 * q, py + (70 + i * 3.4) * q, (40 + r() * 60) * q, (1 + i * .3) * q, 0], c('mid', 'near', .35));
-    t.S(`M${n(cx - z * .27)} ${n(by + z * .86)}l${n(14 * s)} ${n(-34 * s)}l${n(-12 * s)} ${n(-22 * s)}l${n(18 * s)} ${n(-36 * s)}l${n(-8 * s)} ${n(-24 * s)}`, 'light', 4 * s);
+    // Pale fire, a long way down: its light on the rim, a few tongues of it, no two together.
+    const pale = c('light', 'haze', .5); t.E(cx, y - 14 * s, 300 * s, 46 * s, 'near'); t.E(cx, y - 12 * s, 250 * s, 30 * s, c('haze', 'near', .5)); t.E(cx + 10 * s, y - 8 * s, 176 * s, 17 * s, c('haze', 'light', .3)); t.glow(cx, y - 14 * s, 170 * s, 420 * s, pick(40, 46, 66), c('haze', 'light', .3), .6, 3.35, 6.07);
+    for (const [u, h2, dy] of [[-.72, 46, 2], [-.58, 26, 8], [-.16, 30, 12], [.3, 24, 13], [.55, 58, 5], [.82, 30, 0]]) t.flame(cx + u * 236 * s, y - (12 - dy) * s, h2 * s, pale);
+    // The bell, paler than the dark behind it, with the light of the pit along its lip.
+    const bz = c('far', o.ringing ? 'haze' : 'mid', o.ringing ? .3 : .1), low = c(bz, 'mid', .45), wall = v => z * (v < .6 ? .32 + v * .08 : .368 + (v - .6) * .42); t.bell(cx, by, z, bz);
+    t.D(`M${n(cx + z * .1)} ${n(by)}q${n(z * .32)} ${n(z * .14)} ${n(z * .34)} ${n(z * .6)}q${n(z * .02)} ${n(z * .2)} ${n(z * .16)} ${n(z * .3)}h${n(-z * .34)}q${n(z * .02)} ${n(-z * .56)} ${n(-z * .16)} ${n(-z * .9)}Z`, low, .8);
+    for (const v of [.17, .8]) { const a = wall(v) * (v < .5 ? .99 : 1.02); t.D(`M${n(cx - a)} ${n(by + z * v)}Q${n(cx)} ${n(by + z * (v + .07))} ${n(cx + a)} ${n(by + z * v)}v${n(9 * s)}Q${n(cx)} ${n(by + z * (v + .07) + 12 * s)} ${n(cx - a)} ${n(by + z * v + 9 * s)}Z`, c('mid', 'near', .3)); }
+    t.cuts(26, i => { const u = i / 26; return [cx - wall(u) * .84 + r() * 12 * s, by + z * (.14 + u * .7), (26 + r() * 26) * s, 3 * s, 1.72 - (u > .75 ? .45 : 0)]; }, c('haze', 'light', .35));
+    t.D(`M${n(cx - z * .6)} ${n(by + z * .9)}H${n(cx + z * .6)}Q${n(cx)} ${n(by + z * .97)} ${n(cx - z * .6)} ${n(by + z * .9)}Z`, 'light');
+    // Somebody inside it, close up against the bronze: a head, a shoulder, one flat hand, and the rest lost in the light.
+    const q = z / 330, px = cx - 14 * q, py = by + z * .39, lit = c('haze', 'light', .6), who = c(lit, 'far', o.ringing ? .62 : .5);
+    const inner = (e, col) => { const X = v => n(cx + v * z * e), top = by + z * (.52 - .36 * e), low = by + z * (.52 + .285 * e); t.D(`M${X(-.1)} ${n(top)}H${X(.1)}Q${X(.3)} ${n(top + z * .06)} ${X(.31)} ${n(top + z * .3)}Q${X(.32)} ${n(low - z * .1)} ${X(.385)} ${n(low)}Q${n(cx)} ${n(low + z * .055)} ${X(-.385)} ${n(low)}Q${X(-.32)} ${n(low - z * .1)} ${X(-.31)} ${n(top + z * .3)}Q${X(-.3)} ${n(top + z * .06)} ${X(-.1)} ${n(top)}Z`, col); };
+    inner(.98, c(bz, lit, .22)); inner(.86, c(bz, lit, .5)); inner(.72, c(bz, lit, .82));
+    t.D(`M${n(px - 58 * q)} ${n(by + z * .727)}Q${n(px - 58 * q)} ${n(py + 46 * q)} ${n(px - 14 * q)} ${n(py + 33 * q)}V${n(py + 14 * q)}H${n(px + 12 * q)}V${n(py + 33 * q)}Q${n(px + 46 * q)} ${n(py + 42 * q)} ${n(px + 52 * q)} ${n(by + z * .735)}Q${n(px)} ${n(by + z * .745)} ${n(px - 58 * q)} ${n(by + z * .727)}Z`, who); t.E(px - 1 * q, py - 3 * q, 20 * q, 26 * q, who);
+    t.limb(px + 40 * q, py + 76 * q, px + 69 * q, py + 22 * q, 13 * q, 12 * q, 19 * q, 10 * q, who); t.D(`M${n(px + 63 * q)} ${n(py + 24 * q)}Q${n(px + 55 * q)} ${n(py + 2 * q)} ${n(px + 61 * q)} ${n(py - 11 * q)}Q${n(px + 69 * q)} ${n(py - 20 * q)} ${n(px + 77 * q)} ${n(py - 9 * q)}Q${n(px + 83 * q)} ${n(py + 6 * q)} ${n(px + 76 * q)} ${n(py + 25 * q)}Z`, who);
+    t.cuts(16, i => [px + (r() - .5) * 90 * q, py + (58 + i * 3.6) * q, (22 + r() * 34 + i * 1.6) * q, (1.4 + i * .16) * q, (r() - .5) * .24], c(bz, lit, .82));
+    if (o.ringing) t.S(`M${n(cx - z * .25)} ${n(by + z * .87)}l${n(12 * s)} ${n(-30 * s)}l${n(-11 * s)} ${n(-20 * s)}l${n(15 * s)} ${n(-32 * s)}l${n(-7 * s)} ${n(-20 * s)}`, 'near', 4 * s);
     for (const [a, d, bend] of [[-86, -1, -30], [96, 1, 34]]) t.limb(cx + a * s, by - 16 * s, cx + d * z * .47, by + z * .7, bend * s, -20 * s, 30 * s, 7 * s, 'near');
-    for (let i = 0; i < 15; i++) { const u = i / 14 * 2 - 1; t.flame(cx + u * 246 * s, y - (1 - u * u) * -4 * s, (40 + (1 - u * u) * 34 + r() * 26) * s, 'light'); }
     // Sable in his circle, one hand on the chain.
     const sx = cx + pick(-250, -330, -400) * s, sy = base + 6 * s; t.ground(base + 8 * s, 5); t.fig(sx, sy + 12 * s, 118 * s, 'near'); t.S(`M${n(sx + 12 * s)} ${n(sy - 62 * s)}Q${n(sx + 90 * s)} ${n(sy - 60 * s)} ${n(cx - z * .5)} ${n(by + z * .8)}`, 'near', 5 * s); for (let i = 0; i < 6; i++) { const x = sx + (i - 2.5) * 30 * s; t.R(x - 3 * s, sy - 4 * s, 6 * s, 24 * s, 'near'); t.flame(x, sy - 3 * s, 15 * s); }
   });
@@ -283,10 +294,10 @@
     // The last hedge and fence, and the people who got out.
     t.ground(base, 9, .55); for (let X = -10; X < W; X += 62 * s) { const h = (34 + r() * 12) * s; t.R(X, base - h, 8 * s, h + 20 * s, 'near'); } t.P([[0, base - 27 * s], [W, base - 24 * s], [W, base - 18 * s], [0, base - 21 * s]], 'near');
     const px = W * pick(.8, .16, .14); t.fig(px, base + 10 * s, 104 * s, 'near', { lamp: 1, flip: !t.tall ? 0 : 1 }); t.fig(px + 44 * s, base + 10 * s, 92 * s, 'near'); t.fig(px + 74 * s, base + 10 * s, 58 * s, 'near'); t.glow(px + (t.tall ? -29 : 29) * s, base - 46 * s, 15 * s, 40 * s, 14);
-  });
+  }, [62, 78, 70], true);
 
   add('bridge', { sky: '#935f4e', haze: '#f0bf8c', far: '#b98260', mid: '#4d3c43', near: '#1f1a24', light: '#fff3cc' }, (g, t) => {
-    const { W, H, s, r, c, base, pick } = t, dy = base - pick(352, 330, 330) * s, wy = base - 58 * s, gap = 300 * s, x0 = W * pick(.38, .42, .46), st = c('mid', 'far', .2);
+    const { W, H, s, r, c, base, pick } = t, dy = base - pick(330, 280, 262) * s, wy = base - 58 * s, gap = 300 * s, x0 = W * pick(.38, .42, .46), st = c('mid', 'far', .2);
     t.sky(t.tall ? .62 : .72); t.disc(W * pick(.26, .3, .3), dy + 34 * s, 84 * s, c('haze', 'light', .7));
     t.hills(wy - 76 * s, 24 * s, c('far', 'haze', .35)); for (const u of pick([.08, .3, .46], [.08, .2, .4, .56], [.06, .14, .3, .42, .62])) { const x = W * u, y = wy - 72 * s; t.house(x, y + 10 * s, 40 * s, 22 * s, c('far', 'mid', .4), { lit: 0 }); t.plume(x + 20 * s, y - 14 * s, (290 + r() * 100) * s, (70 + r() * 60) * s, 34 * s, c('far', 'mid', .35), .6); }
     t.hills(wy - 28 * s, 12 * s, c('far', 'mid', .35));
@@ -305,7 +316,7 @@
     for (let i = 0, x = gx - 236 * s; x > -90 * s; i++, x -= (128 + r() * 20) * s) { t.cart(x, dy - 2 * s, 88 * s, 'near', { canvas: i % 3 !== 1 ? c('haze', 'light', .35) : 0, load: i % 3 === 1 ? c('mid', 'near', .4) : 0, rim: c('far', 'mid', .3) }); t.fig(x + 60 * s, dy - 3 * s, (44 + r() * 14) * s, 'near'); if (i % 2 === 0) t.fig(x + 72 * s, dy - 3 * s, 34 * s, 'near'); }
     // Our bank, and the party at the foot of the anchors.
     t.ground(base, 8, .5); const px = W * pick(.14, .12, .12); [[0, 100, 1], [36, 108, 0], [-40, 92, 0], [70, 88, 0]].forEach(([dx, h, l]) => t.fig(px + (dx + 20) * s, base + 8 * s, h * s, 'near', { lamp: l, pack: dx > 30 }));
-  });
+  }, [62, 74, 40], true);
 
   add('ford', { sky: '#92a9a4', haze: '#ece4c0', far: '#bfb67f', mid: '#566049', near: '#1e2824', light: '#fff6d2' }, (g, t, o) => {
     const { W, H, s, r, c, base, pick } = t, hy = base - pick(300, 230, 230) * s;
@@ -353,7 +364,7 @@ const px = u => W * pick(.44 + u * .58, .44 + u * .42, .46 + u * .36), py = u =>
   });
 
   add('signal', { sky: '#2d3658', haze: '#8791b4', far: '#515d84', mid: '#232c47', near: '#0f142a', light: '#dfeaff' }, (g, t, o) => {
-    const { W, H, s, r, c, base, pick } = t, x = W * pick(.6, .66, .66), top = base - pick(560, 505, 505) * s, foot = base - 190 * s, snow = o.snow;
+    const { W, H, s, r, c, base, pick } = t, x = W * pick(.6, .66, .66), top = base - pick(440, 420, 400) * s, foot = base - 150 * s, snow = o.snow;
     t.sky(t.tall ? .6 : .7); if (!snow) t.drift(0, H * .4, c('sky', 'haze', .28), .6, 20);
     t.peaks(base - 150 * s, 190 * s, pick(4, 5, 9), c('sky', 'far', .75), c('far', 'haze', .3));
     // Storm below the tower: cloud on cloud, and the lightning in it.
@@ -361,7 +372,7 @@ const px = u => W * pick(.44 + u * .58, .44 + u * .42, .46 + u * .36), py = u =>
     else for (const [dy, a, col] of [[150, 26, c('far', 'mid', .35)]]) t.sheet(base - dy * s, a * s, col, 1);
     if (snow) t.glow(x, top + 80 * s, 62 * s, 320 * s, 90, 'light', .7);
     // The crag, and the stair cut up it.
-    const cr = c('mid', 'near', .25); t.P([[x - 330 * s, base + 30 * s], [x - 236 * s, base - 62 * s], [x - 176 * s, base - 80 * s], [x - 122 * s, foot + 20 * s], [x - 70 * s, foot + 6 * s], [x - 58 * s, foot - 14 * s], [x + 62 * s, foot - 14 * s], [x + 84 * s, foot + 10 * s], [x + 148 * s, foot + 34 * s], [x + 190 * s, base - 74 * s], [x + 280 * s, base - 40 * s], [x + 380 * s, base + 30 * s]], cr); t.cuts(34, () => { const u = r(); return [x + (r() - .42) * (150 + u * 330) * s, foot + 20 * s + u * 160 * s, (30 + r() * 60) * s, 3 * s, 1.1 + (r() - .5) * .5]; }, snow ? c('haze', 'far', .3) : c('mid', 'far', .55)); for (let i = 0; i < 13; i++) t.R(x - (30 + i * 15) * s, foot + (2 + i * 13) * s, 30 * s, 5 * s, c('far', 'haze', .25));
+    const cr = c('mid', 'near', .25); t.P([[x - 330 * s, base + 30 * s], [x - 236 * s, base - 62 * s], [x - 176 * s, base - 80 * s], [x - 122 * s, foot + 20 * s], [x - 70 * s, foot + 6 * s], [x - 58 * s, foot - 14 * s], [x + 62 * s, foot - 14 * s], [x + 84 * s, foot + 10 * s], [x + 148 * s, foot + 34 * s], [x + 190 * s, base - 74 * s], [x + 280 * s, base - 40 * s], [x + 380 * s, base + 30 * s]], cr); t.cuts(34, () => { const u = r(); return [x + (r() - .42) * (150 + u * 330) * s, foot + 20 * s + u * 124 * s, (30 + r() * 60) * s, 3 * s, 1.1 + (r() - .5) * .5]; }, snow ? c('haze', 'far', .3) : c('mid', 'far', .55)); for (let i = 0; i < 13; i++) t.R(x - (30 + i * 15) * s, foot + (2 + i * 13) * s, 30 * s, 5 * s, c('far', 'haze', .25));
     // The tower.
     const bw = 78 * s; t.P([[x - bw * .56, foot], [x - bw * .4, top + 120 * s], [x + bw * .4, top + 120 * s], [x + bw * .56, foot]], 'near'); t.cuts(22, i => [x + (r() - .5) * bw * .55, foot - (16 + i * 14) * s, (16 + r() * 16) * s, 2 * s, 0], c('mid', 'far', .5)); for (const u of [.2, .5]) t.window(x - 6 * s, foot - (foot - top) * u - 20 * s, 12 * s, 24 * s, u === .2 || snow ? 'light' : c('mid', 'far', .5)); t.R(x - bw * .72, top + 110 * s, bw * 1.44, 14 * s, 'near'); for (let i = 0; i < 7; i++) t.R(x - bw * .72 + i * bw * .22, top + 96 * s, 5 * s, 16 * s, 'near');
     t.R(x - bw * .42, top + 48 * s, bw * .84, 66 * s, snow ? 'light' : c('far', 'haze', .4)); for (const u of [-.42, -.16, .1, .34]) t.R(x + bw * u, top + 46 * s, 7 * s, 68 * s, 'near'); t.P([[x - bw * .66, top + 50 * s], [x, top - 12 * s], [x + bw * .66, top + 50 * s]], 'near'); t.line(x, top - 8 * s, x, top - 74 * s, 'near', 5 * s);
@@ -373,7 +384,7 @@ const px = u => W * pick(.44 + u * .58, .44 + u * .42, .46 + u * .36), py = u =>
     if (snow) { for (const [u, w, h, l] of pick([[-.02, 96, 52, 2], [.13, 84, 60, 1], [.26, 100, 48, 2], [.86, 92, 54, 2]], [[-.01, 92, 50, 2], [.09, 84, 60, 1], [.19, 100, 48, 2], [.3, 84, 54, 1], [.88, 96, 52, 2]], [[-.01, 92, 50, 2], [.05, 84, 60, 1], [.12, 100, 48, 2], [.2, 84, 54, 1], [.28, 104, 50, 2], [.36, 80, 58, 1], [.44, 92, 46, 2], [.87, 96, 52, 2], [.94, 86, 60, 1]])) { t.house(W * u, base + 14 * s, w * s, h * s, c('mid', 'near', .5), { lit: l, chimney: 1, roofInk: c('haze', 'light', .3) }); } t.snow('light', pick(170, 190, 300)); }
     t.ground(base + 4 * s, 7, .55); if (snow) { for (let i = 0, m = pick(13, 17, 30); i < m; i++) { const X = (i + r() * .7) / m * W; t.fig(X, base + 24 * s, (52 + r() * 12) * s, 'near'); if (i % 2) { t.R(X + 13 * s, base - 14 * s, 8 * s, 11 * s, 'light'); } } }
     else { t.fig(x - 206 * s, base + 2 * s, 74 * s, 'near', { lamp: 1 }); t.fig(x - 250 * s, base + 6 * s, 78 * s, 'near', { staff: 1 }); t.fig(x - 286 * s, base + 10 * s, 72 * s, 'near'); }
-  });
+  }, [62, 50, 36], true);
 
   add('summit', { sky: '#6ea3bd', haze: '#f6e9d3', far: '#a9c0cf', mid: '#4b6683', near: '#182840', light: '#ffe49b' }, (g, t) => {
     const { W, H, s, r, c, base, pick } = t, x = W * pick(.33, .4, .4), top = base - pick(520, 500, 490) * s;
@@ -395,7 +406,7 @@ const px = u => W * pick(.44 + u * .58, .44 + u * .42, .46 + u * .36), py = u =>
   // Tallowmarket: swept steps, every shutter the same, and no sound cut anywhere into the sky.
   add('quiet', { sky: '#c4c1b4', haze: '#e6e2d4', far: '#aaa79b', mid: '#5f5f5c', near: '#212326', light: '#fffdf0' }, (g, t) => {
     const { W, H, s, r, c, base, pick } = t, cx = W * pick(.56, .56, .55), hy = base - 178 * s;
-    t.R(0, 0, W, H, 'sky'); t.P([[0, H * .2], [W, H * .12], [W, H], [0, H]], c('sky', 'haze', .5)); t.disc(cx + 6 * s, hy - 300 * s, 62 * s, 'light');
+    t.R(0, 0, W, H, 'sky'); t.P([[0, H * .2], [W, H * .12], [W, H], [0, H]], c('sky', 'haze', .5)); t.disc(cx + 6 * s, hy - pick(268, 226, 190) * s, 62 * s, 'light');
     t.P([[0, hy], [W, hy], [W, H], [0, H]], c('haze', 'far', .25));
     // Paving in ruled lines; long, still shadows.
     for (let i = 0; i < 9; i++) { const u = (i / 8) ** 1.7; t.R(0, hy + 8 * s + u * 158 * s, W, (1.4 + u * 2) * s, c('far', 'haze', .3)); } for (let i = -7; i < 8; i++) t.line(cx + i * 16 * s, hy + 8 * s, cx + i * 118 * s, base + 10 * s, c('far', 'haze', .3), 1.8 * s);
@@ -409,10 +420,10 @@ const px = u => W * pick(.44 + u * .58, .44 + u * .42, .46 + u * .36), py = u =>
     const bx = cx - pick(66, 96, 130) * s, by = hy + 92 * s; t.P([[bx, by], [bx - 220 * s, by + 40 * s], [bx - 206 * s, by + 50 * s], [bx + 24 * s, by + 2 * s]], c('far', 'mid', .15)); t.P([[bx - 27 * s, by], [bx - 21 * s, by - 112 * s], [bx + 21 * s, by - 112 * s], [bx + 27 * s, by]], 'near'); t.limb(bx - 20 * s, by - 106 * s, bx - 38 * s, by - 44 * s, -6 * s, 0, 14 * s, 10 * s, 'near'); t.limb(bx + 20 * s, by - 106 * s, bx + 38 * s, by - 44 * s, 6 * s, 0, 14 * s, 10 * s, 'near'); t.bell(bx, by - 162 * s, 50 * s, 'near'); t.R(bx - 11 * s, by - 134 * s, 22 * s, 4 * s, 'light'); t.cuts(4, i => [bx, by - (92 - i * 22) * s, 34 * s, 2 * s, 0], 'mid');
     const gx = cx + pick(104, 150, 170) * s, gy = hy + 104 * s; t.fig(gx, gy, 70 * s, 'near', { flip: 1 }); for (let i = 0; i < 6; i++) t.R(gx + (30 + i * 9) * s, gy - 62 * s, 3 * s, 64 * s, 'mid'); t.R(gx + 28 * s, gy - 56 * s, 52 * s, 4 * s, 'mid'); t.R(gx + 28 * s, gy - 14 * s, 52 * s, 4 * s, 'mid');
     t.ground(base, 2, .55, 0);
-  });
+  }, [62, 78, 50], true);
 
   add('beacon', { sky: '#56588a', haze: '#ffc992', far: '#cf8f8c', mid: '#574565', near: '#201a33', light: '#fff2bd' }, (g, t) => {
-    const { W, H, s, r, c, base, pick } = t, cx = W * pick(.5, .5, .5), cy = base - pick(392, 336, 336) * s, foot = base - 128 * s, R1 = pick(172, 158, 158) * s;
+    const { W, H, s, r, c, base, pick } = t, cx = W * pick(.5, .5, .5), cy = base - pick(338, 300, 288) * s, foot = base - 128 * s, R1 = pick(168, 144, 138) * s;
     t.sky(t.tall ? .66 : .74); t.disc(cx, cy, 104 * s, 'light'); t.rings(cx, cy, 210 * s, Math.max(W, H) * .8, 32 * s, c('haze', 'light', .55), .85);
     // The sea of cloud, with one or two peaks standing out of it.
     for (const [u, h, w] of pick([[.06, 100, 90], [.93, 130, 110]], [[.1, 120, 110], [.24, 70, 70], [.9, 140, 130]], [[.08, 120, 110], [.2, 80, 80], [.32, 60, 60], [.78, 90, 90], [.92, 150, 140]])) { t.P([[W * u - w * s, foot + 40 * s], [W * u, foot - h * s], [W * u + w * s, foot + 40 * s]], c('far', 'mid', .3)); t.cuts(6, i => [W * u + (8 + i * 7) * s, foot - h * s + (18 + i * 14) * s, 34 * s, 3 * s, .95], c('haze', 'far', .3)); }
@@ -426,7 +437,7 @@ const px = u => W * pick(.44 + u * .58, .44 + u * .42, .46 + u * .36), py = u =>
     // The cradle, waiting for the keystone, and the party on the stair.
     t.P([[cx - 40 * s, foot], [cx - 24 * s, foot - 38 * s], [cx + 24 * s, foot - 38 * s], [cx + 40 * s, foot]], 'near'); t.S(`M${n(cx - 26 * s)} ${n(foot - 58 * s)}Q${n(cx)} ${n(foot - 26 * s)} ${n(cx + 26 * s)} ${n(foot - 58 * s)}`, 'near', 8 * s); [[-14, 44, 50], [17, 56, 54], [-28, 100, 70], [27, 116, 76]].forEach(([dx, dy, h], i) => t.fig(cx + dx * s, foot + dy * s, h * s, 'near', { staff: i === 1, pack: i === 0 }));
     t.ground(base + 6 * s, 10, .5, .3);
-  });
+  }, [62, 74, 50]);
 
   // ---- Roads, and where the party sleeps on them ----
 
@@ -444,7 +455,7 @@ const px = u => W * pick(.44 + u * .58, .44 + u * .42, .46 + u * .36), py = u =>
     const wx = W * pick(.36, .38, .4), wy = base - 8 * s; t.cart(wx, wy, 206 * s, 'near', { canvas: c('haze', 'light', .5), rim: c('mid', 'far', .5), down: 1 }); t.cuts(9, i => [wx + (-80 + i * 20) * s, wy - 128 * s, 78 * s, 2.4 * s, 1.57 + (i - 4) * .03], c('haze', 'far', .55)); for (const d of [-1, 1]) t.P([[wx + (d * 66 + 26) * s, wy + 5 * s], [wx + (d * 66 + 50) * s, wy + 5 * s], [wx + (d * 66 + 30) * s, wy - 18 * s]], 'near');
     const mx = W * pick(.84, .84, .82); t.D(`M${n(mx - 21 * s)} ${n(base + 20 * s)}V${n(base - 66 * s)}Q${n(mx)} ${n(base - 90 * s)} ${n(mx + 21 * s)} ${n(base - 66 * s)}V${n(base + 20 * s)}Z`, 'near'); t.cuts(3, i => [mx, base - (54 - i * 14) * s, 24 * s, 2.4 * s, 0], c('mid', 'far', .5));
     t.ground(base, 8, .6); t.cuts(pick(70, 80, 130), () => [r() * W, base + (r() * 12 - 6) * s, (18 + r() * 34) * s, 2.2 * s, -1.57 + (r() - .5) * 1.1], 'near');
-  });
+  }, [62, 78, 70], true);
 
   // The Iron Road: grey switchbacks, and a dead echo-stone on every post.
   add('ironroad', { sky: '#717d89', haze: '#d9d9d1', far: '#a5aaa8', mid: '#4c5560', near: '#1b2129', light: '#ffb56b' }, (g, t, o) => {
@@ -462,11 +473,11 @@ const px = u => W * pick(.44 + u * .58, .44 + u * .42, .46 + u * .36), py = u =>
     if (o.fires) { for (let i = 0, m = pick(8, 12, 20); i < m; i++) { const x = W * pick(.36, .32, .3) + (i + r() * .6) / m * W * .72, y = base - (6 + (i % 3) * 24 + r() * 10) * s, q = 1 - (i % 3) * .2; t.glow(x, y - 9 * q * s, 12 * q * s, 38 * q * s, 12, 'light', .7); t.flame(x, y, 26 * q * s); for (const d of [-1, 1]) t.seated(x + d * 30 * q * s, y + 6 * s, 38 * q * s, 'near', -d); } }
     else { const cx = W * pick(.62, .5, .44); [[0, 92, 1], [34, 98, 0], [70, 86, 0], [-34, 88, 0]].forEach(([dx, h, l]) => t.fig(cx + dx * s, base + 12 * s, h * s, 'near', { pack: 1, staff: l })); }
     t.ground(base, 8, .55);
-  });
+  }, [62, 78, 70], true);
 
   add('camp', { sky: '#1f2a4c', haze: '#6a648f', far: '#3b4370', mid: '#1d2447', near: '#0d1127', light: '#ffab54' }, (g, t) => {
     const { W, H, s, r, c, base, pick } = t, fx = W * pick(.46, .4, .36), fy = base - 14 * s;
-    t.sky(t.tall ? .64 : .74); t.cuts(pick(46, 60, 110), () => { const v = r() < .5; return [r() * W, r() * H * .46, (5 + r() * 9) * s, (1.2 + r() * 1.4) * s, v ? 0 : 1.57]; }, c('haze', 'light', .45), .9); t.disc(W * pick(.8, .82, .8), H * pick(.15, .2, .2), 34 * s, c('haze', 'light', .55)); t.disc(W * pick(.8, .82, .8) + 14 * s, H * pick(.15, .2, .2) - 8 * s, 30 * s, 'sky');
+    t.sky(t.tall ? .64 : .74); t.cuts(pick(46, 60, 110), () => { const v = r() < .5; return [r() * W, r() * H * .46, (5 + r() * 9) * s, (1.2 + r() * 1.4) * s, v ? 0 : 1.57]; }, c('haze', 'light', .45), .9); t.disc(W * pick(.8, .82, .8), H * pick(.17, .26, .32), 34 * s, c('haze', 'light', .55)); t.disc(W * pick(.8, .82, .8) + 14 * s, H * pick(.17, .26, .32) - 8 * s, 30 * s, 'sky');
     const f1 = t.hills(base - 150 * s, 18 * s, 'far'); t.forest(f1, pick(20, 28, 50), 46, 110, 'far'); const f2 = t.hills(base - 80 * s, 12 * s, 'mid'); t.forest(x => Math.abs(x - fx) < 170 * s ? base + 200 * s : f2(x), pick(9, 13, 24), 130, 230, 'mid', c('mid', 'far', .5));
     // Firelight on the trampled grass.
     t.E(fx, base - 8 * s, 290 * s, 46 * s, c('mid', 'light', .14)); t.E(fx, base - 8 * s, 180 * s, 28 * s, c('mid', 'light', .32)); t.glow(fx, fy - 40 * s, 54 * s, 330 * s, 100, c('mid', 'light', .62), .8, 3.2, 6.22); t.plume(fx, fy - 90 * s, 360 * s, 54 * s, 34 * s, c('far', 'haze', .35), .5);
@@ -476,7 +487,7 @@ const px = u => W * pick(.44 + u * .58, .44 + u * .42, .46 + u * .36), py = u =>
     t.line(fx - 62 * s, fy + 8 * s, fx + 6 * s, fy - 142 * s, 'near', 5 * s); t.line(fx + 62 * s, fy + 8 * s, fx - 6 * s, fy - 142 * s, 'near', 5 * s); t.line(fx, fy - 134 * s, fx, fy - 98 * s, 'near', 3 * s); for (const [dx, h, col] of [[-22, 56, c('light', 'mid', .25)], [20, 62, c('light', 'mid', .25)], [0, 78, 'light'], [-12, 42, 'light'], [13, 44, 'light']]) t.flame(fx + dx * s, fy + 4 * s, h * s, col); t.D(`M${n(fx - 25 * s)} ${n(fy - 100 * s)}H${n(fx + 25 * s)}Q${n(fx + 30 * s)} ${n(fy - 58 * s)} ${n(fx)} ${n(fy - 56 * s)}T${n(fx - 25 * s)} ${n(fy - 100 * s)}Z`, 'near'); t.limb(fx - 44 * s, fy + 10 * s, fx + 46 * s, fy + 2 * s, 0, 0, 13 * s, 10 * s, 'near'); t.limb(fx - 40 * s, fy + 1 * s, fx + 42 * s, fy + 12 * s, 0, 0, 10 * s, 13 * s, 'near');
     t.seated(fx - 108 * s, base + 12 * s, 100 * s, 'near', 1); t.seated(fx + 106 * s, base + 12 * s, 108 * s, 'near', -1); t.fig(fx + 150 * s, base + 14 * s, 128 * s, 'near', { flip: 1 }); t.seated(fx - 160 * s, base + 16 * s, 84 * s, 'near', 1);
     t.ground(base + 6 * s, 6, .6); t.cuts(40, () => [r() * W, base + (8 + r() * 8) * s, (16 + r() * 24) * s, 2 * s, -1.57 + (r() - .5)], 'near');
-  });
+  }, [62, 78, 90], true);
 
   // ---- Under the ground ----
 
@@ -512,7 +523,7 @@ const px = u => W * pick(.44 + u * .58, .44 + u * .42, .46 + u * .36), py = u =>
     // Iron bells on their sledges round the edge, waiting to be told.
     for (const [u, z] of pick([[.05, .85], [.95, 1]], [[.05, .9], [.93, 1], [.17, .74]], [[.06, .95], [.16, .8], [.86, .84], [.95, 1]])) { const x = W * u, y = base - 40 * z * s; t.bell(x, y - 92 * z * s, 76 * z * s, c('near', 'mid', .3)); t.R(x - 56 * z * s, y - 12 * z * s, 112 * z * s, 9 * z * s, 'near'); t.S(`M${n(x - 62 * z * s)} ${n(y - 6 * z * s)}q${n(-14 * z * s)} ${n(-2 * z * s)} ${n(-14 * z * s)} ${n(-16 * z * s)}M${n(x - 64 * z * s)} ${n(y + 2 * z * s)}H${n(x + 62 * z * s)}`, 'near', 6 * z * s); }
     t.ground(base + 6 * s, 5, .5); for (let i = 0; i < pick(22, 26, 40); i++) thing(r() * W, base + (24 + r() * (t.tall ? 250 : 100)) * s, 1.4 + r() * .7, i % 7, c('near', 'mid', .75));
-  });
+  }, [62, 78, 104]);
 
   // ---- Rooms ----
 
@@ -564,7 +575,19 @@ const px = u => W * pick(.44 + u * .58, .44 + u * .42, .46 + u * .36), py = u =>
     const d = ['', '']; for (let y = 16 * s, row = 0; y < fy - 8 * s; y += pick(17, 19, 22) * s, row++) for (let x = (r() * 20 - 10) * s; x < W;) { const w = (7 + r() * pick(26, 34, 52)) * s; if (r() < .84) d[row % 5 === 0 ? 1 : 0] += `M${n(x)} ${n(y)}h${n(w)}v${n(4.4 * s)}h${n(-w)}Z`; x += w + 6 * s; } t.D(d[0], c(wall, 'haze', .22)); t.D(d[1], c(wall, 'haze', .5));
     const tones = [c('mid', 'far', .6), c('far', 'haze', .35), c('mid', 'far', .25)], cx = W * pick(.62, .6, .58);
     if (o.doors) {
-      for (let i = 0, m = pick(6, 9, 17), x = -20 * s; i < m && x < W; i++) { const w = (92 + r() * 20) * s, h = (262 + r() * 62) * s, col = [c('mid', 'far', .5), c('far', 'haze', .15), c('mid', 'near', .2), c('far', 'haze', .5)][i % 4]; g.add(`<g transform="rotate(${n((r() - .5) * 5)} ${n(x + w / 2)} ${n(fy)})">`); t.R(x, fy - h, w, h + 10 * s, col); for (let j = 1; j < 4; j++) t.line(x + w * j / 4, fy - h, x + w * j / 4, fy, c(col, 'near', .35), 2.4 * s); let q = ''; for (let y = fy - h + 20 * s; y < fy - 24 * s; y += pick(19, 21, 24) * s) for (let X = x + 10 * s; X < x + w - 18 * s;) { const l = (8 + r() * pick(18, 22, 34)) * s; if (r() < .85) q += `M${n(X)} ${n(y)}h${n(Math.min(l, x + w - 9 * s - X))}v${n(4 * s)}h${n(-Math.min(l, x + w - 9 * s - X))}Z`; X += l + 6 * s; } t.D(q, i % 4 === 1 || i % 4 === 3 ? c(col, 'near', .6) : c('haze', 'light', .4)); t.disc(x + w - 12 * s, fy - h * .46, 5 * s, 'near'); g.add('</g>'); x += w + 14 * s; }
+      // Every tally town's own door, brought in on a cart and stood against the wall, its winters cut in fives in the planks.
+      t.R(0, 0, W, fy, wall, .62); const gap = pick(176, 176, 172) * s, m = Math.ceil(W / gap) + 1, tilt = [-3, 2.2, -1.4, 3.4, -2.4, 1.6];
+      for (let i = 0; i < m; i++) {
+        const w = [142, 156, 134, 150][i % 4] * s, h = [352, 318, 372, 336][i % 4] * s, x = (i - .32) * gap - w * .1, y0 = fy + 4 * s, y1 = y0 - h, wood = [c('far', 'haze', .3), c('mid', 'far', .55), c('light', 'mid', .52), c('far', 'haze', .05), c('light', 'mid', .7)][i % 5], dark = c(wood, 'near', .62), round = i % 3 === 1;
+        g.add(`<g transform="rotate(${tilt[i % 6]} ${n(x + w / 2)} ${n(y0)})">`);
+        const slab = (e, col) => t.D(round ? `M${n(x - e)} ${n(y0)}V${n(y1 + 26 * s)}Q${n(x + w / 2)} ${n(y1 - 30 * s - e * 1.4)} ${n(x + w + e)} ${n(y1 + 26 * s)}V${n(y0)}Z` : `M${n(x - e)} ${n(y0)}V${n(y1 - e)}H${n(x + w + e)}V${n(y0)}Z`, col); slab(9 * s, 'near'); slab(0, wood);
+        for (let j = 1; j < 5; j++) t.line(x + w * j / 5, y1 + (round ? 8 : 0) * s, x + w * j / 5, y0, dark, 2.4 * s);
+        const hinge = i % 2 ? 1 : -1, hx = hinge < 0 ? x : x + w; for (const v of [.16, .84]) { const y = y1 + h * v; t.R(x, y - 13 * s, w, 26 * s, c(wood, 'near', .3)); t.P([[hx, y - 7 * s], [hx - hinge * w * .7, y - 3 * s], [hx - hinge * w * .8, y], [hx - hinge * w * .7, y + 3 * s], [hx, y + 7 * s]], 'near'); t.disc(hx - hinge * w * .8, y, 6 * s, 'near'); }
+        const kx = hx - hinge * w * .88, ky = y1 + h * .53; t.R(kx - 6 * s, ky - 15 * s, 12 * s, 24 * s, 'near'); t.S(`M${n(kx - 8 * s)} ${n(ky)}a${n(8 * s)} ${n(10 * s)} 0 1 0 ${n(16 * s)} 0`, 'near', 3.4 * s);
+        // One stroke a winter, and one across for the fifth.
+        let q = ''; const x0 = hinge < 0 ? x + 12 * s : x + w * .24; for (let row = 0; row < 5; row++) { const y = y1 + h * .24 + row * h * .112; for (let k = 0; k < 2; k++) { if (row === 4 && k) break; const X = x0 + k * 50 * s, e = row === 4 ? 2 + i % 3 : 4; for (let j = 0; j < e; j++) q += `M${n(X + j * 9 * s)} ${n(y + (j % 2) * 2 * s)}v${n(25 * s)}`; if (e === 4) q += `M${n(X - 6 * s)} ${n(y + 21 * s)}l${n(39 * s)} ${n(-16 * s)}`; } } t.S(q, i % 5 === 1 || i % 5 === 4 ? c(wood, 'haze', .75) : dark, 3.6 * s);
+        g.add('</g>');
+      }
     } else {
       for (const [x, w, h, z] of pick([[-60, 150, 560, 7], [104, 120, 500, 6], [520, 170, 580, 7]], [[-30, 170, 720, 7], [226, 150, 560, 6], [1010, 170, 640, 7], [1200, 150, 740, 7], [1370, 170, 600, 6]], [[-40, 170, 700, 7], [170, 160, 560, 6], [360, 150, 640, 7], [1340, 170, 640, 7], [1540, 160, 730, 7], [1730, 170, 600, 6], [1930, 170, 700, 7]])) shelf(t, x * s, fy + 6 * s, w * s, h * s, z, c('mid', 'near', .35), tones, .05);
       // A ladder, and a clerk up it with a lamp.
@@ -596,9 +619,24 @@ const px = u => W * pick(.44 + u * .58, .44 + u * .42, .46 + u * .36), py = u =>
       t.ground(base + 6 * s, 3, .6, .03); return;
     }
     if (o.beds) {
-      // Bed after bed down the wall, each under its own window; one lamp, one nurse, one chair pulled up.
-      for (let i = 0, m = pick(3, 5, 8), gap = pick(214, 288, 262) * s, x0 = pick(-10, 30, 30) * s; i < m; i++) { const x = x0 + i * gap, y = base - 10 * s; pane(x + 60 * s, ly - 76 * s, 78 * s, 126 * s); t.R(x, y - 118 * s, 12 * s, 126 * s, 'near'); t.R(x + 172 * s, y - 72 * s, 11 * s, 80 * s, 'near'); t.R(x, y - 44 * s, 182 * s, 15 * s, 'near'); t.D(`M${n(x + 12 * s)} ${n(y - 44 * s)}V${n(y - 76 * s)}Q${n(x + 34 * s)} ${n(y - 92 * s)} ${n(x + 58 * s)} ${n(y - 72 * s)}V${n(y - 44 * s)}Z`, c('haze', 'light', .5)); t.D(`M${n(x + 52 * s)} ${n(y - 44 * s)}V${n(y - 74 * s)}Q${n(x + 82 * s)} ${n(y - 108 * s)} ${n(x + 116 * s)} ${n(y - 84 * s)}T${n(x + 172 * s)} ${n(y - 66 * s)}V${n(y - 30 * s)}H${n(x + 52 * s)}Z`, i % 2 ? c('far', 'haze', .35) : c('far', 'mid', .1)); t.cuts(5, j => [x + (70 + j * 20) * s, y - (54 + r() * 14) * s, 28 * s, 2.4 * s, 1.3], c('mid', 'far', .5)); if (i % 3 !== 2) t.E(x + 38 * s, y - 88 * s, 16 * s, 15 * s, 'near'); }
-      hang(lx + pick(-124, 145, 148) * s, ly - pick(128, 128, 128) * s); const nx = W * pick(.36, .47, .46); t.fig(nx, base + 12 * s, 150 * s, 'near', { lamp: 1 }); t.glow(nx + 51 * s, base - 66 * s, 20 * s, 60 * s, 18, 'light', .8); t.seated(W * pick(.72, .74, .72), base + 12 * s, 112 * s, 'near', 1);
+      // The long room: iron beds with their heads to the wall, a window over each, coats on pegs, bottles on a shelf.
+      const wy = base - 142 * s, ey = base - 26 * s, gap = pick(222, 236, 236) * s, m = pick(3, 6, 9), x0 = W / 2 - (m - 1) / 2 * gap, linen = c('haze', 'light', .62); t.R(0, wy, W, H, c('mid', 'far', .3)); for (let i = 0; i < 6; i++) t.R(0, wy + (10 + i * i * 4.6 + i * 8) * s, W, 2.4 * s, c('mid', 'near', .2)); t.R(0, wy - 76 * s, W, 78 * s, c(wall, 'near', .28)); t.R(0, wy - 80 * s, W, 7 * s, c('mid', 'far', .35));
+      const day = (x, y, w, h) => { t.R(x - w / 2 - 10 * s, y - 10 * s, w + 20 * s, h + 20 * s, 'mid'); t.R(x - w / 2, y, w, h, c('far', 'haze', .75)); t.D(`M${n(x - w / 2)} ${n(y + h)}V${n(y + h * .66)}Q${n(x - w * .1)} ${n(y + h * .5)} ${n(x + w / 2)} ${n(y + h * .72)}V${n(y + h)}Z`, c('far', 'haze', .4)); t.R(x - 3 * s, y, 6 * s, h, 'mid'); for (const v of [.33, .66]) t.R(x - w / 2, y + h * v - 2.5 * s, w, 5 * s, 'mid'); t.R(x - w / 2 - 18 * s, y + h + 8 * s, w + 36 * s, 10 * s, c('mid', 'far', .45)); for (const d2 of [-1, 1]) t.D(`M${n(x + d2 * (w / 2 + 16 * s))} ${n(y - 14 * s)}H${n(x + d2 * w * .12)}Q${n(x + d2 * w * .2)} ${n(y + h * .42)} ${n(x + d2 * w * .43)} ${n(y + h * .56)}L${n(x + d2 * (w / 2 + 14 * s))} ${n(y + h + 2 * s)}Z`, c('far', 'haze', .22)); t.R(x - w / 2 - 24 * s, y - 18 * s, w + 48 * s, 6 * s, 'near'); };
+      const top = wy - pick(300, 262, 250) * s; for (let i = 0; i < m; i++) day(x0 + i * gap, top, 92 * s, 130 * s);
+      for (let i = 0; i <= m; i++) { const x = x0 + (i - .5) * gap, y = top + 48 * s; if (i % 2) { t.R(x - 40 * s, y, 80 * s, 8 * s, 'near'); [[-30, 20, 34], [-6, 14, 24], [14, 24, 42]].forEach(([d2, w, h], j) => { t.R(x + d2 * s, y - h * s, w * s, h * s, j === 1 ? c('light', 'mid', .35) : c('far', 'haze', .1 + j * .2)); t.R(x + (d2 + w * .3) * s, y - (h + 8) * s, w * .4 * s, 9 * s, 'near'); }); t.R(x - 34 * s, y + 8 * s, 6 * s, 14 * s, 'near'); t.R(x + 28 * s, y + 8 * s, 6 * s, 14 * s, 'near'); } else { t.R(x - 44 * s, y - 6 * s, 88 * s, 8 * s, 'near'); [[-24, 118, 'near'], [22, 98, c('mid', 'near', .35)]].forEach(([d2, h, col]) => t.D(`M${n(x + d2 * s)} ${n(y - 2 * s)}Q${n(x + (d2 - 20) * s)} ${n(y + 8 * s)} ${n(x + (d2 - 19) * s)} ${n(y + 34 * s)}L${n(x + (d2 - 22) * s)} ${n(y + h * s)}Q${n(x + d2 * s)} ${n(y + (h + 9) * s)} ${n(x + (d2 + 21) * s)} ${n(y + (h - 4) * s)}L${n(x + (d2 + 18) * s)} ${n(y + 32 * s)}Q${n(x + (d2 + 18) * s)} ${n(y + 8 * s)} ${n(x + d2 * s)} ${n(y - 2 * s)}Z`, col)); } }
+      const nurse = x0 + pick(.5, 2.5, 3.5) * gap;
+      for (let i = 0; i < m; i++) {
+        const x = x0 + i * gap, up = i % 3 === 1, cover = [c('far', 'haze', .3), c('sky', 'haze', .3), c('far', 'mid', .1)][i % 3];
+        t.S(`M${n(x - 62 * s)} ${n(wy + 6 * s)}V${n(wy - 62 * s)}Q${n(x)} ${n(wy - 104 * s)} ${n(x + 62 * s)} ${n(wy - 62 * s)}V${n(wy + 6 * s)}M${n(x - 62 * s)} ${n(wy - 40 * s)}H${n(x + 62 * s)}M${n(x - 31 * s)} ${n(wy - 78 * s)}V${n(wy)}M${n(x)} ${n(wy - 82 * s)}V${n(wy)}M${n(x + 31 * s)} ${n(wy - 78 * s)}V${n(wy)}`, 'near', 5 * s);
+        t.D(`M${n(x - 50 * s)} ${n(wy + 6 * s)}Q${n(x - 56 * s)} ${n(wy - 34 * s)} ${n(x - 36 * s)} ${n(wy - 36 * s)}Q${n(x)} ${n(wy - 42 * s)} ${n(x + 36 * s)} ${n(wy - 36 * s)}Q${n(x + 56 * s)} ${n(wy - 34 * s)} ${n(x + 50 * s)} ${n(wy + 6 * s)}Z`, linen);
+        if (up) { t.D(`M${n(x - 34 * s)} ${n(wy + 24 * s)}Q${n(x - 34 * s)} ${n(wy - 38 * s)} ${n(x)} ${n(wy - 46 * s)}Q${n(x + 34 * s)} ${n(wy - 38 * s)} ${n(x + 34 * s)} ${n(wy + 24 * s)}Z`, 'near'); t.E(x, wy - 60 * s, 17 * s, 20 * s, 'near'); } else t.E(x + (i % 2 ? 8 : -6) * s, wy - 10 * s, 17 * s, 19 * s, 'near');
+        t.D(`M${n(x - 58 * s)} ${n(wy + 8 * s)}Q${n(x - 22 * s)} ${n(wy - 6 * s)} ${n(x)} ${n(wy + 5 * s)}T${n(x + 58 * s)} ${n(wy + 8 * s)}L${n(x + 76 * s)} ${n(ey)}H${n(x - 76 * s)}Z`, cover); t.D(`M${n(x - 58 * s)} ${n(wy + 8 * s)}Q${n(x - 22 * s)} ${n(wy - 6 * s)} ${n(x)} ${n(wy + 5 * s)}T${n(x + 58 * s)} ${n(wy + 8 * s)}L${n(x + 62 * s)} ${n(wy + 26 * s)}Q${n(x)} ${n(wy + 18 * s)} ${n(x - 62 * s)} ${n(wy + 26 * s)}Z`, linen);
+        t.cuts(6, j => [x + (j - 2.5) * 19 * s, wy + (54 + r() * 34) * s, (26 + r() * 22) * s, 2.6 * s, 1.57 + (2.5 - j) * .06], c(cover, 'mid', .45));
+        t.S(`M${n(x - 80 * s)} ${n(ey + 18 * s)}V${n(ey - 46 * s)}H${n(x + 80 * s)}V${n(ey + 18 * s)}M${n(x - 80 * s)} ${n(ey - 8 * s)}H${n(x + 80 * s)}M${n(x - 40 * s)} ${n(ey - 46 * s)}V${n(ey - 8 * s)}M${n(x)} ${n(ey - 46 * s)}V${n(ey - 8 * s)}M${n(x + 40 * s)} ${n(ey - 46 * s)}V${n(ey - 8 * s)}`, 'near', 5 * s); for (const d2 of [-80, 80]) t.disc(x + d2 * s, ey - 50 * s, 6 * s, 'near');
+      }
+      // The keeper of the place with her lamp, and somebody who has pulled a chair up and means to stay.
+      t.glow(nurse + 46 * s, base - 104 * s, 20 * s, 78 * s, 24, 'light', .8); t.fig(nurse, base - 2 * s, 158 * s, 'near', { lamp: 1 }); t.P([[nurse - 11 * s, base - 104 * s], [nurse + 13 * s, base - 104 * s], [nurse + 20 * s, base - 20 * s], [nurse - 17 * s, base - 20 * s]], linen); t.D(`M${n(nurse - 14 * s)} ${n(base - 138 * s)}Q${n(nurse - 14 * s)} ${n(base - 163 * s)} ${n(nurse + 2 * s)} ${n(base - 163 * s)}T${n(nurse + 16 * s)} ${n(base - 146 * s)}Q${n(nurse)} ${n(base - 152 * s)} ${n(nurse - 14 * s)} ${n(base - 138 * s)}Z`, linen);
+      const vx = x0 + pick(1.5, 3.5, 5.5) * gap; t.S(`M${n(vx + 34 * s)} ${n(base + 4 * s)}V${n(base - 96 * s)}M${n(vx - 26 * s)} ${n(base + 4 * s)}V${n(base - 42 * s)}H${n(vx + 34 * s)}M${n(vx + 34 * s)} ${n(base - 90 * s)}h${n(8 * s)}V${n(base + 4 * s)}`, 'near', 6 * s); t.seated(vx + 6 * s, base - 38 * s, 116 * s, 'near', -1); t.limb(vx - 40 * s, base - 62 * s, vx - 44 * s, base + 2 * s, -4 * s, 0, 22 * s, 13 * s, 'near');
       t.ground(base + 6 * s, 3, .6, .03); return;
     }
     // An inn table by a wet window: a lamp, a letter, somebody across from you.
@@ -606,7 +644,7 @@ const px = u => W * pick(.44 + u * .58, .44 + u * .42, .46 + u * .36), py = u =>
     const hx = W * pick(.86, .82, .78); t.P([[hx - 104 * s, fy + 6 * s], [hx - 92 * s, ly - 20 * s], [hx - 60 * s, ly - 70 * s], [hx - 50 * s, -10], [hx + 70 * s, -10], [hx + 78 * s, ly - 70 * s], [hx + 112 * s, ly - 20 * s], [hx + 122 * s, fy + 6 * s]], c('mid', 'far', .2)); t.R(hx - 112 * s, ly - 18 * s, 242 * s, 15 * s, 'near'); t.arch(hx + 6 * s, fy + 4 * s, 134 * s, 142 * s, 'near'); for (const [d2, h, col] of [[-26, 62, c('light', 'mid', .3)], [24, 70, c('light', 'mid', .3)], [0, 88, 'light'], [-14, 48, 'light'], [16, 46, 'light']]) t.flame(hx + (6 + d2) * s, fy + 2 * s, h * s, col); for (const [d2, w, h] of [[-84, 22, 34], [-52, 15, 26], [44, 24, 30], [86, 14, 40]]) t.R(hx + d2 * s, ly - (18 + h) * s, w * s, h * s, 'near');
     const tx = W * pick(.42, .44, .44), ty = base - 92 * s; t.seated(tx - 162 * s, ty + 70 * s, 168 * s, 'near', 1); t.seated(tx + 168 * s, ty + 70 * s, 160 * s, c('near', 'mid', .3), -1); t.R(tx - 148 * s, ty, 296 * s, 17 * s, 'near'); t.P([[tx - 104 * s, ty + 12 * s], [tx - 82 * s, ty + 12 * s], [tx - 100 * s, base + 20 * s], [tx - 126 * s, base + 20 * s]], 'near'); t.P([[tx + 82 * s, ty + 12 * s], [tx + 104 * s, ty + 12 * s], [tx + 126 * s, base + 20 * s], [tx + 100 * s, base + 20 * s]], 'near'); t.P([[tx - 34 * s, ty - 1 * s], [tx + 26 * s, ty - 1 * s], [tx + 38 * s, ty - 9 * s], [tx - 20 * s, ty - 9 * s]], 'light'); for (const d2 of [-74, 70]) { t.R(tx + d2 * s, ty - 30 * s, 23 * s, 31 * s, c('near', 'mid', .5)); t.S(`M${n(tx + (d2 + 22) * s)} ${n(ty - 24 * s)}h${n(9 * s)}v${n(16 * s)}h${n(-9 * s)}`, c('near', 'mid', .5), 4 * s); }
     t.ground(base + 6 * s, 3, .6, .03);
-  });
+  }, [62, 78, 90], o => o.cell);
 
   // Dera's forge: the only lit doorway.
   add('forge', { sky: '#24363f', haze: '#5f7b7a', far: '#3f595c', mid: '#1d2d34', near: '#0c151a', light: '#ffa64a' }, (g, t) => {
@@ -652,7 +690,7 @@ const px = u => W * pick(.44 + u * .58, .44 + u * .42, .46 + u * .36), py = u =>
 
   // The north door: three men high, iron-bound, drifted to the latch, and shut.
   add('northdoor', { sky: '#46607f', haze: '#e4ebf0', far: '#8299b2', mid: '#36496a', near: '#101b2e', light: '#ffdc98' }, (g, t) => {
-    const { W, H, s, r, c, base, pick } = t, cx = W * pick(.5, .5, .5), fy = base - 40 * s, dw = pick(200, 196, 196) * s, dh = pick(322, 296, 300) * s, ledge = fy - dh - pick(222, 196, 200) * s, wall = c('mid', 'far', .38);
+    const { W, H, s, r, c, base, pick } = t, cx = W * pick(.5, .5, .5), fy = base - 40 * s, dw = pick(194, 172, 164) * s, dh = pick(290, 238, 216) * s, ledge = fy - dh - pick(222, 196, 200) * s, wall = c('mid', 'far', .38);
     t.R(0, 0, W, H, 'sky'); blow(t, pick(60, 80, 130), 0, ledge, c('sky', 'haze', .45), .9, -.3); t.sheet(ledge - 120 * s, 60 * s, c('sky', 'far', .6), .8, 90 * s);
     // The face of the Hall, block on block, and the broken line of the roof.
     const top = [[-20, H], [-20, ledge - 28 * s]]; for (let x = 0; x < W + 60; x += 58 * s) top.push([x, ledge - (22 + r() * 14) * s]); t.P([...top, [W + 80, H]], wall); for (let y = ledge + 34 * s, row = 0; y < fy + 40 * s; y += 43 * s, row++) for (let x = -(row % 2) * 60 * s - 10; x < W; x += 122 * s) { const u = r(); if (u < .72) t.R(x, y, 118 * s, 39 * s, c(wall, u < .3 ? 'mid' : 'far', .14 + u * .3)); }
@@ -665,7 +703,7 @@ const px = u => W * pick(.44 + u * .58, .44 + u * .42, .46 + u * .36), py = u =>
     t.D(`M-10 ${n(fy - 60 * s)}Q${n(cx - 260 * s)} ${n(fy - 26 * s)} ${n(cx - 120 * s)} ${n(fy - 76 * s)}Q${n(cx - 40 * s)} ${n(fy - 128 * s)} ${n(cx + 4 * s)} ${n(fy - 40 * s)}Q${n(cx + 40 * s)} ${n(fy + 8 * s)} ${n(cx + 110 * s)} ${n(fy - 22 * s)}Q${n(cx + 230 * s)} ${n(fy - 74 * s)} ${n(W + 20)} ${n(fy - 44 * s)}V${n(H)}H-10Z`, 'haze'); t.cuts(pick(30, 40, 70), () => [r() * W, fy + (r() * 60 - 10) * s, (40 + r() * 70) * s, 3 * s, (r() - .5) * .2], c('haze', 'far', .45)); const kx = cx + 52 * s; t.fig(kx, fy + 26 * s, 106 * s, 'near'); t.limb(kx - 8 * s, fy - 48 * s, kx - 34 * s, fy - 84 * s, 0, 8 * s, 10 * s, 7 * s, 'near'); t.glow(kx + 38 * s, fy - 34 * s, 20 * s, 56 * s, 18, 'light', .8); t.line(kx + 8 * s, fy - 42 * s, kx + 36 * s, fy - 44 * s, 'near', 5 * s); t.R(kx + 30 * s, fy - 42 * s, 14 * s, 19 * s, 'light');
     for (let i = 0, m = pick(9, 15, 28); i < m; i++) { const x = (i + .5) / m * W + (r() - .5) * 20 * s; if (Math.abs(x - cx - 20 * s) < 84 * s) continue; const y = base + 8 * s, h = (74 + r() * 30) * s; t.fig(x, y, h, 'near', { pack: r() < .4, lamp: i % 5 === 1, flip: x > cx }); if (i % 2) t.S(`M${n(x)} ${n(y - 44 * s)}q${n(W / m / 2)} ${n(22 * s)} ${n(W / m)} 0`, 'near', 2.6 * s); }
     blow(t, pick(46, 60, 100), ledge - 60 * s, base, 'haze', .75, -.3); t.ground(base + 4 * s, 8, .55, .08);
-  });
+  }, [62, 74, 40]);
 
   // The white itself: the whole country, from the ground to the sky. A line of poles, and a rope.
   add('white', { sky: '#b3c4d0', haze: '#f4f7f7', far: '#ccd8df', mid: '#6c8597', near: '#1b2b3a', light: '#ffc766' }, (g, t) => {
@@ -681,7 +719,7 @@ const px = u => W * pick(.44 + u * .58, .44 + u * .42, .46 + u * .36), py = u =>
       if (i && i < pick(6, 7, 8)) { const a = [px(i - 1), py(i - 1)], x2 = (x + a[0]) / 2, y2 = (y + a[1]) / 2 + 12 * q, qq = z(i - .5) * s, cc = c('near', 'haze', Math.min(.8, .04 + (u - .5 / m) * .95)); t.fig(x2, y2, 158 * qq, cc, { pack: i % 2, staff: i % 3 === 0, flip: 1 }); t.S(`M${n(x2)} ${n(y2 - 92 * qq)}Q${n((x2 + px(i)) / 2 - 20 * qq)} ${n(y2 - 40 * qq)} ${n((px(i) + px(i + 1)) / 2)} ${n((py(i) + py(i + 1)) / 2 - 58 * qq)}`, cc, 3.4 * qq); } }
     t.cuts(pick(40, 50, 90), () => { const u = r(); return [r() * W, hz + (90 + u * 200) * s, (50 + r() * 100) * s, (2 + u * 3) * s, (r() - .5) * .12]; }, c('haze', 'sky', .4)); blow(t, pick(26, 34, 60), hz, base, 'haze', .9, -.08);
     t.R(0, base - 12 * s, W, 40 * s, c('haze', 'sky', .4)); t.ground(base + 4 * s, 9, .5, .06);
-  });
+  }, [62, 78, 70], true);
 
   // A lane in the Wold: written doors on both sides, one lamp. long: the house at the top of it, lit in every window.
   add('village', { sky: '#5a6c96', haze: '#eed7cf', far: '#a99fbe', mid: '#474a78', near: '#1a1b36', light: '#ffcc74' }, (g, t, o) => {
@@ -763,7 +801,9 @@ const px = u => W * pick(.44 + u * .58, .44 + u * .42, .46 + u * .36), py = u =>
     const tp = base - pick(570, 446, 446) * s; t.R(-10, tp - 24 * s, W + 20, 32 * s, 'near'); for (let i = 0, m = pick(4, 6, 10); i < m; i++) t.R(W * (i + .5) / m - 12 * s, -10, 24 * s, tp, 'near'); t.cuts(pick(14, 20, 34), () => [r() * W, tp - (6 + r() * 10) * s, (50 + r() * 60) * s, 2.2 * s, 0], c('mid', 'far', .7));
     t.P([[0, cy - 20 * s], [W, cy - 20 * s], [W, H], [0, H]], c('mid', 'far', .62)); t.cuts(pick(20, 34, 60), () => [r() * W, cy + r() * 120 * s, (40 + r() * 70) * s, 2.4 * s, 0], c('mid', 'far', .2)); t.E(cx, cy + 8 * s, rx + 30 * s, ry + 24 * s, c('mid', 'near', .5)); t.E(cx, cy, rx, ry, 'near'); t.E(cx, cy - 5 * s, rx * .97, ry * .95, c('far', 'haze', .12)); for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283; t.E(cx + Math.cos(a) * rx * .91, cy - 4 * s + Math.sin(a) * ry * .88, 7 * s, 4 * s, 'near'); }
     // The crack, as wide as an arm, and the white cold coming out of it.
-    const cr = [[-.8, .1], [-.56, -.1], [-.36, .08], [-.12, -.12], [.08, .06], [.3, -.12], [.52, .04], [.8, -.12]], at = ([a, b]) => [cx + a * rx, cy + b * ry]; t.glow(cx, cy, 160 * s, pick(430, 330, 340) * s, 70, 'haze', .55, 3.6, 5.82); for (const [w, h, u] of [[1.5, pick(330, 250, 260), .3], [1.2, pick(230, 180, 186), .62], [.84, 118, .92]]) t.billow(cx + (u - .5) * 40 * s, cy + 6 * s, rx * w, h * s, c('far', 'haze', u)); const up = cr.map((p, i) => { const [x, y] = at(p); return [x, y - (i % 7 ? 9 : 0) * s]; }), dn = cr.map((p, i) => { const [x, y] = at(p); return [x + 5 * s, y + (i % 7 ? 9 : 0) * s]; }).reverse(); t.P([...up, ...dn], 'light');
+    const cr = [[-.8, .1], [-.56, -.1], [-.36, .08], [-.12, -.12], [.08, .06], [.3, -.12], [.52, .04], [.8, -.12]], at = ([a, b]) => [cx + a * rx, cy + b * ry]; 
+    const mist = (w0, w1, x, h, col) => { const L = [], Q = []; for (let k = 0; k <= 9; k++) { const u = k / 9, w = (w0 + (w1 - w0) * u ** .8) / 2 * (k > 7 ? 1.12 - (k - 7) * .4 : 1), X = cx + x + Math.sin(u * 5.2) * 24 * s * u, Y = cy - u * h, e = 1 + .16 * Math.sin(k * 2.1 + w0); L.push([X - w * e, Y]); Q.push([X + w * (2 - e), Y - 16 * s]); } const p = [...L, ...Q.reverse()], md = (a, b) => `${n((a[0] + b[0]) / 2)} ${n((a[1] + b[1]) / 2)}`; t.D(`M${md(p[p.length - 1], p[0])}${p.map((v, k) => `Q${n(v[0])} ${n(v[1])} ${md(v, p[(k + 1) % p.length])}`).join('')}Z`, col); };
+    const rise = cy - tp; for (const [w0, w1, h, u] of [[250, 310, cy + 120 * s, .3], [190, 214, rise + 60 * s, .62], [124, 124, rise * .88, .95]]) mist(w0 * s, w1 * s, 0, h, c('far', 'haze', u)); mist(64 * s, 34 * s, 4 * s, rise * .5, c('haze', 'light', .7)); t.cuts(pick(22, 24, 30), () => { const u = r(); return [cx + (r() - .5) * (150 + u * 90) * s, cy - (20 + u * rise / s * .9) * s, (40 + r() * 60) * s, 3 * s, 1.57 + (r() - .5) * .24]; }, c('haze', 'light', .6)); const up = cr.map((p, i) => { const [x, y] = at(p); return [x, y - (i % 7 ? 9 : 0) * s]; }), dn = cr.map((p, i) => { const [x, y] = at(p); return [x + 5 * s, y + (i % 7 ? 9 : 0) * s]; }).reverse(); t.P([...up, ...dn], 'light');
     // The nine, each the size of a cart, and the people on their ropes.
     const bells = Array.from({ length: 9 }, (_, i) => { const a = i / 9 * 6.283 + 1.57 + .35; return [cx + Math.cos(a) * rx * .86, cy + Math.sin(a) * ry * .82, Math.sin(a)]; }).sort((a, b) => a[1] - b[1]); for (const [x, y, k] of bells) { const z = (112 + k * 24) * s, col = c('near', 'mid', k < 0 ? .5 : .08); t.S(`M${n(x)} ${n(y - z)}Q${n(x + (x - cx) * .08)} ${n(tp + 140 * s)} ${n(x + (x - cx) * .02)} ${n(tp)}`, col, 4 * s); t.E(x, y + 4 * s, z * .62, z * .13, c('mid', 'near', .5)); t.stood(x, y, z, col); const f = x < cx ? 1 : -1; t.cuts(6, j => [x + f * z * (.27 + (j > 3 ? (j - 3) * .04 : 0)), y - z * (.8 - j * .11), z * .16, 3 * s, 1.57 - f * (j > 3 ? .3 : .06)], c('far', 'haze', .8)); t.S(`M${n(x - z * .4)} ${n(y - z * .2)}Q${n(x)} ${n(y - z * .13)} ${n(x + z * .4)} ${n(y - z * .2)}`, c('far', 'haze', .4), 3 * s); }
     for (const [dx, y, h] of pick([[-272, 46, 112], [-206, 74, 124], [206, 76, 122], [270, 44, 110], [10, 92, 118]], [[-470, 40, 106], [-410, 62, 118], [-300, 86, 122], [300, 88, 124], [420, 60, 116], [480, 38, 104], [0, 92, 116]], [[-620, 40, 106], [-540, 62, 118], [-400, 86, 122], [-120, 92, 118], [130, 92, 116], [400, 88, 124], [540, 60, 116], [630, 38, 104]])) t.fig(cx + dx * s, cy + (y + 34) * s, h * s, 'near', { staff: Math.abs(dx) > 260 });
@@ -775,7 +815,7 @@ const px = u => W * pick(.44 + u * .58, .44 + u * .42, .46 + u * .36), py = u =>
   // Under Highpass: the palisade, the ward-bell in its gate, and the white coming up the switchback behind a mile of people.
   add('pass', { sky: '#6884a0', haze: '#f0ebe0', far: '#a8b8c0', mid: '#4a6174', near: '#152331', light: '#ffc071' }, (g, t) => {
     const { W, H, s, r, c, base, pick } = t, gx = W * pick(.72, .74, .72), gy = base - pick(214, 176, 176) * s;
-    t.sky(t.tall ? .5 : .56); t.disc(W * pick(.24, .3, .32), base - pick(560, 400, 420) * s, 44 * s, c('haze', 'light', .35)); mount(t, W * pick(.14, .16, .16), base - pick(520, 372, 400) * s, base - 60 * s, 330 * s, 300 * s, c('far', 'haze', .45), c('far', 'haze', .08), c('far', 'mid', .3)); mount(t, W * pick(.52, .46, .42), base - pick(430, 316, 330) * s, base - 60 * s, 300 * s, 300 * s, c('far', 'haze', .3), c('far', 'sky', .3), c('far', 'mid', .3));
+    t.sky(t.tall ? .5 : .56); t.disc(W * pick(.24, .3, .32), base - pick(470, 392, 360) * s, 44 * s, c('haze', 'light', .35)); mount(t, W * pick(.14, .16, .16), base - pick(520, 372, 400) * s, base - 60 * s, 330 * s, 300 * s, c('far', 'haze', .45), c('far', 'haze', .08), c('far', 'mid', .3)); mount(t, W * pick(.52, .46, .42), base - pick(430, 316, 330) * s, base - 60 * s, 300 * s, 300 * s, c('far', 'haze', .3), c('far', 'sky', .3), c('far', 'mid', .3));
     // The white, down the road, waiting to be let in with everybody else.
     t.sheet(base - pick(300, 232, 236) * s, 62 * s, c('haze', 'far', .28), 1, 90 * s); t.sheet(base - pick(236, 184, 188) * s, 54 * s, 'haze', 1, 80 * s);
     // The rock of the pass, and the road doubled back on it.
@@ -787,7 +827,7 @@ const px = u => W * pick(.44 + u * .58, .44 + u * .42, .46 + u * .36), py = u =>
     for (const [dx, dy] of [[-96, 26], [92, 20]]) { const x = gx + dx * s, y = gy + dy * s; t.line(x - 10 * s, y, x - 4 * s, y - 32 * s, 'near', 4 * s); t.line(x + 10 * s, y, x + 4 * s, y - 32 * s, 'near', 4 * s); t.P([[x - 15 * s, y - 42 * s], [x + 15 * s, y - 42 * s], [x + 9 * s, y - 28 * s], [x - 9 * s, y - 28 * s]], 'near'); t.flame(x, y - 40 * s, 42 * s); t.glow(x, y - 58 * s, 26 * s, 74 * s, 20, 'light', .85); }
     const seg = [[1, 6, 40, 46], [2, pick(9, 12, 15), 58, 92]]; for (const [i, m, h0, h1] of seg) for (let j = 0; j < m; j++) { const u = (j + .3 + r() * .4) / m, x = road[i][0] + (road[i + 1][0] - road[i][0]) * u, y = road[i][1] + (road[i + 1][1] - road[i][1]) * u + 6 * s, h = (h0 + (h1 - h0) * u + r() * 8) * s; if (i === 2 && j % 6 === 3) { t.cart(x, y + 6 * s, h * 1.7, 'near', { canvas: 'far', rim: 'mid', shafts: true, flip: 0 }); continue; } t.fig(x, y, h, 'near', { pack: j % 3 !== 0, staff: j % 5 === 2 }); if (i === 2 && j % 6 === 1) t.P([[x - h * .42, y - h * .62], [x + h * .1, y - h * 1.12], [x + h * .2, y - h * 1.02], [x - h * .32, y - h * .5]], 'near'); }
     t.ground(base + 14 * s, 8, .55, .08);
-  });
+  }, [62, 78, 70], true);
 
   // Hollin's Reach: the streets as wide as they were, the council house, and the shapes in the frost.
   add('ruins', { sky: '#8a8088', haze: '#dcd2cb', far: '#ada1a5', mid: '#57505b', near: '#221e26', light: '#ffd08a' }, (g, t) => {
@@ -807,7 +847,7 @@ const px = u => W * pick(.44 + u * .58, .44 + u * .42, .46 + u * .36), py = u =>
   // The guild's court, where the trainers raise an echo of the road: banners, a ring on the ground, and a gate that is giving way.
   add('trial', { sky: '#7d4154', haze: '#f0b48c', far: '#b2696a', mid: '#4f2b40', near: '#201121', light: '#ffeab2' }, (g, t) => {
     const { W, H, s, r, c, base, pick } = t, cx = W * pick(.5, .5, .5), fy = base - 96 * s, gw = 172 * s, gh = 250 * s;
-    t.sky(t.tall ? .56 : .66); t.disc(cx, fy - pick(290, 230, 230) * s, pick(168, 160, 170) * s, c('haze', 'light', .45)); t.drift(0, fy - 120 * s, c('sky', 'haze', .4), .6, 20);
+    t.sky(t.tall ? .56 : .66); t.disc(cx, fy - pick(262, 210, 190) * s, pick(166, 144, 130) * s, c('haze', 'light', .45)); t.drift(0, fy - 120 * s, c('sky', 'haze', .4), .6, 20);
     // The court's own wall and seats, with people on them.
     const wy = fy - 118 * s; t.R(0, wy, W, 130 * s, c('mid', 'far', .5)); for (let x = -10, i = 0; x < W; x += 46 * s, i++) if (i % 2) t.R(x, wy - 20 * s, 34 * s, 22 * s, c('mid', 'far', .5)); for (let j = 0; j < 3; j++) t.R(0, wy + (34 + j * 28) * s, W, 5 * s, c('mid', 'far', .28)); for (let i = 0, m = pick(16, 26, 46); i < m; i++) { const x = (i + r() * .8) / m * W; if (Math.abs(x - cx) > gw * .95) t.seated(x, wy + (36 + (i % 3) * 28) * s, (34 + r() * 8) * s, c('mid', 'near', .3), x < cx ? 1 : -1); }
     // Banners of the callings: a blade, a flame, an arrow, a hand, a lute, an eye.

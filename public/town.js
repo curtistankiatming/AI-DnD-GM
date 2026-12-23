@@ -4,7 +4,8 @@
  *   board (notice board, the default), inn (rest and shrine), outfitter (buy), smith (upgrades, workshop),
  *   companions, storage (sell and store), road (travel, or the way back to town), records (deeds, standing, rules),
  *   trader (a merchant met on the road). The outfitter also takes a shelf: "outfitter/supplies".
- * The names the old page used (services, shop, expedition, personal, record, merchant) still work. */
+ * The names the old page used (services, shop, expedition, personal, record, merchant) still work.
+ * window.BriarwatchTown.hurtLine(view) tells the story page who should rest first, or null. */
 (function () {
   const G = window.Game, I = window.BriarwatchIcons, B = window.BriarwatchBoard;
   const root = byId("workspace-prepare");
@@ -34,16 +35,44 @@
   const harmed = (a) => (a.conditions || []).filter((c) => HARM.includes(c.id));
   const hurt = () => everyone().filter((a) => a.hp < a.maxHp);
   const ill = () => everyone().filter((a) => harmed(a).length);
+  // "Orin is bleeding and frightened": everyone with what they have, since two people rarely have the same.
+  const ailing = () => `${ill().map((a) => are([a], listed(harmed(a).map((c) => c.id)))).join(". ")}.`;
   const spent = () => Object.values(hero().resources || {}).filter((r) => r.current < r.max);
 
   const move = B.settle;
-  // When the button that was pressed is gone, the keyboard goes on from the same row, or the nearest one with a button.
+  // Who should not set out like this: everyone under half their health, in one sentence. Null when nobody is.
+  function hurtLine(view = G.view) {
+    const badly = [{ ...view.player, hero: true }, ...view.party].filter((a) => a.hp < a.maxHp / 2);
+    const [first, ...others] = badly.map((a, i) => `${i ? you(a) : capital(`${you(a)} ${a.hero ? "are" : "is"}`)} at ${a.hp} of ${a.maxHp}${i ? "" : " HP"}`);
+    return first ? `${listed([first, ...others])}. Rest first?` : null;
+  }
+  // A row that sets out (board.js), for a party in that state: rest comes first, and going anyway takes a second look.
+  function caution(deed) {
+    const line = hurtLine(), go = deed?.querySelector(".deed-do .btn"); if (!line || !go) return deed;
+    if ([...deed.querySelectorAll(".btn")].some((b) => b.textContent === "Rest first")) return deed; // it says so itself
+    const said = go.textContent;
+    deed.querySelector(".deed-words").append(h("p.warn", line));
+    go.before(button("Rest first", () => visit("inn"), { key: "rest", cls: go.classList.contains("is-lit") ? "is-lit" : "" }));
+    go.classList.remove("is-lit"); go.classList.add("btn-quiet"); go.textContent = `${said} anyway`;
+    const name = go.getAttribute("aria-label"); if (name) go.setAttribute("aria-label", name.replace(said, `${said} anyway`));
+    return deed;
+  }
+  // The journey under way brings its own "Rest first"; here it says who is hurt in the same sentence as the rows below.
+  function resume() {
+    const deed = B.resume(), line = hurtLine(); if (line) deed?.querySelector("p.warn")?.replaceChildren(line);
+    return deed;
+  }
+
+  // When the button that was pressed is gone or spent, the keyboard stays on its row and not on the next button:
+  // Enter pressed twice must never pay for a second thing.
   function keepPlace(pressed) {
     if (document.activeElement !== document.body && !document.activeElement.disabled) return;
-    const rows = [...root.querySelectorAll("[data-row]")], at = Math.max(0, rows.findIndex((n) => n.dataset.row === pressed));
-    const next = [...rows.slice(at), ...rows.slice(0, at).reverse()].map((n) => n.querySelector(".btn:enabled") || n.querySelector("button:enabled")).find(Boolean);
-    (next || byId("placeTitle")).focus({ preventScroll: true });
+    holdOn([...root.querySelectorAll("[data-row]")].find((n) => n.dataset.row === pressed) || byId("placeTitle"));
   }
+  const holding = (node) => { node.setAttribute("tabindex", "-1"); return node; };
+  const holdOn = (node) => holding(node).focus({ preventScroll: true });
+  // The same for a row of goods (party.js); it keeps the focus through a redraw because it is drawn that way.
+  const thing = (item, options) => holding(T().row(item, options));
   // Changes what is shown here; the last receipt belongs to what was shown before.
   const turn = (change) => () => { change(); G.receipt(""); G.render(); };
 
@@ -57,12 +86,12 @@
 
   // ---------------------------------------------------------------- rows
   function row({ key, picture, title, note, about = [], doing, more, data = {}, cls = "" }) {
-    return h("li.ware", { key, class: cls, data: { row: key, ...data } }, picture instanceof Node ? picture : icon(picture),
+    return h("li.ware", { key, class: cls, tabindex: "-1", data: { row: key, ...data } }, picture instanceof Node ? picture : icon(picture),
       h("div.ware-words", h("h4", title, note ? h("small", note) : null), about.filter(Boolean).map((p) => (typeof p === "string" ? h("p", p) : p))),
       doing ? h("div.ware-do", doing) : null, more ? h("div.ware-more", more) : null);
   }
   const group = (key, title, rows, about) => (rows.length ? h("section.shelf", { key }, title ? h("h3", title) : null, about ? h("p.soft", about) : null, h("ul.wares", rows)) : null);
-  const fold = (key, title, rows) => (rows.length ? h("details.shelf-fold", { key }, h("summary", `${title} (${rows.length})`), h("ul.wares", rows)) : null);
+  const fold = (key, title, rows, n = rows.length) => (rows.length ? h("details.shelf-fold", { key }, h("summary", `${title} (${n})`), h("ul.wares", rows)) : null);
   const short = (price) => (hero().gold < price ? h("p.soft.small", `${number(price - hero().gold)} gold short`) : null);
 
   // ---------------------------------------------------------------- the doors
@@ -79,27 +108,26 @@
       return [w.bounty?.available ? "A bounty is posted" : "Nothing new"];
     } },
     inn: { name: "Inn and shrine", brief: "Inn", picture: "bed", old: "services", draw: inn, note() {
-      if (ill().length) return [are(ill(), harmed(ill()[0])[0].id), true];
-      if (hurt().length) return [are(hurt(), "hurt"), true];
+      if (ill().length) return [ill().length > 1 ? `${ill().length} of you are ill` : are(ill(), listed(harmed(ill()[0]).map((c) => c.id))), true];
+      if (hurt().length) return [hurt().length > 2 && hurt().length < everyone().length ? `${hurt().length} of you are hurt` : are(hurt(), "hurt"), true];
       return [spent().length ? "Your abilities are spent" : "Everyone is rested", spent().length > 0];
     } },
     outfitter: { name: "Outfitter", brief: "Outfitter", picture: "shop", old: "shop", draw: outfitter, note() {
-      const n = stocked("town").best.length, potion = world().shop.find((i) => i.id === "healing-potion");
-      return [n ? `${plural(n, "thing")} you could use` : potion && potion.price <= hero().gold ? `Potions from ${potion.price} gold` : "Nothing you can afford"];
+      const n = count("now", "town"); return [n ? `${plural(n, "thing")} worth a look` : "Nothing you need now"];
     } },
     smith: { name: "Smith", brief: "Smith", picture: "anvil-impact", old: "smith", draw: smith, note() {
-      const list = world().upgrades.filter((u) => u.actorId), able = list.filter((u) => u.cost <= hero().gold);
-      return [able.length ? `${plural(able.length, "piece")} to improve` : list.length ? `From ${Math.min(...list.map((u) => u.cost))} gold` : "Nothing left to improve"];
+      const list = world().upgrades.filter((u) => u.actorId), least = Math.min(...list.map((u) => u.cost));
+      return [!list.length ? "Nothing left to improve" : least > hero().gold ? `From ${number(least)} gold` : `${plural(list.length, "piece")} to improve`];
     } },
     companions: { name: "Companions", brief: "Companions", picture: "conversation", old: "personal", draw: companions, note() {
-      const w = world(), talk = w.personal.find((p) => p.canResolve || !p.started);
+      const w = world(), talk = w.town && w.personal.find((p) => p.canResolve || !p.started);
       if (w.canRecruit) return ["Someone wants to join", true];
       if (talk) return [`${firstName(G.view.party.find((a) => a.id === talk.companionId)?.name)} wants a word`, true];
       if (w.away.length) return [`${firstName(w.away[0].name)} is away`];
       return [places() ? "An empty place" : "All together"];
     } },
     storage: { name: "Storage", brief: "Storage", picture: "locked-chest", old: "storage", draw: storage, note() {
-      const n = world().storage.reduce((sum, i) => sum + i.quantity, 0), spare = world().sellable.length;
+      const n = world().storage.length, spare = world().sellable.length;
       return [n ? `${plural(n, "thing")} put away` : spare ? `${plural(spare, "thing")} to spare` : "Empty"];
     } },
     road: { name: "The road", brief: "Road", picture: "crossroad", old: "travel", draw: road, note() {
@@ -144,7 +172,7 @@
     const w = world(), waiting = G.waitingChoices(), lines = [];
     const potions = G.view.inventory.some((i) => ["healing-potion", "greater-healing"].includes(i.id));
     if (waiting) lines.push(["upgrade", waiting > 1 ? `You have ${waiting} new abilities or talents to choose.` : "You have something new to learn.", "Choose now", () => G.go("party", { part: "growth", top: true })]);
-    if (ill().length) lines.push(["bandage-roll", `${are(ill(), harmed(ill()[0])[0].id)}. A night's sleep does not cure that.`, "Go to the shrine", () => visit("inn")]);
+    if (ill().length) lines.push(["bandage-roll", `${ailing()} A night's sleep does not cure that.`, "Go to the shrine", () => visit("inn")]);
     if (hurt().length || spent().length) lines.push(["hearts", `${hurt().length ? are(hurt(), "hurt") : "Some of your abilities are spent"}. A bed for the night is free.`, "Go to the inn", () => visit("inn")]);
     if (!potions && w.shop.length) lines.push(["health-potion", "Nobody carries a healing potion.", "Buy potions", () => { kind = "supplies"; visit("outfitter"); }]);
     if (!lines.length || !(w.activeQuest || B.ready().length || w.bounty?.available)) return null;
@@ -157,11 +185,11 @@
     const out = [];
     if (c.courierAvailable && !c.courier?.resolved) out.push(B.deed({ key: "tale-courier", picture: "stabbed-note", title: "The courier at the ferry", note: "a short tale",
       about: ["A courier is being held over a toll he says he has paid. Talk, look into it, or find another way to get him out.", h("p.soft", "A little XP and gold, and the traders will think better of you.")],
-      doing: c.courier?.active ? [button("Go on with it", goOn), h("button.link.small", { onclick: say("/pause", "Set this tale aside") }, "Set it aside")] : button(c.courier ? "Pick it up again" : "Go to the ferry", say("/scenario", "Go to the ferry")) }));
+      doing: c.courier?.active ? [button("Go on with it", goOn), h("button.link.small", { onclick: say("/pause", "Set this tale aside"), aria: { label: "Set it aside: the courier at the ferry" } }, "Set it aside")] : button(c.courier ? "Pick it up again" : "Go to the ferry", say("/scenario", "Go to the ferry"), c.courier ? { aria: { label: "Pick it up again: the courier at the ferry" } } : {}) }));
     const r = c.road;
     if (c.roadAvailable && r?.phase !== "complete") out.push(B.deed({ key: "tale-road", picture: "old-lantern", title: "Lantern Road", note: "a short tale",
       about: ["Tamsin's medicine wagon has lost a wheel at the east gate, and the old mill infirmary is waiting for it.", h("p.soft", "Pays 120 XP and up to 25 gold.")],
-      doing: button(r ? "Pick it up again" : "Go to the east gate", say("/journey", "Go to the east gate")) }));
+      doing: button(r ? "Pick it up again" : "Go to the east gate", say("/journey", "Go to the east gate"), r ? { aria: { label: "Pick it up again: Lantern Road" } } : {}) }));
     if (r?.phase === "complete" && r.options?.length) out.push(B.deed({ key: "tale-road", picture: "herbs-bundle", title: "Tamsin's thanks", about: [r.options[0].description.split(":")[0] + ": a bundle of Medicinal Herbs."], doing: button("Collect the herbs", say("road:" + r.options[0].id, r.options[0].label)) }));
     return out;
   }
@@ -172,8 +200,8 @@
     const part = (key, title, rows) => (rows.some(Boolean) ? h("section.notices", { key }, title ? h("h3", title) : null, rows) : null);
     return [head("Notice board"), before(),
       w.bellComplete ? null : h("div.stack.first-things", { key: "bell" }, h("p", deserted() ? "Nothing is posted." : "Nothing is posted here yet. The whole town is waiting to hear why the ward-bell stopped. Chapters, bounties and side jobs go up once you have found out."), w.activeQuest ? null : button("Go on with the story", () => G.go("adventure", { top: true }), { cls: "is-lit" })),
-      part("main", "", [B.recap(), B.resume(), B.ending(), w.bellComplete ? B.trial() : null, [...B.ready(), ...quests.filter(B.elsewhere)].map((q) => B.chapter(q, { full: true })), B.tavern()].flat()),
-      part("smaller", "Smaller work", [w.bellComplete ? B.bounty() : null, near.map(B.sideJob), tales(), practice].flat()),
+      part("main", "", [B.recap(), resume(), B.ending(), w.bellComplete ? caution(B.trial()) : null, B.ready().map((q) => caution(B.chapter(q, { full: true }))), quests.filter(B.elsewhere).map((q) => B.chapter(q, { full: true })), B.tavern()].flat()),
+      part("smaller", "Smaller work", [w.bellComplete ? caution(B.bounty()) : null, near.map((j) => caution(B.sideJob(j))), tales(), practice].flat()),
       part("wish", "", [B.request()]),
       part("later", "Not yet", later.map((q) => B.chapter(q, { full: true }))),
       part("far", "In other towns", far.map(B.sideJob))];
@@ -186,7 +214,7 @@
     const free = service("civic-rest"), room = service("inn"), cure = service("treatment"), bless = service("blessing"), gold = hero().gold;
     const healthy = () => (everyone().every((a) => a.hp >= a.maxHp) ? "Everyone slept well. Full health, and every ability is ready." : "Everyone slept.");
     const target = everyone().find((a) => a.id === blessed) || everyone()[0], holy = (a) => (a.conditions || []).some((c) => c.id === "blessed");
-    return [head("Inn and shrine", !needs ? "Everyone is rested. There is no need to stay." : hurt().length ? `${are(hurt(), "hurt")}: ${hurt().map((a) => `${a.hero ? "you have" : `${firstName(a.name)} has`} ${a.hp} of ${a.maxHp}`).join(", ")}.` : "Nobody is hurt, but some of your abilities are spent.", purse()),
+    return [head("Inn and shrine", !needs ? "Everyone is rested. There is no need to stay." : hurt().length ? `${are(hurt(), "hurt")}: ${listed(hurt().map((a, i) => `${you(a)}${i ? "" : a.hero ? " have" : " has"} ${a.hp} of ${a.maxHp}${i ? "" : " health"}`))}.` : "Nobody is hurt, but some of your abilities are spent.", purse()),
       h("div.guests", { key: "guests" }, everyone().map((a) => h("span.face", { key: "guest-" + a.id, data: { health: healthTone(a) } }, medallion(a), h("strong", a.hero ? a.name : firstName(a.name)), h("small", a.hp <= 0 ? "Down" : `${a.hp}/${a.maxHp}`),
         a.temporaryHp ? h("small", `+${a.temporaryHp} extra`) : null, harmed(a).map((c) => h("small.warn", titleCase(c.id)))))),
       group("sleep", "Sleep", [
@@ -198,7 +226,7 @@
         steady("nap", G.view.scene.canShortRest ? [{}] : [], () => "nap").map((n) => row({ key: "short-rest", picture: "campfire", title: "An hour by the fire", note: "free, once here", about: ["A short rest: spend hit dice to get some health back. Some abilities come back too.", n.gone ? h("p.soft", "You have had your hour here.") : null], doing: n.gone ? null : button("Rest a while", () => void nap()) }))
       ].flat().filter(Boolean)),
       cure || bless ? group("shrine", "The shrine", [
-        cure ? row({ key: "service-treatment", picture: "healing", title: "Treatment", note: `${cure.cost} gold for everyone`, data: { service: "treatment" }, about: ["Cures poison, bleeding, fear and deafness.", ill().length ? h("p.warn", `${ill().map((a) => `${capital(you(a))}: ${harmed(a).map((c) => c.id).join(", ")}`).join(". ")}.`) : h("p.soft", "Nobody needs it now.")],
+        cure ? row({ key: "service-treatment", picture: "healing", title: "Treatment", note: `${cure.cost} gold for everyone`, data: { service: "treatment" }, about: ["Cures poison, bleeding, fear and deafness.", ill().length ? h("p.warn", ailing()) : h("p.soft", "Nobody needs it now.")],
           doing: ill().length ? [button(`Get treated, ${cure.cost} gold`, () => void move({ type: "town-service", serviceId: "treatment" }, "Treated. Nobody is ill any more."), { cls: "is-lit", disabled: gold < cure.cost }), short(cure.cost)] : null }) : null,
         bless ? row({ key: "service-blessing", picture: "holy-symbol", title: "Blessing", note: `${bless.cost} gold each`, data: { service: "blessing" }, about: ["Adds 1d4 to one person's next saving throw. It waits until it is needed, then it is used up."],
           more: h("div.line-up", h("div.switch", { role: "group", aria: { label: "Who is blessed" } }, everyone().map((a) => h("button", { key: "bless-" + a.id, aria: { pressed: a.id === target.id }, onclick: turn(() => { blessed = a.id; }) }, a.hero ? "You" : firstName(a.name)))),
@@ -211,7 +239,7 @@
     const quests = world().bellComplete ? world().quests : [], open = quests.filter((q) => !q.knownThreat && !q.inProgress);
     return group("gossip", "Ask around", steady("gossip", open.slice(0, 3), (q) => q.id).map((q) => row({ key: "ask-" + q.id, picture: "talk", title: q.name,
       about: [q.gone ? quests.find((x) => x.id === q.id)?.knownThreat : "Someone here has been that way."],
-      doing: q.gone ? null : [button("Buy a round, 5 gold", () => void B.rumour(q), { disabled: hero().gold < 5, aria: { label: `Buy a round and ask about ${q.name}, 5 gold` } }), short(5)] })));
+      doing: q.gone ? null : [button("Buy a round, 5 gold", () => void B.rumour(q), { disabled: hero().gold < 5, aria: { label: `Buy a round, 5 gold: ask about ${q.name}` } }), short(5)] })));
   }
   function nap() {
     const before = new Map(everyone().map((a) => [a.id, a.hp]));
@@ -246,8 +274,8 @@
   // A trader's few goods are all shown at once: no switch, nothing folded away.
   const few = (market) => goods(market).length <= 8;
   const showing = (market) => (few(market) ? "all" : kind);
-  function sort(market) {
-    const stock = goods(market), ids = (list) => list.map((i) => i.id), folded = !few(market), what = showing(market);
+  function sort(market, what) {
+    const stock = goods(market), ids = (list) => list.map((i) => i.id), folded = !few(market);
     if (what === "now") {
       const { best, dear, healing } = stocked(market), first = pick(best, 2, 6);
       return [{ key: "best", title: best.length ? "Better than what you wear" : "", ids: ids(first) }, { key: "more", title: "More that would suit you", ids: ids(best.filter((i) => !first.includes(i))), folded: true },
@@ -258,29 +286,44 @@
     return [{ key: "good", title: "Better than what you wear", ids: ids(fits.filter((i) => gain(i) > 0).sort((a, b) => (a.price > gold) - (b.price > gold) || gain(b) - gain(a))) },
       { key: "goods", title: gear.length && list.length > gear.length ? "Potions and supplies" : "", ids: ids(list.filter((i) => !wearable(i))) },
       { key: "same", title: "No better than what you have", ids: ids(fits.filter((i) => gain(i) <= 0)), folded },
-      { key: "later", title: "Nobody with you can use these yet", ids: ids(gear.filter((i) => !usable(i)).sort((a, b) => (a.level || 1) - (b.level || 1))), folded }];
+      { key: "later", title: "Nobody with you can use these", ids: ids(gear.filter((i) => !usable(i)).sort((a, b) => (a.level || 1) - (b.level || 1))), folded }];
   }
   // The shelves keep their order while the player stands there: buying something never moves the next thing away.
+  const shelfKey = (market, what) => [market, world().townId, world().cycle, what, hero().level, everyone().length].join();
   function shelved(market) {
-    const w = world(), key = [market, w.townId, w.cycle, showing(market), hero().level, everyone().length].join();
-    if (shelves?.key !== key) shelves = { key, list: sort(market) };
+    const what = showing(market), key = shelfKey(market, what);
+    if (shelves?.key !== key) shelves = { key, list: sort(market, what) };
     return shelves.list;
   }
+  // How many rows a shelf has: the same number on the signpost, on the switch and in the list below it.
   function count(id, market) {
-    if (id === "now") { const { best, healing } = stocked(market); return best.length + healing.filter((i) => i.price <= hero().gold && i.stock > 0).length; }
+    if (id === "now") return (shelves?.key === shelfKey(market, id) ? shelves.list : sort(market, id)).reduce((n, shelf) => n + shelf.ids.length, 0);
     const wanted = KINDS.find((k) => k[0] === id)[2]; return wanted ? goods(market).filter((i) => wanted.includes(i.category)).length : goods(market).length;
   }
 
-  const buy = (item, market, quantity) => move({ type: "buy", market, itemId: item.id, quantity }, () => {
-    fresh.add(item.id);
-    return `Bought${quantity > 1 ? ` ${quantity}` : ""} for ${number(item.price * quantity)} gold. You have ${packed(item.id)?.quantity || quantity} now, and ${number(hero().gold)} gold left.`;
-  });
-  const wear = (item, w) => move({ type: "equip", itemId: item.id, actorId: w.member.id }, () => `${w.member.hero ? "You wear" : `${firstName(w.member.name)} wears`} it now.${w.replaces ? ` The ${w.replaces} is back in the pack.` : ""}`);
+  async function buy(item, market, quantity) {
+    const done = await move({ type: "buy", market, itemId: item.id, quantity }, () => {
+      fresh.add(item.id);
+      return `Bought${quantity > 1 ? ` ${quantity}` : ""} for ${number(item.price * quantity)} gold. You have ${packed(item.id)?.quantity || quantity} now, and ${number(hero().gold)} gold left.`;
+    });
+    // One more potion is often wanted, one more plate hardly ever: after gear the keyboard waits on the row.
+    const at = done && wearable(item) && document.activeElement?.closest("[data-row]"); if (at) holdOn(at);
+  }
+  const back = (name) => `The ${name} ${/(Boots|Leathers|Gloves|Greaves)$/.test(name) ? "are" : "is"} back in the pack.`;
+  const wear = (item, w) => move({ type: "equip", itemId: item.id, actorId: w.member.id }, () => `${w.member.hero ? "You wear" : `${firstName(w.member.name)} wears`} it now.${w.replaces ? ` ${back(w.replaces)}` : ""}`);
   // A thing in the pack that somebody would gain by: put it on here, without going to the party page.
   function offer(item) {
     const own = packed(item.id); if (!own?.available || !wearable(item)) return null;
     const people = who(own).filter((w) => w.can && !w.bothHands && !w.worn && (fresh.has(item.id) || w.gain > 0)); if (!people.length) return null;
-    return h("div.offer", h("span", fresh.has(item.id) ? "Put it on now?" : "You have one to spare."), people.map((w) => button(w.member.hero ? "Wear it yourself" : `Give it to ${firstName(w.member.name)}`, () => void wear(own, w), { cls: "btn-small", key: `wear-${item.id}-${w.member.id}` })));
+    return h("div.offer", h("span", fresh.has(item.id) ? "Put it on now?" : "You have one to spare."), people.map((w) => {
+      const label = w.member.hero ? "Wear it yourself" : `Give it to ${firstName(w.member.name)}`;
+      return button(label, () => void wear(own, w), { cls: "btn-small", key: `wear-${item.id}-${w.member.id}`, aria: { label: `${label}: ${item.name}` } });
+    }));
+  }
+  // Who it suits. Gear for a class nobody here has is not a matter of time, so it does not say "yet".
+  function fit(item) {
+    const all = who(item), only = all.length && all.every((w) => /^Only /.test(w.why)) && /^Only [^.]+/.exec(all[0].why)[0], level = Number(/^Level (\d+)/.exec(item.requires || "")?.[1]);
+    return only ? h("p.thing-note.soft", `${only}${level > hero().level ? `, from level ${level}` : ""}.`) : T().suits(item);
   }
   function owned(item) {
     const own = packed(item.id); if (!own) return null;
@@ -289,13 +332,13 @@
   }
   function good(item, market) {
     const gold = hero().gold, left = item.stock, gear = wearable(item), many = gear ? 0 : Math.min(3, left, Math.floor(gold / item.price)), dear = item.price > gold;
-    const label = `Buy, ${number(item.price)} gold`, can = usable(item);
-    return T().row(item, {
+    const label = `Buy, ${number(item.price)} gold`;
+    return thing(item, {
       key: "good-" + item.id, open: () => look(item.id, market), data: { shopItem: item.id },
-      note: [gear ? T().suits(item) : null, owned(item), offer(item)],
+      note: [gear ? fit(item) : null, owned(item), offer(item)],
       doing: left < 1 ? h("p.soft.small", "Sold out until you finish another adventure") : [
-        button(label, () => void buy(item, market, 1), { disabled: dear, key: "buy-" + item.id, cls: can ? "" : "is-odd", aria: { label: `Buy ${item.name}, ${number(item.price)} gold` } }), short(item.price),
-        many > 1 ? h("button.link.small", { key: "buys-" + item.id, onclick: () => void buy(item, market, many), aria: { label: `Buy ${many} of ${item.name}, ${number(item.price * many)} gold` } }, `${many} for ${number(item.price * many)}`) : null,
+        button(label, () => void buy(item, market, 1), { disabled: dear, key: "buy-" + item.id, aria: { label: `${label}: ${item.name}` } }), short(item.price),
+        many > 1 ? h("button.link.small", { key: "buys-" + item.id, onclick: () => void buy(item, market, many), aria: { label: `${many} for ${number(item.price * many)} gold: ${item.name}` } }, `${many} for ${number(item.price * many)}`) : null,
         left === 1 ? h("p.soft.small", "The last one") : null]
     });
   }
@@ -305,7 +348,7 @@
       const item = goods(market).find((i) => i.id === id); if (!item) return null;
       const own = packed(id);
       return h("div.stack", T().detail(item, { have: own ? `You have ${own.quantity}` : "", act: (w) => (own?.available && w.can && !w.worn && !w.bothHands ? button(w.member.hero ? "Wear it" : "Give it", () => void wear(own, w), { cls: "btn-small" }) : null) }),
-        h("div.sheet-actions", { data: { row: "look-" + id } }, short(item.price), item.stock > 0 ? button(`Buy, ${number(item.price)} gold`, () => void buy(item, market, 1), { cls: "is-lit", disabled: item.price > hero().gold }) : h("p.soft", "Sold out until you finish another adventure.")));
+        h("div.sheet-actions", { tabindex: "-1", data: { row: "look-" + id } }, short(item.price), item.stock > 0 ? button(`Buy, ${number(item.price)} gold`, () => void buy(item, market, 1), { cls: "is-lit", disabled: item.price > hero().gold }) : h("p.soft", "Sold out until you finish another adventure.")));
     } });
   }
   function shop(market) {
@@ -344,31 +387,32 @@
   function smith() {
     const w = world(), gold = hero().gold;
     const better = (u) => ((/(?:Fine|Masterwork) quality: ([^.]+)\./.exec(u.purpose) || [])[1] || "").replace("base AC", "AC").replace("spell attack bonus", "to hit with spells").replace(/\+(\d+) spell save DC/, "spells $1 harder to resist");
+    const label = (u) => `Improve, ${number(u.cost)} gold`;
     const piece = (u) => row({ key: `upgrade-${u.itemId}-${u.actorId || "pack"}`, picture: u.picture, title: u.gone ? u.newName : u.name, data: { upgrade: u.itemId },
       about: [`${u.masterwork ? "Masterwork" : "Fine"} quality: ${T().words(better(u))}.`],
-      doing: u.gone ? null : [button(`Improve, ${number(u.cost)} gold`, () => void move({ type: "upgrade", itemId: u.itemId, actorId: u.actorId }, `Done. It is a ${u.newName} now.`), { disabled: gold < u.cost, key: `up-${u.itemId}-${u.actorId || "pack"}`, aria: { label: `Improve ${u.name}${u.actorId ? ` of ${firstName(u.owner)}` : ""}, ${number(u.cost)} gold` } }), short(u.cost)] });
+      doing: u.gone ? null : [button(label(u), () => void move({ type: "upgrade", itemId: u.itemId, actorId: u.actorId }, `Done. It is a ${u.newName} now.`), { disabled: gold < u.cost, key: `up-${u.itemId}-${u.actorId || "pack"}`, aria: { label: `${label(u)}: ${u.name}${u.actorId ? `, worn by ${u.actorId === "player" ? "you" : firstName(u.owner)}` : ""}` } }), short(u.cost)] });
     const order = (a, b) => b.masterwork - a.masterwork || b.cost - a.cost, list = steady("smith", w.upgrades.map((u) => ({ ...u, picture: I.item({ name: u.name, category: packed(u.itemId)?.category }) })).sort(order), (u) => `${u.itemId}-${u.actorId}`), worn = (a) => list.filter((u) => u.actorId === a.id), spare = list.filter((u) => !u.actorId);
     return [head("Smith", "Each thing can be made better once.", purse()),
       everyone().map((a) => group("of-" + a.id, a.hero ? "Your own things" : `${firstName(a.name)}'s things`, worn(a).map(piece))),
       list.some((u) => u.actorId) ? null : h("p.soft", { key: "none" }, "Nothing you wear can be made any better."),
-      fold("spare", "Spare things in the pack", spare.map(piece)),
+      fold("spare", "Spare things in the pack", spare.map(piece), spare.filter((u) => !u.gone).length),
       group("workshop", "The workshop", w.recipes.map(recipe))];
   }
   function recipe(r) {
     const made = { brew: ["Greater Healing Draught", "Brew it", "Heals about 14 (4d4+4)."], charm: ["Sentinel Charm", "Make it", "A charm to wear: +1 to every saving throw."] }[r.id] || [r.name, "Make it", ""];
     const parts = r.ingredients.map((i) => ({ ...i, name: packed(i.itemId)?.name || { "herb-bundle": "Medicinal Herbs", "ward-fragment": "Ward Crystal Fragment" }[i.itemId] || titleCase(i.itemId), have: packed(i.itemId)?.available || 0, sold: world().shop.find((s) => s.id === i.itemId && s.stock > 0) }));
-    const missing = parts.filter((i) => i.have < i.quantity);
+    const missing = parts.filter((i) => i.have < i.quantity), label = `${made[1]}, ${r.gold} gold`;
     return row({ key: "craft-" + r.id, picture: I.item({ name: made[0] }), title: made[0], note: r.itemId && packed(r.itemId) ? `you have ${packed(r.itemId).quantity}` : "", data: { recipe: r.id },
       about: [made[2], `Takes ${listed(parts.map((i) => `${i.quantity} ${i.name} (you have ${i.have})`))} and ${r.gold} gold.`,
         missing.map((i) => (i.sold ? h("p", h("button.link", { onclick: () => { kind = "supplies"; visit("outfitter"); } }, `The outfitter sells ${i.name}, ${i.sold.price} gold each`)) : h("p.soft", `${i.name}: not sold here. Adventures bring some.`)))],
-      doing: [button(`${made[1]}, ${r.gold} gold`, () => void move({ type: "craft", recipeId: r.id }, () => `Made. You have ${packed(r.itemId)?.quantity || 1} now.`), { disabled: !r.ready }), missing.length ? null : short(r.gold)] });
+      doing: [button(label, () => void move({ type: "craft", recipeId: r.id }, () => `Made. You have ${packed(r.itemId)?.quantity || 1} now.`), { disabled: !r.ready, aria: { label: `${label}: ${made[0]}` } }), missing.length ? null : short(r.gold)] });
   }
 
   // ---------------------------------------------------------------- companions
   const places = () => Math.max(0, 3 - G.view.party.length - world().away.length);
   function companions() {
     const w = world(), room = places();
-    const nessa = w.canRecruit ? row({ key: "recruit", picture: "feather", title: "Nessa Reed", note: "a scout", about: ["She is sitting on the roadwardens' bench with her pack already on. She brings her own gear and costs nothing."], doing: button("Ask her along, free", () => void G.send({ type: "recruit", companionId: "nessa" }, { did: "Ask Nessa along" }), { cls: "is-lit" }) }) : null;
+    const nessa = w.canRecruit ? row({ key: "recruit", picture: "feather", title: "Nessa Reed", note: "a scout", about: ["She is sitting on the roadwardens' bench with her pack already on. She brings her own gear and costs nothing."], doing: button("Ask her along, free", () => void G.send({ type: "recruit", companionId: "nessa" }, { did: "Ask Nessa along" }), { cls: "is-lit", aria: { label: "Ask her along, free: Nessa Reed" } }) }) : null;
     return [head("Companions"),
       group("with", "With you", G.view.party.map((a) => companion(a, w.personal.find((q) => q.companionId === a.id)))) || h("p", { key: "alone" }, "Nobody travels with you now."),
       w.away.length ? group("away", "Away", w.away.map((a) => row({ key: "away-" + a.id, picture: I.person(a), title: a.name, note: a.role.toLowerCase(), about: [`${firstName(a.name)} has left for a while, and comes back once ${a.untilName} is done.`] }))) : null,
@@ -379,40 +423,58 @@
     const first = firstName(a.name), about = [];
     if (a.uneasy) about.push(h("p.warn", `${first} is unhappy with how things have gone, and may leave for a while.`));
     if (!quest) return row({ key: "with-" + a.id, picture: medallion(a), title: a.name, note: a.role.toLowerCase(), about: [...about, h("p.soft", a.hired ? "Hired at a tavern night." : a.summary)], cls: "is-person" });
-    // The style's bonus is fixed by the engine: src/world.js resolve-personal.
-    const settle = (choice) => () => void G.send({ type: "resolve-personal", companionId: a.id, choice }, { did: `${quest.name}: ${choice}` });
-    if (quest.rewarded) about.push(`${quest.name}: settled. ${first} is ${quest.style === "watchful" ? "watchful now: +1 armour" : "decisive now: +1 to hit, and spells 1 harder to resist"}.`, h("p.soft", quest.reward));
-    else if (quest.canResolve) about.push(`${quest.name}: it is done, and ${first} would like to talk about what it meant. How should ${first} go on from here?`, h("p.soft", quest.reward));
-    else if (quest.started) about.push(quest.goal, h("p.soft", quest.reward));
-    else about.push(quest.prompt, h("p.soft", quest.reward));
+    const inTown = Boolean(world().town), later = h("p.soft", `${first} will talk about it in town.`);
+    if (quest.rewarded) about.push(`${quest.name}: settled. ${first} is ${STYLES[quest.style]?.[0].toLowerCase() || "at peace"}${STYLES[quest.style] ? `: ${STYLES[quest.style][1]}` : ""}.`);
+    else if (quest.canResolve) about.push(`${quest.name}: it is done, and ${first} would like to talk about what it meant.`, inTown ? `How should ${first} go on from here?` : later);
+    else if (quest.started) about.push(quest.goal);
+    else about.push(quest.prompt, inTown ? null : later);
+    about.push(h("p.soft", unlocks(quest)));
+    const talk = `Talk with ${first}`, choice = (id) => { const label = `${STYLES[id][0]}, ${STYLES[id][1].split(",")[0]}`; return button(label, () => void settle(a, quest, id), { key: "settle-" + id, data: { settle: id }, aria: { label: `${label}: ${first}` } }); };
     return row({ key: "with-" + a.id, picture: medallion(a), title: a.name, note: a.role.toLowerCase(), about, cls: "is-person", data: { companion: a.id },
-      more: quest.canResolve ? h("div.line-up", button("Watchful, +1 armour", settle("watchful")), button("Decisive, +1 to hit", settle("decisive"))) : !quest.started ? button(`Talk with ${first}`, () => void G.send({ type: "personal", companionId: a.id }, { did: `Talk with ${first}` })) : null });
+      more: !inTown ? null : quest.canResolve ? h("div.line-up", Object.keys(STYLES).map(choice)) : !quest.started ? button(talk, () => void G.send({ type: "personal", companionId: a.id }, { did: talk })) : null });
+  }
+  // The two ways to settle a request; what they give is fixed by the engine (src/world.js resolve-personal). It is for
+  // good, so it is asked about once more, in the words of the party page.
+  const STYLES = { watchful: ["Watchful", "+1 armour"], decisive: ["Decisive", "+1 to hit, and spells 1 harder to resist"] };
+  async function settle(a, quest, choice) {
+    const [name, gives] = STYLES[choice], answer = await G.ask({ title: `${name}?`, message: `${a.name} gets ${gives}. This is for good.`, choices: [["cancel", "Keep deciding"], ["confirm", `Choose ${name.toLowerCase()}`]] });
+    if (answer === "confirm") await G.send({ type: "resolve-personal", companionId: a.id, choice }, { did: `Settle “${quest.name}” with ${firstName(a.name)}` });
+  }
+  // "At level 7, X becomes available: …" (src/data/personal.json), told from where the party stands now.
+  function unlocks(quest) {
+    const [, level, skill, does] = /^At level (\d+), (.+?) becomes available: (.*)$/.exec(quest.reward) || [];
+    return skill ? `${quest.rewarded ? "Unlocked" : "Unlocks"} ${skill}${hero().level < level ? ` from level ${level}` : ""}: ${does}` : quest.reward;
   }
 
   // ---------------------------------------------------------------- storage and selling
   const DEAR = ["Rare", "Epic", "Legendary"];
-  let asking = null; // { id, quantity }: a sale that wants a second press, asked in the row itself
+  let asking = null; // { id, quantity }: the one sale that waits for a second press, asked in the row itself
   const wanted = (item) => who(item).find((w) => w.can && w.gain > 0 && !w.worn);
-  function sell(entry, market, quantity) {
-    if ((DEAR.includes(entry.item.rarity) || wanted(entry.item)) && !asking) { turn(() => { asking = { id: entry.itemId, quantity }; })(); return G.announce(doubt(entry.item)); }
-    const sum = entry.sellPrice * quantity; asking = null;
-    return move({ type: "sell", market, itemId: entry.itemId, quantity }, () => `Sold${quantity > 1 ? ` ${quantity}` : ""} for ${number(sum)} gold. ${number(hero().gold)} gold in your purse.`);
+  // A sale nobody will regret is done at once. The others are asked about, thing by thing; a new question closes the last.
+  function offerSale(entry, market, quantity) {
+    if (!DEAR.includes(entry.item.rarity) && !wanted(entry.item)) return sell(entry, market, quantity);
+    turn(() => { asking = { id: entry.itemId, quantity }; })(); G.announce(doubt(entry, quantity));
   }
-  function doubt(item) {
-    const use = wanted(item), name = use && firstName(use.member.name);
-    return `${use ? (use.member.hero ? "You would do better with this than with what you wear now." : `${name} would do better with this than with what ${name} wears now.`) : `This is ${item.rarity.toLowerCase()}.`} The shop does not sell it back.`;
+  function sell(entry, market, quantity) {
+    asking = null;
+    return move({ type: "sell", market, itemId: entry.itemId, quantity }, () => `Sold${quantity > 1 ? ` ${quantity}` : ""} for ${number(entry.sellPrice * quantity)} gold. ${number(hero().gold)} gold in your purse.`);
+  }
+  function doubt(entry, quantity) {
+    const use = wanted(entry.item), name = use && firstName(use.member.name);
+    return `Sell ${quantity > 1 ? `${quantity} of ` : ""}${entry.name} for ${number(entry.sellPrice * quantity)} gold? ${use ? (use.member.hero ? "You would do better with this than with what you wear now." : `${name} would do better with this than with what ${name} wears now.`) : `It is ${entry.item.rarity.toLowerCase()}.`} The shop does not sell it back.`;
   }
   const usesLeft = (item, charges) => (charges !== undefined && item ? h("p.soft.small", `${plural(charges, "use")} left in the open one.`) : null);
   function spare(entry, market, stores) {
     const item = entry.item, n = entry.loose, buyer = goods(market).length > 0;
-    if (entry.gone) return T().row(item, { key: `spare-${entry.itemId}`, doing: h("p.soft.small", "None left in your pack") });
+    if (entry.gone) return thing(item, { key: `spare-${entry.itemId}`, doing: h("p.soft.small", "None left in your pack") });
+    const all = Math.min(20, n), one = `Sell, ${number(entry.sellPrice)} gold`, some = `Sell ${all}, ${number(entry.sellPrice * all)} gold`, sure = `Sell ${asking?.quantity > 1 ? asking.quantity : "it"}, ${number(entry.sellPrice * (asking?.quantity || 1))} gold`;
     // "Keep it" takes the place of the button just pressed, so a hasty second press sells nothing.
-    if (asking?.id === entry.itemId) return T().row(item, { key: `spare-${entry.itemId}`, count: n, data: { spare: entry.itemId }, note: h("p.warn", doubt(item)),
-      doing: [button("Keep it", turn(() => { asking = null; }), { key: "sell-" + entry.itemId }), button(`Sell ${asking.quantity > 1 ? asking.quantity : "it"}, ${number(entry.sellPrice * asking.quantity)} gold`, () => void sell(entry, market, asking.quantity), { key: "sure-" + entry.itemId })] });
-    return T().row(item, { key: `spare-${entry.itemId}`, count: n, data: { spare: entry.itemId }, note: [wearable(item) ? T().suits(item) : null, entry.partial ? h("p.soft.small", `An opened kit cannot be sold. ${plural(item.charges, "use")} left in it.`) : null],
-      doing: [entry.partial || !buyer ? null : button(`Sell, ${number(entry.sellPrice)} gold`, () => void sell(entry, market, 1), { key: "sell-" + entry.itemId, aria: { label: `Sell ${entry.name}, ${number(entry.sellPrice)} gold` } }),
-        entry.partial || !buyer || n < 2 ? null : h("button.link.small", { key: "sells-" + entry.itemId, onclick: () => void sell(entry, market, Math.min(20, n)), aria: { label: `Sell ${Math.min(20, n)} of ${entry.name}` } }, `Sell ${Math.min(20, n)}, ${number(entry.sellPrice * Math.min(20, n))} gold`),
-        stores ? button("Store", () => void move({ type: "store", itemId: entry.itemId }, () => { const kept = world().storage.find((i) => i.itemId === entry.itemId)?.quantity || 1; return `Put away. There ${kept > 1 ? `are ${kept}` : "is one"} in storage now.`; }), { cls: buyer ? "btn-small btn-quiet" : "", key: "store-" + entry.itemId, aria: { label: `Store ${entry.name}` } }) : null] });
+    if (asking?.id === entry.itemId) return thing(item, { key: `spare-${entry.itemId}`, count: n, data: { spare: entry.itemId }, note: h("p.warn", doubt(entry, asking.quantity)),
+      doing: [button("Keep it", turn(() => { asking = null; }), { key: "sell-" + entry.itemId, aria: { label: `Keep it: ${entry.name}` } }), button(sure, () => void sell(entry, market, asking.quantity), { key: "sure-" + entry.itemId, aria: { label: `${sure}: ${entry.name}` } })] });
+    return thing(item, { key: `spare-${entry.itemId}`, count: n, data: { spare: entry.itemId }, note: [wearable(item) ? fit(item) : null, entry.partial ? h("p.soft.small", `An opened kit cannot be sold. ${plural(item.charges, "use")} left in it.`) : null],
+      doing: [entry.partial || !buyer ? null : button(one, () => void offerSale(entry, market, 1), { key: "sell-" + entry.itemId, aria: { label: `${one}: ${entry.name}` } }),
+        entry.partial || !buyer || n < 2 ? null : h("button.link.small", { key: "sells-" + entry.itemId, onclick: () => void offerSale(entry, market, all), aria: { label: `${some}: ${entry.name}` } }, some),
+        stores ? button("Store", () => void move({ type: "store", itemId: entry.itemId }, () => { const kept = world().storage.find((i) => i.itemId === entry.itemId)?.quantity || 1; return `Put away. There ${kept > 1 ? `are ${kept}` : "is one"} in storage now.`; }), { cls: buyer ? "btn-small btn-quiet" : "", key: "store-" + entry.itemId, aria: { label: `Store: ${entry.name}` } }) : null] });
   }
   // What nobody would miss comes first.
   function selling(market, stores = false) {
@@ -424,7 +486,7 @@
     return stores ? parts : h("details.shelf-fold", { key: "selling" }, h("summary", `Sell something (${carried.length})`), parts);
   }
   function storage() {
-    const n = world().storage.reduce((sum, i) => sum + i.quantity, 0), kept = stash === "away" ? steady("kept", world().storage, (i) => i.itemId) : [], sold = world().shop.length > 0;
+    const n = world().storage.length, kept = stash === "away" ? steady("kept", world().storage, (i) => i.itemId) : [], sold = world().shop.length > 0;
     const tab = (id, label) => h("button", { key: "stash-" + id, aria: { pressed: stash === id }, onclick: turn(() => { stash = id; still = {}; asking = null; }) }, label);
     return [head("Storage and selling", sold ? "What you store here waits for you in every town. The shop pays about a third of the price and does not sell things back." : "What you store here waits for you in every town. There is nobody here to sell to.", purse()),
       h("div.switch", { key: "stash", role: "group", aria: { label: "Pack or storage" } }, tab("pack", `Your pack (${world().sellable.length})`), tab("away", `Storage (${n})`)),
@@ -432,7 +494,7 @@
   }
   function put(i) {
     const item = { ...(packed(i.itemId) || world().shop.find((s) => s.id === i.itemId) || { comparisons: [], category: "" }), id: i.itemId, name: i.name, purpose: i.purpose };
-    return T().row(item, { key: "kept-" + i.itemId, count: i.gone ? 1 : i.quantity, data: { stored: i.itemId }, note: i.gone ? null : usesLeft(item, i.charges), doing: i.gone ? h("p.soft.small", "None left in storage") : button("Take one", () => void move({ type: "retrieve", itemId: i.itemId }, `In your pack again. You carry ${(packed(i.itemId)?.quantity || 0) + 1}.`), { key: "take-" + i.itemId, aria: { label: `Take one ${i.name}` } }) });
+    return thing(item, { key: "kept-" + i.itemId, count: i.gone ? 1 : i.quantity, data: { stored: i.itemId }, note: i.gone ? null : usesLeft(item, i.charges), doing: i.gone ? h("p.soft.small", "None left in storage") : button("Take one", () => void move({ type: "retrieve", itemId: i.itemId }, `In your pack again. You carry ${(packed(i.itemId)?.quantity || 0) + 1}.`), { key: "take-" + i.itemId, aria: { label: `Take one: ${i.name}` } }) });
   }
 
   // ---------------------------------------------------------------- the road
@@ -445,10 +507,11 @@
   function road() {
     const w = world();
     return [head("The road", w.towns.length > 1 ? `Going to another town is free and takes a day.${w.towns.some((t) => !t.current && waits(t).length) ? "" : " Nothing waits for you in the others now."}` : "The bell keeps you here for now. The story opens the road to other towns."),
+      hurtLine() ? h("div.before.is-line", { key: "hurt" }, h("p", hurtLine()), button("Rest first", () => visit("inn"), { cls: "btn-small" })) : null,
       h("ol.route", { key: "route" }, w.towns.map((t) => {
         return h("li.stop", { key: "stop-" + t.id, class: t.current ? "is-here" : "", data: { row: "stop-" + t.id, town: t.id } }, postcard(t.id),
           h("div.stop-words", h("h3", t.name, t.current ? h("small", "you are here") : null), t.current ? h("p.soft", w.town.description) : waits(t).map((text) => h("p", text))),
-          t.current ? null : button("Travel there", () => void G.send({ type: "travel-town", townId: t.id }, { did: `Travel to ${t.name}` }), { data: { travel: t.id }, aria: { label: `Travel to ${t.name}` } }));
+          t.current ? null : button("Travel there", () => void G.send({ type: "travel-town", townId: t.id }, { did: `Travel to ${t.name}` }), { data: { travel: t.id }, aria: { label: `Travel there: ${t.name}` } }));
       }))];
   }
   const postcard = (town) => h("div.postcard", { key: "card-" + town, keep: true, data: { card: town }, aria: { hidden: true } });
@@ -463,12 +526,13 @@
   function wayBack() {
     const w = world(), v = G.view, name = townName(w.townId), quest = w.quests.find((q) => q.id === w.activeQuest)?.name || (w.activeQuest === "bell" ? "The Bell Beneath Briarwatch" : "");
     if (v.combat?.active) return [head("Not now"), h("p", { key: "fight" }, "You are in the middle of a fight. The town has to wait."), h("div", { key: "toFight" }, button("Back to the fight", () => G.go("adventure", { top: true }), { cls: "is-lit" }))];
+    const hurt = hurtLine();
     // Side jobs and tavern nights are played inside the town itself.
     const place = v.scene.location.split(":")[0].replace(/^The /, "the "), inside = place.includes(name);
     return [head(inside ? "In the middle of something" : "On the road"),
       h("p", { key: "where" }, inside && !quest ? `You are in ${name}, and “${v.scene.title}” is not over yet.` : `You are at ${place}${quest ? `, in the middle of “${quest}”` : ""}.`),
-      w.canReturn ? h("section.homeward", { key: "home", data: { row: "home" } }, postcard(w.townId), h("div.stack", h("h3", inside ? "Back to the square?" : `Back to ${name}?`), h("p", `${name} has free beds, a shrine, an outfitter, a smith and your storage. Going back takes a day.`), h("p.soft", "The story waits where you left it, and what is settled stays settled."),
-          h("div.line-up", button("Go on with the story", () => G.go("adventure", { top: true }), { cls: "is-lit" }), button(inside ? "Return to the square" : `Return to ${name}`, () => void G.send({ type: "return-town" }, { did: `Return to ${name}` }), { id: "returnTown" }))))
+      w.canReturn ? h("section.homeward", { key: "home", data: { row: "home" } }, postcard(w.townId), h("div.stack", h("h3", inside ? "Back to the square?" : `Back to ${name}?`), h("p", `${name} has free beds, a shrine, an outfitter, a smith and your storage. Going back takes a day.`), h("p.soft", "The story waits where you left it, and what is settled stays settled."), hurt ? h("p.warn", hurt) : null,
+          h("div.line-up", button("Go on with the story", () => G.go("adventure", { top: true }), { cls: hurt ? "" : "is-lit" }), button(inside ? "Return to the square" : `Return to ${name}`, () => void G.send({ type: "return-town" }, { did: `Return to ${name}` }), { id: "returnTown", cls: hurt ? "is-lit" : "" }))))
         : h("div.stack", { key: "no-way" }, h("p", v.scene.defeat ? "Your party has fallen. The story page asks how you get up again." : "There is no way back to a town from here. This has to be played to its end first, and then the road is open again."), h("p.soft", "A town has beds, a shrine, an outfitter, a smith and your storage."), h("div", button("Go on with the story", () => G.go("adventure", { top: true }), { cls: "is-lit" })))];
   }
 
@@ -517,4 +581,5 @@
   }
   document.addEventListener("briarwatch:opened", () => { here = ""; part = ""; picked = false; });
   G.screen("prepare", { draw, enter });
+  window.BriarwatchTown = { hurtLine };
 })();

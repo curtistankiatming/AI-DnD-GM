@@ -116,10 +116,10 @@
   });
 
   // ---- Highpass Watch: a wall across the pass like a cork in a bottle, lamps blown sideways, signal towers on the rock. ----
-  add('highpass', 'highpass', (g, o) => {
+  add('highpass', 'highpass', Art.raised((g, o) => {
     const ink = o.storm ? INKS.storm : g.ink, t = kit(g, ink), { W, H, k, r, f, v, put } = t;
     const near = H * v(.715, .815, .81), foot = H * v(.652, .745, .74), top = H * v(.55, .575, .56), gx = W * v(.41, .39, .4), wind = o.storm ? 36 : 25;
-    const gapL = W * v(.13, .13, .19), gapR = W * v(.71, .64, .6), tx = W * v(.8, .765, .7), ty = H * v(.41, .47, .46), th = v(262, 184, 218);
+    const gapL = W * v(.13, .13, .19), gapR = W * v(.71, .64, .6), tx = W * v(.8, .765, .7), ty = H * v(.41, .47, .46), th = v(230, 184, 218);
     const wall = mix(ink.mid, ink.near, .3), dark = mix(ink.mid, ink.near, .75), rock = mix(ink.mid, ink.near, .12), rockLit = mix(ink.mid, ink.far, .5);
     t.sky(v(.52, .58, .56), [[.22, .36], [.5, .22], [.85, .08]]);
     // Wind: long bent cuts across the sky.
@@ -178,7 +178,7 @@
     const rk = [[-20, H], [-20, near - 46 * k]]; for (let x = 0; x < W + 60; x += (22 + r() * 34) * k) { const q = Math.abs(x - rx(.3)) / W; rk.push([x, near + 10 * k - (q > .2 ? (r() * 24 + (q - .2) * v(110, 60, 60)) * k : r() * 5 * k)]); } rk.push([W + 60, H]); put(path(rk), ink.near);
     const chip = []; for (let i = 0; i < v(46, 30, 50); i++) { const y = near + 40 * k + r() * (H - near - 40 * k); chip.push(cut(r() * W, y, (22 + r() * 50) * k, (1.4 + r() * 1.4) * k, -.5 + r() * .3)); } put(chip, mix(ink.near, ink.mid, .7));
     if (o.storm) { const d = []; for (let i = 0; i < v(150, 170, 300); i++) d.push(cut(r() * W, r() * near, (30 + r() * 40) * k, 1 * k, 2.05)); put(d, ink.haze, .5); }
-  });
+  }, [48, 30, 24], { turn: true, foot: (g, o) => (o.storm ? INKS.storm : g.ink).near }));
 
   // ---- Merrowgate: a city like seats in a theatre, every seat with a lamp, and the harbour bell rung at the end of the mole. ----
   add('merrowgate', 'merrowgate', g => {
@@ -306,7 +306,7 @@
   });
 
   // ---- Vell: the iron city. The casting wall runs out of the picture, chalked with names; the furnace door stands open at its foot. ----
-  add('vell', 'vell', g => {
+  add('vell', 'vell', Art.raised(g => {
     const t = kit(g), { W, H, k, r, ink, f, v, put } = t;
     const vx = W * v(-.06, .02, .1), F = W * 1.03 - vx, vy = H * v(.56, .59, .58), up = H * v(.455, .62, .61), dn = H * v(.15, .2, .21), near = H * v(.71, .81, .81), zf = v(4.6, 5.2, 5.6);
     const P = (z, h) => [vx + F / z, vy + dn / z - (up + dn) * h / z], quad = (z1, z2, h1, h2) => path([P(z1, h1), P(z1, h2), P(z2, h2), P(z2, h1)]);
@@ -342,10 +342,10 @@
     const gh = v(138, 98, 118), gs = v([.07, .2, .33], [.07, .165, .26, .355], [.06, .13, .2, .27, .34]); for (const q of gs) guard(W * q, gh * (.97 + r() * .05), ink.near);
     const edge = [[-10, H], [-10, near]]; for (let x = 0; x < W + 60; x += 80 * k) edge.push([x, near + (r() - .5) * 2 * k]); edge.push([W + 60, near + 8 * k], [W + 60, H]); put(path(edge), ink.near);
     const flag = []; for (let y = near + 36 * k, i = 0; y < H; y += (28 + i * 6) * k, i++) for (let x = -r() * 100 * k; x < W; x += (120 + r() * 120) * k) if (r() < .6) flag.push(cut(x + 60 * k, y, (70 + r() * 90) * k, 1.6 * k)); put(flag, mix(ink.near, ink.mid, .75));
-  });
+  }, [58, 40, 24]));
 
   // ---- Lantry: the written doors. Snow on every lintel, and the whole town chalked on its own woodwork. ----
-  add('lantry', { sky: '#a99bb4', haze: '#f3ebe9', far: '#9a8ba6', mid: '#5a4d6b', near: '#231c32', light: '#ffd07a' }, g => {
+  add('lantry', { sky: '#a99bb4', haze: '#f3ebe9', far: '#9a8ba6', mid: '#5a4d6b', near: '#231c32', light: '#ffd07a' }, Art.raised(g => {
     const t = kit(g), { W, H, k, r, ink, f, v, put } = t;
     const near = H * v(.71, .81, .81), gy = H * v(.675, .765, .765), snow = ink.haze, shade = mix(ink.haze, ink.far, .38);
     t.sky(v(.5, .5, .5), [[.3, .34], [.6, .22], [1, .1]]);
@@ -387,10 +387,10 @@
     const wl = [[-10, H], [-10, near + 10 * k]]; for (let x = 0; x < W + 60; x += (40 + r() * 40) * k) wl.push([x, near + 12 * k + (r() - .5) * 7 * k]); wl.push([W + 60, near + 10 * k], [W + 60, H]); put(path(wl), ink.near); const dim = mix(ink.near, ink.mid, .8);
     for (const q of v([.03, .93], [.02, .63, .965], [.02, .425, .76, .97])) { const x = W * q, w = 30 * k, h = v(112, 76, 88); put(path([[x - w / 2, near + 20 * k], [x - w / 2, near - h], [x, near - h - 12 * k], [x + w / 2, near - h], [x + w / 2, near + 20 * k]]), ink.near); chalk(x - w / 2 + 5 * k, near - h + 8 * k, w - 9 * k, h, 13 * k, mix(ink.near, snow, .6), 1.6); drape(x - w / 2 - 3 * k, near - h - 2 * k, x + w / 2 + 3 * k, near - h - 2 * k, 13 * k, snow); }
     const cob = []; for (let y = near + 40 * k, i = 0; y < H; y += (26 + i * 4) * k, i++) for (let x = -r() * 60 * k; x < W; x += (54 + r() * 90) * k) if (r() < .5) cob.push(cut(x + 20 * k, y + (r() - .5) * 8 * k, (18 + r() * 26) * k, 2 * k, (r() - .5) * .3)); put(cob, dim);
-  });
+  }, [56, 50, 30]));
 
   // ---- Orme: the Long Hall under its snow, a lamp in every window, and the tally towns coming in along the ropes. ----
-  add('orme', { sky: '#20274c', haze: '#b9c7ea', far: '#5e6da6', mid: '#323a69', near: '#10142c', light: '#ffc96e' }, g => {
+  add('orme', { sky: '#20274c', haze: '#b9c7ea', far: '#5e6da6', mid: '#323a69', near: '#10142c', light: '#ffc96e' }, Art.raised(g => {
     const t = kit(g), { W, H, k, r, ink, f, v, put } = t;
     const near = H * v(.71, .81, .81), gy = H * v(.63, .72, .71), snow = mix(ink.haze, ink.far, .12), snow2 = mix(ink.haze, ink.far, .5), dk = mix(ink.mid, ink.near, .5);
     t.sky(v(.52, .52, .52), [[.12, .36], [.28, .22], [.5, .09]]);
@@ -430,5 +430,5 @@
     const rp = []; const cn = [W * v(.08, .07, .055), near + 14 * k]; [[cn[0] + 20 * k, near - 40 * k], ...posts, [W + 60, near - 60 * k]].reduce((a, b) => { rp.push(`M${n(a[0])} ${n(a[1] + 14 * k)}Q${n((a[0] + b[0]) / 2)} ${n(Math.max(a[1], b[1]) + 44 * k)} ${n(b[0])} ${n(b[1] + 14 * k)}`); return b; }); t.rope(rp, ink.near, 3);
     { const [x, y] = cn, s = v(1.15, .8, .95), d = []; [[46, 0, 24], [40, 20, 22], [33, 38, 20], [26, 55, 18], [18, 70, 16], [11, 84, 13]].forEach(([w, up, h], i) => { const m = (i % 2 ? 4 : -3) * s; d.push([i, soft([[x - w * s + m, y - up * s], [x - w * s + m, y - (up + h) * s], [x + m, y - (up + h + 4) * s], [x + w * s + m, y - (up + h) * s], [x + w * s + m, y - up * s], [x + m, y - (up - 4) * s]])]); }); d.forEach(([i, p]) => put(p, i % 2 ? mix(ink.near, ink.mid, .55) : ink.near)); put(soft([[x - 14 * s, y - 92 * s], [x - 8 * s, y - 104 * s], [x + 9 * s, y - 104 * s], [x + 15 * s, y - 91 * s]]), ink.haze); }
     const lo = []; for (let y = near + 40 * k, i = 0; y < H; y += (32 + i * 6) * k, i++) for (let x = -r() * 100 * k; x < W; x += (110 + r() * 170) * k) if (r() < .55) lo.push(cut(x + 60 * k, y + (r() - .5) * 14 * k, (60 + r() * 110) * k, 2 * k, (r() - .5) * .14)); put(lo, mix(ink.near, ink.mid, .75));
-  });
+  }, [56, 44, 24], { turn: true }));
 });

@@ -1,6 +1,8 @@
 /* The journal and the settings.
  * The journal is a binder: index tabs cut along the top edge of one sheet of paper, the open part joined to it. */
 
+:is(#workspace-journal, #workspace-settings) .screen-head h2 { font-size: var(--title, 2.75rem); }
+
 /* ---- The binder ---- */
 .binder { --tab: polygon(5px 1px, calc(100% - 6px) 0, 100% 100%, 0 100%); }
 .binder-tabs { position: sticky; top: var(--bar); z-index: 6; display: flex; gap: 3px; padding: 6px 14px 0; margin: 0 -2px; background: var(--page); }
@@ -105,9 +107,15 @@
 
 @media (min-width: 900px) { .now { display: none; } } /* the poster says it already */
 @media (max-width: 899px) {
+  :is(#workspace-journal, #workspace-settings) .screen-head h2 { font-size: var(--title, 2.25rem); }
+  /* Whatever a finger has to hit is 44px high. Inside a sentence a link grows without pushing the lines apart. */
+  :is(.leaf, .parts, .gm-sheet, #howItWorks) :is(.link, .btn-small) { min-height: 44px; }
+  .parts .switch > button { min-height: 44px; }
+  :is(.parts, .gm-sheet) .line-up > a { display: inline-flex; align-items: center; min-height: 44px; }
+  :is(.parts, .gm-sheet) p > a, :is(.chose, .part-in p) > .link { display: inline-block; padding-block: 11px; margin-block: -11px; }
   .binder { margin: 0 -18px; }
   .binder-tabs { top: 0; flex-wrap: wrap; justify-content: stretch; padding: 6px 6px 0; margin: 0; gap: 2px; }
-  .binder-tabs > button { flex: 1 1 auto; padding: 8px 4px 7px; font-size: .9375rem; }
+  .binder-tabs > button { flex: 1 1 auto; min-width: 44px; padding: 8px 4px 7px; font-size: .9375rem; }
   .sheet-of-paper { padding: 24px 18px 36px; }
 }
 @media (max-width: 440px) { html[data-reading="larger"] .binder-tabs { display: grid; grid-template-columns: repeat(3, 1fr); } }
