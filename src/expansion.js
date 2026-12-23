@@ -426,7 +426,7 @@ const townPages=town=>[...(town?.emptied?[{...town.emptied,services:['storage'],
 const townPage=(state,id)=>{const f=state?.story?.flags||{};return townPages(TOWNS[id]).find(p=>p.flag&&f[p.flag])||null;};
 for(const town of Object.values(TOWNS)){
   const pages=townPages(town),flags=pages.map(p=>p.flag);
-  STORY_NODES[`town-${town.id}`]={id:`town-${town.id}`,act:'Downtime & preparation',title:town.name,location:town.subtitle,objective:'Recover, develop the party, choose an expedition and prepare for known threats.',opening:town.description,safeRest:true,townId:town.id,choices:[],
+  STORY_NODES[`town-${town.id}`]={id:`town-${town.id}`,act:'Downtime & preparation',title:town.name,location:town.subtitle,objective:'Rest, trade, and choose where the road goes next.',opening:town.description,safeRest:true,townId:town.id,choices:[],
     ...(pages.length?{locationPages:pages.map(p=>({flag:p.flag,location:p.subtitle||town.subtitle})),dialogue:[{narration:town.description,when:{noneFlag:flags}},...pages.map((p,i)=>({narration:p.description||town.description,when:{flag:p.flag,...(i?{noneFlag:flags.slice(0,i)}:{})}}))]}:{})};
 }
 // Where a node is, as this save sees it (a town node's pages).

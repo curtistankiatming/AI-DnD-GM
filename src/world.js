@@ -358,7 +358,7 @@ function resumeBattle(state,rng,events,api){
   const battle=state.world.pendingBattle;state.world.pendingBattle=null;
   // Go back to the scene the fight belongs to, so the screen shows where it is.
   const at=state.world.progress?.[state.world.activeQuest]?.node;if(at&&STORY_NODES[at]&&!STORY_NODES[at].townId)api.enterNode(state,at,events);
-  state.world.onExpedition=true;return api.startCombat(state,battle,rng,events)?emit(events,'The party returns to the interrupted encounter. Earlier preparation and setbacks are preserved.'):fail(events,'The interrupted encounter is unavailable.');}
+  state.world.onExpedition=true;return api.startCombat(state,battle,rng,events)?emit(events,'The party goes back to the fight it left. Nothing there has changed.'):fail(events,'The interrupted encounter is unavailable.');}
 function depart(state,id,rng,events,api){
   const t=town(state);if(!t)return fail(events,'Depart from a town or resume at a safe hub.');
   // Continuing the expedition a rescue interrupted restarts its fight; entering
@@ -435,7 +435,7 @@ function handle(state,action,rng,events,api){
   if(action.type==='travel-town'){
     if(!town(state)||!w.unlockedTowns.includes(action.townId)||!TOWNS[action.townId]||!townOpen(state,action.townId))return fail(events,'Travel is only available between discovered towns while out of combat.');
     if(town(state).id===action.townId)return fail(events,'You are already there.');
-    w.day+=1;w.townId=action.townId;w.onExpedition=false;api.enterNode(state,`town-${action.townId}`,events);return emit(events,`The party travels to ${TOWNS[action.townId].name}. Stock and progress are preserved.`);
+    w.day+=1;w.townId=action.townId;w.onExpedition=false;api.enterNode(state,`town-${action.townId}`,events);return emit(events,`The party travels to ${TOWNS[action.townId].name}.`);
   }
   if(action.type==='buy'){
     const m=market(state,action.market);const id=String(action.itemId||'');const qty=action.quantity??1;
@@ -535,7 +535,7 @@ function handle(state,action,rng,events,api){
     const e=from.find(x=>x.itemId===id);if(!e||(store&&G.available(state,id)<1))return fail(events,'No loose copy is available to move.');
     const charges=e.charges;e.quantity-=1;if(e.quantity<=0)from.splice(from.indexOf(e),1);else if(item.charges)e.charges=item.charges;
     G.addTo(to,id,1,charges);
-    return emit(events,`${store?'Stored':'Retrieved'} one ${item.name}. Charges are preserved; town storage is shared across discovered settlements.`,'item');
+    return emit(events,`${store?'Stored':'Retrieved'} one ${item.name}. Your storage is the same in every town.`,'item');
   }
   if(action.type==='tavern'){
     const r=Tavern.canVisit(state,t.id);if(!r.ok)return fail(events,r.error);

@@ -71,8 +71,8 @@ function createClient(storage, build = {}, rng = Math.random) {
   function payload(state, action, events = [], result = null, autosave = false) {
     const view = E.buildView(state);
     const narration = action?.type === 'loaded' ? N.savedNarration(state, view)
-      : { text: N.deterministicFallback(state, view, action, events), source: 'deterministic', model: null };
-    state.lastNarration = narration.text;
+      : { text: N.deterministicFallback(state, view, action, events), source: 'deterministic', model: null, ...(N.isReceipt(action) ? { receipt: true } : {}) };
+    state.lastNarration = N.pageText(state, action, narration.text);
     const out = { state, view, narration, events, result, build };
     if (autosave) {
       try { write('autosave', state); }

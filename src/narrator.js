@@ -116,10 +116,25 @@ function buildNarratorPrompt(state, view, action, events) {
   ].join("\n");
 }
 
+// Moves that answer where they are made (a purchase, a change of gear, a rest) and are not a page of the story.
+// Their result is returned as a receipt, and the page the player was reading stays the saved one.
+const RECEIPT_ACTIONS = new Set(["buy", "sell", "store", "retrieve", "upgrade", "craft", "equip", "unequip", "use-item", "set-tactic", "talk", "check-roller", "prepare-inspiration",
+  "choose-reward", "choose-boon", "specialize", "town-service", "short-rest", "barter", "bargain", "merchant-favor", "adventure-tier", "rumor", "director-dismiss", "chat-instructions", "cancel-intent"]);
+function isReceipt(action) { return RECEIPT_ACTIONS.has(action?.type); }
+// The text saved with the game: what is on the story page after this move.
+function pageText(state, action, text) { return isReceipt(action) && state.lastNarration ? state.lastNarration : text; }
+
 function deterministicFallback(state, view, action, events) {
   // Changing who rolls is a setting: the scene being read stays on screen.
   if (action?.type === "check-roller" && state.lastNarration) return state.lastNarration;
-  const outcome = resolvedOutcome(state, action, events);
+  let outcome = resolvedOutcome(state, action, events);
+  // Arriving in a town shows the town, not only that you travelled.
+  if (action?.type === "travel-town" && events.every((event) => event.type !== "warning")) outcome = `${outcome} ${liveOpening(state)}`;
+  // A fight that ends in a new scene goes on into that scene.
+  if (action?.type === "combat" && !state.combat?.active && state.story.lastOutcome?.kind === "node") {
+    const fought = events.filter((event) => event.text && !["story", "turn", "initiative"].includes(event.type)).slice(-4).map((event) => String(event.text).trim());
+    return [...new Set(fought), String(state.story.lastOutcome.text || "").trim()].filter((text, index, all) => text && all.indexOf(text) === index).join(" ").replace(/\s+/g, " ").trim();
+  }
   // An event already told inside the outcome (a failed parley before a fight) is not repeated.
   const told = String(outcome || "").replace(/\s+/g, " ");
   // The "Act: Title" marker of the scene just entered is already the page heading.
@@ -204,8 +219,8 @@ async function narrate(state, view, action, events = [], result = null, ai = nul
   const fallback = deterministicFallback(state, view, action, events);
   const narrativeAction = ["opening", "scene-opening", "story-choice", "combat", "confirm-intent"].includes(action?.type);
   if (result?.ok === false || !narrativeAction || !ai || !(await ai.narrationEnabled())) {
-    state.lastNarration = fallback;
-    return { text: fallback, source: "deterministic", model: null };
+    state.lastNarration = pageText(state, action, fallback);
+    return { text: fallback, source: "deterministic", model: null, ...(isReceipt(action) ? { receipt: true } : {}) };
   }
   try {
     const prompt = `Narrate this resolved game state exactly as established:\n\n${buildNarratorPrompt(state, view, action, events)}`;
@@ -224,6 +239,8 @@ module.exports = {
   narrate,
   buildNarratorPrompt,
   deterministicFallback,
+  isReceipt,
+  pageText,
   savedNarration,
   NARRATOR_SYSTEM,
   plainProse
