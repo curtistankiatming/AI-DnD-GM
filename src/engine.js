@@ -372,14 +372,14 @@ function enterNode(state, nodeId, events = [], lead = null) {
   const spoken = Array.isArray(lead) ? lead : [];
   // The shared defeat screen tells the fight that was lost, not the bell's
   // (src/world.js defeatScene; Codex playtest, 25 November 2026).
-  const lostOpening = node.id === "defeat" && state.world ? W.defeatScene(state).opening : null;
-  const opening = lostOpening || (!firstVisit && node.revisit ? node.revisit : node.opening);
+  const lost = node.id === "defeat" && state.world ? W.defeatScene(state) : {};
+  const opening = lost.opening || (!firstVisit && node.revisit ? node.revisit : node.opening);
   // Told here, so a line's setFlag is set (playLines).
   const own = !firstVisit && node.revisit ? [{ narration: node.revisit }] : playLines(state, node.dialogue) || [{ narration: opening }];
   const dialogue = node.dialogue || spoken.length ? [...spoken, ...own] : null;
   state.story.lastOutcome = {
     kind: "node",
-    title: node.title,
+    title: lost.title || node.title,
     text: dialogue ? dialogueText(dialogue) : opening,
     location: nodeLocation(state, node),
     act: node.act,
@@ -968,7 +968,7 @@ function resolveAction(rawState, rawAction, rng = Math.random) {
   else result=W.handle(state,action,rng,events,extensionApi())||invalidResult(state,events,'Unknown action type.');
   if(ChatMemory.ensure(state).courier?.active&&!Courier.available(state)){
     state.chat.courier.active=false;state.chat.pending=null;
-    events.push({type:'story',text:'The courier side story is paused while you leave Briarwatch or enter combat. Its discoveries are retained.'});
+    events.push({type:'story',text:'The courier will have to wait until you are back at the ferry. What you found out is not lost.'});
   }
   if(ChatMemory.ensure(state).road?.active&&!Road.present(state)){
     state.chat.road.active=false;state.chat.pending=null;

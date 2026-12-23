@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '..');
-const SOURCES = ['roster', 'content', 'rules', 'expansion', 'progression', 'xp', 'book', 'power', 'gear', 'equipment', 'away', 'bounty', 'special', 'tavern', 'recap', 'world', 'road-state', 'improvise', 'chronicle', 'telling', 'companion-voice', 'director', 'engine-core', 'combat', 'engine-view', 'chat-memory', 'courier-scene', 'road-story', 'journal', 'model-profiles', 'engine', 'chat-runtime', 'narrator', 'save-slots', 'public-preview'];
+const SOURCES = ['roster', 'content', 'rules', 'expansion', 'progression', 'xp', 'book', 'power', 'gear', 'equipment', 'away', 'bounty', 'special', 'tavern', 'recap', 'world', 'road-state', 'improvise', 'chronicle', 'decisions', 'telling', 'companion-voice', 'director', 'engine-core', 'combat', 'engine-view', 'chat-memory', 'courier-scene', 'road-story', 'journal', 'glossary', 'model-profiles', 'engine', 'chat-runtime', 'narrator', 'save-slots', 'public-preview'];
 // The page names its own styles and scripts, in the order they run. testing-tools.js is only in this edition.
 const page = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
 const named = (re) => [...page.matchAll(re)].map(m => `public/${m[1]}`);
@@ -49,7 +49,7 @@ function buildPublic(out = path.join(root, 'dist-public')) {
   let html = read('public/index.html');
   if (!html.includes(TITLE) || !STYLES.length || SCRIPTS.length < 3) throw new Error('Public asset template changed: review the builder.');
   html = html.replace(TITLE, `<title>Briarwatch ${build.version}, public playtest</title>`)
-    .replace(/ *<link rel="stylesheet" href="\/[\w.-]+" \/>\n/g, '').replace(/ *<script src="\/[\w.-]+"><\/script>\n/g, '')
+    .replace(/ *<link rel="(?:stylesheet|preload)" href="\/[\w./-]+"[^>]*>\n/g, '').replace(/ *<script src="\/[\w.-]+"><\/script>\n/g, '')
     .replace('</head>', () => `<style>${css}</style></head>`).replace('</body>', () => `<script>${js}</script></body>`);
   html = html.replace('</head>', '<meta name="referrer" content="no-referrer" /><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; font-src data:; connect-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'" /></head>');
   fs.writeFileSync(path.join(out, 'index.html'), html);

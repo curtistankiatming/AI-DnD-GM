@@ -65,7 +65,7 @@ test('Book One settled by turning Sable’s followers is remembered as settled w
 test('the scene that a won fight leads into is told when the AI is off',()=>{
   const {state,events}=finish(vault(),'attack-final');assert.equal(state.story.nodeId,'ending');
   const text=N.deterministicFallback(state,E.buildView(state),{type:'combat'},events);
-  assert.match(text,/fell|defeated|unconscious/,'the last blows');assert.match(text,/The immediate threat beneath Briarwatch has ended/,'and what comes after them');
+  assert.match(text,/\+220 XP/,'what the fight brought');assert.doesNotMatch(text,/ dealt |unconscious| vs /,'not every blow again');assert.match(text,/The immediate threat beneath Briarwatch has ended/,'and what comes after them');
 });
 
 // ---------------------------------------------------------------- moves that are not a page of the story

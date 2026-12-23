@@ -18,7 +18,7 @@ test('permanent choice preview is explicit and cancellation does not send an act
   for(const no of ['Keep deciding','Escape']){
     const page=await asking(),asked=page.dialog(),option=page.view.progression.specializationOptions.find(o=>o.id==='guardian');
     assert.equal(page.actions().length,0);const words=page.text(asked);
-    assert.match(words,/Become a Guardian\?/);assert.ok(words.includes(option.description));assert.match(words,/permanent/);assert.ok(words.includes(option.third)&&words.includes(option.fourth),'what it leads to is said too');
+    assert.match(words,/Become a Guardian\?/);assert.ok(words.includes(option.skills[0].name),'the skill it starts with');assert.match(words,/You cannot change it later/);assert.ok(words.includes(option.third)&&words.includes(option.fourth),'what it leads to is said too');
     assert.equal(asked.querySelector('button').value,'cancel');assert.equal(page.document.activeElement.value,'cancel','Enter by accident keeps the choice open');
     if(no==='Escape')await page.escape();else await page.press(no);
     assert.equal(page.actions().length,0);assert.equal(page.dialog(),null);assert.equal(page.view.progression.specialization,null);assert.ok(page.find('Become a Guardian'),'it can still be chosen');

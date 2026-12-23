@@ -260,10 +260,9 @@
 
   // What a skill does for this hero, in real numbers: the fight page works them out (src/power.js), so its cards and these agree.
   // A skill still ahead is shown as strong as on the day it is learnt. "" when only the description knows more.
-  const OPENS = { intercept: "Whoever is struck back is easier to hit for one attack.", weaponControl: "A hit also makes the enemy easier to hit for one attack.", snare: "A hit also makes the enemy easier to hit for one attack." };
   function strength(skill) {
     const you = G.state.player, text = window.BriarwatchCombat.power(skill, { ...you, level: Math.max(you.level, skill.level || 0) });
-    return B.words(text && OPENS[skill.kind] && you.progression?.choices?.["5"] === "control" && !/easier to hit/.test(text) ? `${text} ${OPENS[skill.kind]}` : text);
+    return B.words(text);
   }
 
   // Sends a move. Some of the engine's answers are rules wording, so a move can bring its own words for success.

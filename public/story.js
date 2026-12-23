@@ -4,7 +4,8 @@
 (function () {
   const G = window.Game, P = window.BriarwatchPassage, I = window.BriarwatchIcons;
   const root = byId("workspace-adventure");
-  let earlierOpen = false, rolled = "", boxOpen = false, mode = "action";
+  let earlierOpen = false, rolled = "", shown = "", mode = "action";
+  let boxOpen = null; // null: open when the AI game master is there to answer; true or false once the player chose
 
   // ---------------------------------------------------------------- the dice
   // A cut-paper d20: six flat faces around the one that landed up.
@@ -16,9 +17,9 @@
       h("span.die-number", { aria: { hidden: true } }, String(value)));
   }
   // The bell's ring, in miniature: it spreads from the die when the roll is a success.
-  function ringOut() {
+  function ringOut(cls = "die-ring") {
     const arcs = []; for (let i = 0; i < 3; i++) { const r = 30 + i * 9; arcs.push(svgNode("circle", { cx: 50, cy: 50, r, fill: "none", "stroke-width": 1.8 - i * .35, "stroke-dasharray": `${8 + i * 5} ${5 + i * 2} ${3 + i * 2} ${7 + i}` })); }
-    return svgNode("svg", { class: "die-ring", viewBox: "0 0 100 100", "aria-hidden": "true", focusable: "false" }, arcs);
+    return svgNode("svg", { class: cls, viewBox: "0 0 100 100", "aria-hidden": "true", focusable: "false" }, arcs);
   }
   const verb = (r) => (r.attack ? `${r.hero ? "You attack" : r.actor + " attacks"}` : `${r.hero ? "You rolled" : r.who + " rolled"} ${r.what}`);
   function rollStrip(r) {
@@ -30,12 +31,23 @@
   }
 
   // ---------------------------------------------------------------- one page of the story
+  // A fight ends in one strip: how it went, what it brought, and who needs care.
+  function fightEnd(f, home) { // home: back in town, where "What's next?" says who should rest
+    const chip = (picture, words, tone = "") => h("li.chip", { data: { tone: tone || undefined } }, icon(picture), words);
+    const got = [f.xp ? chip("upgrade", `${number(f.xp)} XP`, "good") : null, f.gold ? chip("two-coins", f.gold > 0 ? `${number(f.gold)} gold` : `${number(-f.gold)} gold lost`, f.gold > 0 ? "good" : "warn") : null,
+      f.loot.map((x) => chip(I.item({ name: x.name }), [x.count > 1 ? `${x.count} × ` : "", h("span", { data: { rarity: x.rarity || undefined } }, x.name), x.rarity && x.rarity !== "common" ? h("span.soft", ` ${x.rarity}`) : null], "good"))].flat().filter(Boolean);
+    return h("section.outcome#fightOutcome", { data: { won: f.won }, aria: { label: f.title } }, f.won ? ringOut("peal") : null,
+      h("h2", f.title), f.name ? h("p.fight-name", f.name.replace(/^Bounty: /, "")) : null,
+      got.length ? h("ul.chips", { aria: { label: "What it brought" } }, got) : null,
+      f.hurt.length && !home ? h("p.fight-hurt", icon("healing"), h("span", `Badly hurt: ${f.hurt.join(", ")}.`)) : null);
+  }
   const NOTE_HIDE = new Set(["party"]); // "Maren is best placed for this": the roll already says who.
   const lineNode = (l) => l.narration ? h("p.story-line", l.narration) : h("p.story-line.is-speech", h("strong.story-speaker", { data: { speaker: l.speakerId || undefined } }, l.speaker), " ", h("span", l.text));
   function pageNode(page, { now = false } = {}) {
     const notes = page.notes.filter((n) => !(NOTE_HIDE.has(n.type) && page.rolls.length));
     return [
-      page.did ? h("p.did", { id: now ? "storyDid" : undefined }, h("span.soft", page.mode === "question" ? "You asked " : page.mode === "dialogue" ? "You said " : page.mode === "fight" ? "" : "You chose "), h("span", page.did)) : null,
+      page.fight ? fightEnd(page.fight, now && Boolean(G.view.world?.town)) : null,
+      page.did ? h("p.did", { id: now ? "storyDid" : undefined }, h("span.soft", page.mode === "question" ? "You asked " : page.mode === "dialogue" ? "You said " : page.mode === "fight" ? "" : page.mode === "action" ? "You wrote " : "You chose "), h("span", page.did)) : null,
       page.rolls.length ? h("div.rolls", { id: now ? "storyChips" : undefined }, page.rolls.map(rollStrip)) : null,
       h("div.prose", { id: now ? "storyProse" : undefined }, page.lines.map(lineNode)),
       notes.length ? h("ul.gains", { aria: { label: "What changed" } }, notes.map((n) => h("li.chip", { data: { tone: n.tone } }, icon(I.event(n.type)), n.text))) : null
@@ -57,7 +69,7 @@
   function whoRolls(check) {
     const you = check.actorId === "player";
     const parts = [`${you ? "You roll" : firstName(check.actor) + " rolls"} ${check.skill} ${signed(check.bonus)}, needs ${check.dc}`];
-    if (check.helper) parts.push(`${firstName(check.helper)} helps, so two dice are rolled and the better counts`);
+    if (check.helper) parts.push(`${firstName(check.helper)} helps: two dice, the better counts`);
     else if (check.mode === "advantage") parts.push("two dice, the better counts");
     else if (check.mode === "disadvantage") parts.push("two dice, the worse counts");
     if (check.hero && !you) parts.push(`you would have ${check.hero.probability}%`);
@@ -103,14 +115,16 @@
   // The two short tales that run beside the main story (src/courier-scene.js, src/road-story.js).
   function sideStory() {
     const c = G.view.chat || {}, road = c.road, courier = c.courier;
-    if (road?.present || (road?.active && road.options?.length)) return sideNode("roadScenario", road.title, road.facts, (road.options || []).map((o) => [o.label, o.description, () => chat("road:" + o.id, { mode: "action", did: o.label })]), "/pause");
-    if (courier?.active && G.view.chat.courierAvailable && c.courierOptions?.length) return sideNode("chatScenario", "The courier", courier.facts, c.courierOptions.map((o) => [o.label, o.description, () => chat(o.label, { mode: "action", did: o.label })]), "/pause");
+    if (road?.present || (road?.active && road.options?.length)) return sideNode("roadScenario", road.title, road.known, road.options || [], "road:");
+    if (courier?.active && c.courierAvailable && c.courierOptions?.length) return sideNode("chatScenario", "The courier", courier.facts, c.courierOptions, "courier:");
     return null;
   }
-  function sideNode(id, title, facts, options, stop) {
-    return h("section.choices", { id, aria: { label: title } }, h("h2", title), (facts || []).slice(-3).map((f) => h("p.soft", f)),
-      h("ul", options.map(([label, about, run], i) => h("li", { key: `${id}-${i}` }, h("button.choice", { onclick: run }, h("span.choice-mark", icon(I.choice({ label }))), h("span.choice-words", h("strong", label), about ? h("span", about) : null))))),
-      h("button.link", { onclick: () => chat(stop, { did: "Set this tale aside" }) }, "Set this tale aside for now"));
+  // A side story offers its steps the way the main story does: what it is, the chance, and who rolls.
+  function sideNode(id, title, known, options, kind) {
+    return h("section.choices", { id, aria: { label: title } }, h("h2", title), (known || []).slice(-3).map((f) => h("p.soft", f)),
+      h("ul", options.map((o) => h("li", { key: `${id}-${o.id}` }, h("button.choice", { onclick: () => chat(kind + o.id, { pressed: true, mode: "action", did: o.label }) },
+        o.check ? odds(o.check) : h("span.choice-mark", icon(I.choice(o))), h("span.choice-words", h("strong", o.label), o.about ? h("span", o.about) : null, o.check ? h("span.choice-meta", whoRolls(o.check)) : null))))),
+      h("button.link", { onclick: () => chat("/pause", { did: "Set this tale aside" }) }, "Set this tale aside for now"));
   }
   // Said once, next to the thing it explains.
   const HINT = "briarwatch.howToPlay.v1";
@@ -125,9 +139,12 @@
     if (G.view.pendingIntent) return h("section.stake#intentPanel", { aria: { label: "Confirm" } }, h("h3", "Is this what you mean to do?"), h("p", G.view.pendingIntent.label), h("div.line-up", button("Yes, do it", () => void G.send({ type: "confirm-intent" }, { did: G.view.pendingIntent.label }), { cls: "is-lit" }), button("No, something else", () => void G.send({ type: "cancel-intent" }))));
     if (!c.pending) return null;
     const label = p?.intent || c.pending.label, yes = () => chat("", { confirm: true, did: label }), no = () => chat("", { cancel: true, did: "Think again" });
-    if (!p) return h("section.stake#chatPending", { aria: { label: "Confirm" } }, h("h3", label), h("p.soft", "Nothing has been rolled or spent yet."), h("div.line-up", button("Yes, do it", yes, { cls: "is-lit" }), button("No, something else", no)));
+    const listed = !p && G.view.scene.choices.find((x) => x.label === c.pending.label); // one of the page's own choices, typed out
+    if (!p) return h("section.stake#chatPending", { tabindex: "-1", aria: { label: "Confirm" } },
+      h("div.stake-head", listed?.check ? odds(listed.check) : h("span.choice-mark", icon(I.choice({ label }))), h("div", h("h3", label), listed?.description ? h("p", listed.description) : null, listed?.check ? h("p.soft", whoRolls(listed.check)) : null)),
+      h("p.soft.small", "Is this what you mean? Nothing has been rolled or spent yet."), h("div.line-up", button("Yes, do it", yes, { cls: "is-lit" }), button("No, something else", no)));
     const plain = (x) => (x && x !== "nothing beyond the story" ? x : "");
-    return h("section.stake#chatPending", { aria: { label: "Your idea" } },
+    return h("section.stake#chatPending", { tabindex: "-1", aria: { label: "Your idea" } },
       h("div.stake-head", p.check ? odds({ probability: p.check.chance }) : h("span.choice-mark", icon("pointing")), h("div", h("h3", p.intent),
         h("p.soft", p.check ? `${p.check.actorId === "player" ? "You roll" : firstName(p.check.actor) + " rolls"} ${p.check.name} ${signed(p.check.bonus)}, needs ${p.check.dc}${p.check.mode === "advantage" ? " · two dice, the better counts" : p.check.mode === "disadvantage" ? " · two dice, the worse counts" : ""}` : "No roll needed. This simply works."))),
       h("dl.stake-sides", h("div", h("dt", p.check ? "If it works" : "What happens"), h("dd", p.success, plain(p.reward) ? ` You gain ${p.reward}.` : "")),
@@ -140,13 +157,17 @@
   const gm = () => window.BriarwatchGM?.status?.() || { known: false, on: false };
   const PROMPTS = { action: "What do you do?", dialogue: "What do you say?", question: "Ask the game master a question" };
   function composer() {
-    const ai = gm().on, open = boxOpen || (ai && !G.view.combat?.active), draft = byId("actionInput")?.value || "";
-    if (!open && !draft) return h("div.composer.is-folded#adventureComposer", button([icon("talk"), G.view.combat?.active ? "Say or ask something" : "Type a message"], () => { boxOpen = true; G.render(); byId("actionInput")?.focus(); }, { cls: "btn-quiet", key: "openComposerBtn", id: "openComposerBtn" }));
+    const ai = gm().on, fight = Boolean(G.view.combat?.active), draft = byId("actionInput")?.value || "", open = boxOpen ?? (Boolean(draft) || (ai && !fight));
+    const fold = (to) => () => { boxOpen = to; G.render(); byId(to ? "actionInput" : "openComposerBtn")?.focus({ preventScroll: !to }); };
+    if (!open) return h("div.composer.is-folded#adventureComposer", { data: { row: "composer" } },
+      button([icon("talk"), draft ? "Go on with your message" : fight ? "Say or ask something" : "Type a message"], fold(true), { cls: "btn-quiet", key: "openComposerBtn", id: "openComposerBtn" }),
+      draft ? h("textarea#actionInput", { hidden: true, value: draft, aria: { label: "Your message" } }) : null);
     const pick = (id) => () => { mode = id; G.render(); byId("actionInput").focus(); };
-    return h("div.composer#adventureComposer",
-      h("form.message#actionForm", { onsubmit: (e) => { e.preventDefault(); const box = byId("actionInput"), text = box.value.trim(); if (!text || busy || !state) return; box.value = ""; fit(box); void chat(text, { mode }); } },
-        h("div.switch#messageModes", { role: "radiogroup", aria: { label: "What kind of message" }, onkeydown: modeKeys }, [["action", "Do"], ["dialogue", "Say"], ["question", "Ask"]].map(([id, label]) => h(`button#mode-${id}`, { role: "radio", aria: { checked: mode === id }, tabindex: mode === id ? "0" : "-1", title: window.BriarwatchView.mode(id).help, onclick: pick(id) }, label))),
-        h("div.message-row", h("textarea#actionInput", { rows: "1", maxlength: "2000", placeholder: PROMPTS[mode], aria: { label: "Your message" }, oninput: (e) => fit(e.target), onkeydown: (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); } } }),
+    return h("div.composer#adventureComposer", { data: { row: "composer" }, onkeydown: (e) => { if (e.key === "Escape") { e.preventDefault(); fold(false)(); } } },
+      h("form.message#actionForm", { onsubmit: (e) => { e.preventDefault(); const box = byId("actionInput"), text = box.value.trim(); if (!text || busy || !state) return; box.value = ""; fit(box); void chat(text, { mode }).then((p) => { if (!ai && boxOpen && p?.result?.ok && !p.narration?.receipt) { boxOpen = null; G.render(); } }); } }, // an answer stays with the box; a move turns the page and folds it
+        h("div.message-top", h("div.switch#messageModes", { role: "radiogroup", aria: { label: "What kind of message" }, onkeydown: modeKeys }, [["action", "Do"], ["dialogue", "Say"], ["question", "Ask"]].map(([id, label]) => h(`button#mode-${id}`, { role: "radio", aria: { checked: mode === id }, tabindex: mode === id ? "0" : "-1", title: window.BriarwatchView.mode(id).help, onclick: pick(id) }, label))),
+          button("Close", fold(false), { cls: "btn-quiet", key: "closeComposerBtn", id: "closeComposerBtn", aria: { label: "Close the message box" } })),
+        h("div.message-row", h("textarea#actionInput", { rows: "1", maxlength: "2000", value: draft, placeholder: PROMPTS[mode], aria: { label: "Your message" }, oninput: (e) => fit(e.target), onkeydown: (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); } } }),
           (() => { const b = h("button.btn.is-lit#actionSubmitBtn", "Send"); b.type = "submit"; return b; })())),
       ai ? null : h("p.soft.small", window.BriarwatchOffline ? "Questions and simple orders work here, such as “buy 2 healing potions”." : ["Without the AI game master, this box takes questions and simple orders such as “buy 2 healing potions”. ", h("button.link", { onclick: () => window.BriarwatchGM?.openSetup() }, "Turn on the AI game master"), " to try anything you can think of."]));
   }
@@ -164,6 +185,7 @@
     try {
       const request = { mode: kind, text, requestId: globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + "_" + Math.random().toString(36).slice(2), ...rest };
       const { payload } = await api("/api/chat", { method: "POST", body: JSON.stringify({ state, request }) });
+      if (!extra.confirm && !extra.cancel && !extra.did) G.answerAt("composer", text);
       const ok = G.ingest(payload, { did: did.replace(/^\/\w+ ?/, ""), mode: kind });
       if (!ok && !extra.confirm) giveBack(text);
       else if (ok && payload.result?.responseType?.adjusted) toast("The game master only answered. Nothing in the game changed.", "neutral");
@@ -171,7 +193,12 @@
     } catch (error) { if (!extra.confirm) giveBack(text); toast(error.message, "warn"); return null; }
     finally { setBusy(false); G.render(); }
   }
-  function giveBack(text) { const box = byId("actionInput"); if (box && !box.value && !text.startsWith("/")) { box.value = text; fit(box); } }
+  // A message that was not taken goes back into the box, opened again if need be.
+  function giveBack(text) {
+    if (!text || /^(\/|road:|courier:)/.test(text)) return;
+    if (!byId("actionInput")) { boxOpen = true; G.render(); }
+    const box = byId("actionInput"); if (box && !box.value) { box.value = text; fit(box); }
+  }
   window.BriarwatchChat = { send: chat, adventure: (wish = "") => chat(("/adventure " + wish).trim(), { did: "Ask for a new adventure" }), trial: () => chat("/trial", { did: "Begin your trial" }) };
 
   // ---------------------------------------------------------------- waiting for the game master
@@ -190,20 +217,25 @@
   });
 
   // ---------------------------------------------------------------- after a move
-  function levelUp() {
-    const n = G.waitingChoices(); if (!n) return null;
-    return h("div.callout#levelCallout", { key: "level" }, icon("upgrade"), h("div", h("strong", `Level ${G.view.player.level}. `), n === 1 ? "There is something new for your hero to learn." : `${n} new things for your hero to choose.`), button("Choose now", () => G.go("party", { part: "growth", top: true }), { cls: "is-lit btn-small" }));
+  function levelUp(page) {
+    const n = G.waitingChoices(), up = page?.level?.to === G.view.player.level ? page.level : null;
+    if (!n && !up) return null;
+    const learned = up?.skills?.length ? `You learned ${up.skills.length > 1 ? `${up.skills.slice(0, -1).join(", ")} and ${up.skills.at(-1)}` : up.skills[0]}. ` : "";
+    return h("div.callout#levelCallout", { key: "level" }, icon("upgrade"), h("div", h("strong", up ? `You reached level ${up.to}. ` : `Level ${G.view.player.level}. `), learned, n === 1 ? "There is something new for your hero to choose." : n ? `There are ${n} new things for your hero to choose.` : learned ? "" : "The whole party is stronger."),
+      button(n ? "Choose now" : "See what is new", () => G.go("party", { part: "growth", top: true }), { cls: `${n ? "is-lit " : ""}btn-small` }));
   }
   // The first page of a new scene, told by the storyteller.
-  const opens = (page) => { const before = G.pages[G.pages.indexOf(page) - 1]; return !page.rolls.length && page.mode !== "question" && Boolean(page.lines[0]?.narration?.length > 60) && (!before || before.scene !== page.scene); };
+  const opens = (page) => { if (page.fight || page.source === "save-recap") return false; const before = G.pages[G.pages.indexOf(page) - 1]; return !page.rolls.length && page.mode !== "question" && Boolean(page.lines[0]?.narration?.length > 60) && (!before || before.scene !== page.scene); };
   function draw() {
     const v = G.view;
     if (v.combat?.active && window.BriarwatchCombat) { window.BriarwatchCombat.draw(root, { composer }); watchChoices(); return; }
+    // A new page folds the earlier ones away, or it would start far below what was being read.
+    if (G.page && G.page.id !== shown) { if (shown) earlierOpen = false; shown = G.page.id; }
     const page = G.page || { rolls: [], notes: [], lines: [{ narration: v.scene.opening }], did: "", id: "none" };
     patch(root,
       earlier(),
       h("article.page-now#narrationCard", { tabindex: "-1", aria: { label: "The story" }, class: `${page.rolls.length && rolled !== page.id && !G.still.matches ? "is-rolling" : ""} ${opens(page) ? "is-opening" : ""}` }, pageNode(page, { now: true }), page.source === "deterministic-fallback" ? h("p.soft.small", "The AI game master did not answer, so this page is told in the game's own words.") : null),
-      levelUp(), pending(), choices(),
+      levelUp(page), pending(), choices(),
       v.world?.town ? window.BriarwatchBoard.next() : null, asides(),
       composer());
     if (page.rolls.length && rolled !== page.id) throwDice(page);
@@ -240,7 +272,7 @@
   window.addEventListener("scroll", () => requestAnimationFrame(watchChoices), { passive: true });
   window.addEventListener("resize", () => requestAnimationFrame(watchChoices));
   document.addEventListener("briarwatch:drawn", watchChoices);
-  document.addEventListener("briarwatch:opened", () => { earlierOpen = false; boxOpen = false; mode = "action"; rolled = ""; });
+  document.addEventListener("briarwatch:opened", () => { earlierOpen = false; boxOpen = null; mode = "action"; rolled = ""; shown = ""; });
   document.addEventListener("briarwatch:ai", () => { if (state && view) G.render(); });
 
   G.screen("adventure", { draw, land });

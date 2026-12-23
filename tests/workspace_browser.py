@@ -115,40 +115,36 @@ def exercise_tip(page, found):
 
 # ---------------------------------------------------------------- a question before the dice
 def exercise_question(page, output, found):
-    """An idea is shown before anything happens. The question comes into view, and so do its answers where the screen is
-    tall enough: when a listed answer was pressed, and when words were typed and the message box is still open."""
+    """An idea of the player's own is shown before anything happens. The question comes into view with the message box
+    still open, and so do its answers where the screen is tall enough."""
     start(page, 'Question Hero')
     tale(page, 'Go to the east gate')
-    road, pending = page.locator('#roadScenario'), page.locator('#chatPending')
-    expect(road).to_be_visible()
+    pending = page.locator('#chatPending')
+    expect(page.locator('#roadScenario')).to_be_visible()
     expect(page.locator('#choicePanel')).to_have_count(0)
     facts = 'JSON.stringify([state.player,state.party,state.story,state.world,state.chat.road])'
-    for typed in (False, True):
-        for size in (LAPTOP, PHONE, (320, 740), SMALL, (760, 520)):
-            resize(page, *size)
-            go(page, 'adventure')
-            assert not outside(page), (size, outside(page))
-            before = page.evaluate(facts)
-            if typed:
-                compose(page)
-                page.locator('#actionInput').fill('I offer to repair the merchant’s wagon instead of paying full price.')
-                page.locator('#actionSubmitBtn').click()
-            else:
-                road.get_by_role('button', name='Repair the wagon').first.click()
-            idle(page)
-            still(page)
-            expect(pending).to_contain_text('Nothing has been rolled or spent yet.')
-            assert not outside(page), (size, outside(page))
-            where = f'a question at {size[0]}x{size[1]}{", with the message box open" if typed else ""}'
-            if size[1] > 700:
-                found.check(not in_view(page, '#chatPending h3', False), f'{where}: ' + in_view(page, '#chatPending h3', False))
-            if size[1] > 800:
-                found.check(not in_view(page, '#chatPending .is-lit'), f'{where}, its answer: ' + in_view(page, '#chatPending .is-lit'))
-            page.screenshot(path=str(output / f'question-{"typed-" if typed else ""}{size[0]}x{size[1]}.png'))
-            pending.get_by_role('button', name='No, something else', exact=True).click()
-            idle(page)
-            expect(pending).to_have_count(0)
-            assert page.evaluate(facts) == before, 'a question that is answered with no changes nothing'
+    for size in (LAPTOP, PHONE, (320, 740), SMALL, (760, 520)):
+        resize(page, *size)
+        go(page, 'adventure')
+        assert not outside(page), (size, outside(page))
+        before = page.evaluate(facts)
+        compose(page)
+        page.locator('#actionInput').fill('I offer to repair the merchant’s wagon instead of paying full price.')
+        page.locator('#actionSubmitBtn').click()
+        idle(page)
+        still(page)
+        expect(pending).to_contain_text('Nothing has been rolled or spent yet.')
+        assert not outside(page), (size, outside(page))
+        where = f'a question at {size[0]}x{size[1]}'
+        if size[1] > 700:
+            found.check(not in_view(page, '#chatPending h3', False), f'{where}: ' + in_view(page, '#chatPending h3', False))
+        if size[1] > 800:
+            found.check(not in_view(page, '#chatPending .is-lit'), f'{where}, its answer: ' + in_view(page, '#chatPending .is-lit'))
+        page.screenshot(path=str(output / f'question-{size[0]}x{size[1]}.png'))
+        pending.get_by_role('button', name='No, something else', exact=True).click()
+        idle(page)
+        expect(pending).to_have_count(0)
+        assert page.evaluate(facts) == before, 'a question that is answered with no changes nothing'
     resize(page, *LAPTOP)
 
 

@@ -69,11 +69,9 @@ def exercise_journey(page, output: Path, found: Findings, offline: bool) -> None
     wishes(page, WISH)
     tale(page, 'Go to the ferry')
     page.locator('#chatScenario').get_by_role('button', name='Request civic assistance and wait for a lawful release').click()
-    pending = page.locator('#chatPending')
-    expect(pending).to_contain_text('Nothing has been rolled or spent yet.')
-    pending.get_by_role('button', name='Yes, do it', exact=True).click()
     idle(page)
-    expect(page.locator('#storyProse')).to_contain_text('courier leaves safely')
+    expect(page.locator('#chatPending')).to_have_count(0)  # the card said what it does: it is not asked again
+    expect(page.locator('#storyProse')).to_contain_text('courier goes free')
     told = page.locator('#storyProse').text_content()
     assert page.evaluate('state.chat.courier.resolved'), 'the courier is helped'
     save = page.evaluate('state.lastNarration')
@@ -180,7 +178,6 @@ def exercise_road(page, output: Path, offline: bool) -> None:
     def approach(name):
         go(page, 'adventure')
         road.get_by_role('button', name=name).click()
-        pending.get_by_role('button', name='Yes, do it', exact=True).click()
         idle(page)
 
     def send(text):
@@ -233,8 +230,6 @@ def exercise_road(page, output: Path, offline: bool) -> None:
     go(page, 'journal', 'quests')
     expect(page.locator('#journalRecords [data-journal-id=herbs]')).to_be_visible()
     tale(page, 'Collect the herbs')
-    pending.get_by_role('button', name='Yes, do it', exact=True).click()
-    idle(page)
     assert page.evaluate('state.chat.road.cacheClaimed')
     go(page, 'prepare', 'board')
     expect(page.get_by_role('button', name='Collect the herbs')).to_have_count(0)

@@ -103,8 +103,8 @@
   const FIRST = {
     heal: (t) => [{ do: "heal", amount: t.formula, on: t.target }], autoDamage: (t) => [{ do: "damage", damage: t.damage, type: t.damageType, on: "target" }],
     spellAttack: (t) => [{ do: "spell", damage: t.damage, type: t.damageType, burn: t.damageType === "fire", onHit: t.onHit && { id: t.onHit } }], saveDamage: (t) => [{ do: "save", save: t.saveAbility, damage: t.damage, type: t.damageType, onFail: t.onFail && { id: t.onFail } }],
-    intercept: () => [{ do: "ward", on: "target" }], weaponControl: () => [{ do: "weapon", onHit: { id: "mocked" } }], precisionBurst: () => [{ do: "weapon", times: 2, advantage: true }],
-    snare: (t, s) => [{ do: "spell", damage: s.level >= 5 ? "3d6" : "2d6", type: "force", onHit: { id: "stunned" } }, { do: "say", text: "It works once on each enemy" }],
+    intercept: (t, s) => [{ do: "ward", on: "target" }, s.refined && { do: "say", text: "Whoever is struck back is easier to hit for one attack" }], weaponControl: (t, s) => [{ do: "weapon", once: true, onHit: { id: "mocked" } }, s.refined && { do: "say", text: "A hit also makes the enemy easier to hit for one attack" }], precisionBurst: () => [{ do: "weapon", times: 2, advantage: true }],
+    snare: (t, s) => [{ do: "spell", damage: s.level >= 5 ? "3d6" : "2d6", type: "force", onHit: { id: "stunned" } }, { do: "say", text: "It works once on each enemy" }, s.refined && { do: "say", text: "A hit also makes the enemy easier to hit for one attack" }],
     sanctuary: (t, s) => [{ do: "heal", amount: `1d6+mod+${s.half}`, on: "target" }, { do: "condition", id: "guarded", on: "target" }, s.refined && { do: "condition", id: "packReady", on: "target" }],
     rally: (t, s) => [{ do: "tempHp", amount: `${3 * s.scale}+mod`, on: "party" }, s.refined ? { do: "condition", id: "packReady", on: "party" } : { do: "say", text: "The party's next attack has advantage" }],
     bastion: (t, s) => [{ do: "tempHp", amount: 8 * s.scale, on: "party" }, { do: "ward", on: "party" }], pack: () => [{ do: "tempHp", amount: 6, on: "party" }, { do: "condition", id: "packReady", on: "party" }],
@@ -145,7 +145,7 @@
   }
   // One or more strokes with the weapon in hand. A skill adds its damage to its own strokes, not to those an experienced fighter makes besides.
   function strikes(p, s, e = {}) {
-    const w = G.view.player.attack, n = Math.max(e.times || 1, s.strikes), own = e.times || 1, hit = range(w.damageFormula, s, w.ability, s.damage + s.stat(w.ability), s.more), more = e.extra ? range(e.extra, s, MAIN[p.classId], 0, s.more) : null, all = more && own >= n;
+    const w = G.view.player.attack, n = e.once ? 1 : Math.max(e.times || 1, s.strikes), own = e.times || 1, hit = range(w.damageFormula, s, w.ability, s.damage + s.stat(w.ability), s.more), more = e.extra ? range(e.extra, s, MAIN[p.classId], 0, s.more) : null, all = more && own >= n;
     const sneak = p.classId === "rogue" ? `. Sneak Attack adds ${spread(range(`${1 + Math.floor((s.level - 1) / 2)}d6`, s, w.ability, 0, s.more))} once a turn` : "";
     return `${cap(many(n))} ${n > 1 ? "strikes" : "strike"}${e.advantage ? " with advantage" : ""} for ${spread(all ? both(hit, more) : hit)} ${w.damageType} damage${n > 1 ? " each" : ""}${more && !all ? `, and ${spread(more)} more with the ${own > 1 ? `first ${many(own)}` : "first"}` : ""}${sneak}${e.onHit ? `. If ${n === 1 ? "it" : own >= n ? "one of them" : own > 1 ? `one of the first ${many(own)}` : "the first"} hits, the enemy ${means(e.onHit)}` : ""}`;
   }
@@ -493,7 +493,7 @@
   function takeProse() {
     const page = G.page; if (!page || page.id === told) return; told = page.id;
     const words = page.lines.filter((l) => l.narration || l.text);
-    if (!words.length || /^Saved-game recap/.test(words[0].narration)) return;
+    if (!words.length || /^You pick your story up again/.test(words[0].narration)) return;
     if (["question", "dialogue", "action"].includes(page.mode)) log.push({ n: (log.at(-1)?.n || 0) + 1, round: fight().round, asked: page.did, mode: page.mode, prose: words, lines: [] });
     else if (log.length && !log.at(-1).prose && page.source !== "deterministic" && !log.at(-1).intro) log.at(-1).prose = words;
   }

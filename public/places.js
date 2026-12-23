@@ -78,6 +78,8 @@
   'b4-ropes':['cinderfold','cinderfold','lid','casting'],'b4-lid':['lid','lid','lid','casting'],'b4-parting':['casting','casting','lid','casting']
  };
 
+ // The fights of Book One, which has no chapters of its own.
+ const FIGHTS={'Ambush on the Bell Road':'forest',"The Snare-Keeper's Pack":'hollow','The Hollow Court':'court','The Bell Beneath Briarwatch':'bellvault:ringing','The Traitor at the Bell':'bellvault:ringing'};
  // For adventures written during play, whose ids say nothing: the first line that matches the place's own words.
  const WORDS=[
   [/proving ground|echo court|\btrials?\b|\barena\b/,'trial'],[/north door/,'northdoor'],[/hall of legends|north road|north face|\bsaddle\b/,'peaks'],
@@ -106,10 +108,12 @@
 
  function find(view){
   const scene=view.scene||{},world=view.world||{},id=typeof scene.id==='string'?scene.id:'',active=world.activeQuest,fight=String(view.combat?.name||'');
-  // Fights that borrow a town's page but are not fought in its square.
+  // Fights that borrow a town's page but are not fought in its square: a bounty, practice, or one gone back to after a rescue.
   if(/^the echo court/i.test(fight))return 'trial';
+  if(has(FIGHTS,fight||scene.lostFight))return FIGHTS[fight||scene.lostFight];
   const townPage=id.startsWith('town-')?id.slice(5):null;
   if(/^bounty\b/i.test(fight))return has(BOUNTIES,townPage||world.townId)?BOUNTIES[townPage||world.townId]:'road';
+  if(fight&&townPage&&active){const at=byQuest(active,'crisis');if(at)return at;}
   // A lost fight is shown where it was lost.
   if(scene.defeat||id==='defeat'){
    const lost=byQuest(active,'crisis')||byWords(scene.location);if(lost)return lost;

@@ -1275,14 +1275,17 @@ function combatResolutionStatus(state,events=[]){
   return null;
 }
 
+// How the latest fight ended, for the page that tells it: read once, by the move that ended it.
+let ended=null;
 function finishCombat(state,result,rng,events){
   const c=state.combat;if(!c)return;
   const encounter=ENCOUNTERS[c.encounterId];syncCombatBack(state);
   const name=c.name;state.combat=null;
+  ended={name,result:encounter.practice?'practice':result,kind:encounter.practice?'practice':encounter.bounty?'bounty':Special.of(encounter)?'special':'story',from:events.length};
   if(encounter.practice){
     const snapshot=state.world.practiceSnapshot;
     if(snapshot){state.player=deepClone(snapshot.player);state.party=deepClone(snapshot.party);delete state.world.practiceSnapshot;enterNode(state,snapshot.nodeId,events);}
-    events.push({type:'practice',tone:'neutral',text:`Practice ended (${result}). HP, resources, consumables and inventory were restored to the pre-practice snapshot. No XP or gold awarded.`});return;
+    events.push({type:'practice',tone:'neutral',text:`Practice is over. Everyone’s health, skills and supplies are as they were before.`});return;
   }
   // Effects with combat-only timing must never leak into later encounters.
   for(const a of G.actors(state))a.conditions=(a.conditions||[]).filter(x=>['poisoned','poisonWard','blessed','coating'].includes(x.id));
@@ -1303,7 +1306,7 @@ function finishCombat(state,result,rng,events){
     if(result==='retreat')W.recover(state,events,extensionApi());else enterNode(state,'defeat',events);
     return;
   }
-  for(const a of G.actors(state))if(a.hp<=0){a.hp=1;a.deathSaves={successes:0,failures:0,stable:false};events.push({type:'heal',tone:'good',text:`${a.name} is stabilised at 1 HP after the encounter.`});}
+  for(const a of G.actors(state))if(a.hp<=0){a.hp=1;a.deathSaves={successes:0,failures:0,stable:false};events.push({type:'heal',tone:'good',text:`${a.name} gets back up after the fight, with 1 HP.`});}
   if(encounter.questId){
     const qid=encounter.questId;
     state.story.flags[`method:${qid}`]=result==='objective'?'objective':'force';
@@ -1354,11 +1357,12 @@ function advanceAutomaticTurns(state, rng, events) {
 }
 
 function resolveCombatAction(state, action, rng, events) {
+  ended = null;
   const result = resolvePlayerCombatAction(state, action, rng, events);
   const status = state.combat?.active ? combatResolutionStatus(state,events) : null;
   if (status) finishCombat(state, status, rng, events);
   syncCombatBack(state);
-  return result;
+  return ended ? { ...result, fight: ended } : result;
 }
 
 function actionTargetOptions(state, targetKind) {
@@ -1447,7 +1451,7 @@ function combatActionView(state) {
   // Below the stair (Book Three) there is no town: a retreat falls back to the last safe ledge (src/world.js recover).
   const special=Boolean(ENCOUNTERS[state.combat.encounterId].special);
   const ledge=!ENCOUNTERS[state.combat.encounterId].practice&&!ENCOUNTERS[state.combat.encounterId].bounty&&!special&&W.atLedge(state);
-  actions.push({id:'retreat',name:special?'Fall back':ledge?'Fall back to the ledge':'Retreat to town',cost:'free',targetKind:'none',targets:[],description:special?'Break off the hunt and fall back to the chapter. Costs nothing but health; you can hunt it again.':ENCOUNTERS[state.combat.encounterId].practice?'End practice and restore the full pre-practice state.':ENCOUNTERS[state.combat.encounterId].bounty?'Give up the bounty and go home. Costs a tenth of your gold; XP and equipment are kept.':ledge?'Withdraw to the last safe ledge, rest there, then go back to this fight. Costs 25% of current gold; XP and equipment are kept.':'Withdraw and return to safety. Rescue costs 25% of current gold; XP and equipment are preserved. Retry after preparation.'});
+  actions.push({id:'retreat',name:special?'Fall back':ledge?'Fall back to the ledge':'Retreat to town',cost:'free',targetKind:'none',targets:[],description:special?'Break off the hunt and fall back to the chapter. Costs nothing but health; you can hunt it again.':ENCOUNTERS[state.combat.encounterId].practice?'End the practice. Everything is as it was before.':ENCOUNTERS[state.combat.encounterId].bounty?'Give up the bounty and go home. It costs a tenth of your gold. You keep everything else.':ledge?'You get away to the last safe ledge, and can come back to this fight after a rest. It costs a quarter of your gold. You keep everything else.':'You get away. It costs a quarter of your gold. You keep everything else, and the fight waits until you come back to it.'});
   actions.push({ id: "end-turn", name: "End Turn", cost: "free", targetKind: "none", description: "Resolve all companion and enemy turns until your next initiative." });
 
   for(const action of actions){

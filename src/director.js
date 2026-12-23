@@ -13,6 +13,7 @@
 const { SKILLS, ITEMS, STORY_NODES, ENCOUNTERS, ENEMIES, CLUES } = require('./content');
 const { QUESTS, TOWNS, installQuest, trialFraming, townPage, standing } = require('./expansion');
 const P = require('./progression');
+const { taken } = require('./decisions');
 const { VOICE_RULE } = require('./companion-voice');
 const XP = require('./xp');
 const Book = require('./book');
@@ -354,7 +355,7 @@ function availability(state) {
   // A town a story choice has emptied (Book Three's Vell) has nobody left to ask.
   const here = TOWNS[STORY_NODES[state.story.nodeId].townId];
   if (here && townPage(state, here.id)?.emptied) return `There is nobody left in ${here.name} to ask for work. Ask in another town.`;
-  if (openAdventures(state).length >= OPEN_LIMIT) return 'An adventure written for you is already waiting. Finish it or dismiss it before asking for another.';
+  if (openAdventures(state).length >= OPEN_LIMIT) return 'An adventure written for you is already waiting. Finish it or turn it down before asking for another.';
   return null;
 }
 
@@ -544,7 +545,7 @@ function prompt(state, { hint = '', journal = '', instructions = '', trial = fal
   const w = state.world;
   const completed = Object.entries(w.completed || {}).map(([id, r]) => {
     const q = quest(state, id);
-    const chosen = (q?.decisions || []).filter(x => state.story.flags[x.flag]).map(x => x.label);
+    const chosen = q ? taken(state, q).map(x => x.label) : [];
     const aftermath = id === 'bell' ? bellAftermath(state.story.flags) : null;
     return { name: q?.name || r.name || (id === 'bell' ? 'The Bell Beneath Briarwatch' : id), resolved: r.quality, decision: chosen[0] || null, day: r.day, ...(aftermath ? { aftermath: aftermath.join(' ') } : {}) };
   });

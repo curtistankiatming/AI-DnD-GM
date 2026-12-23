@@ -106,13 +106,13 @@ test('sending while another move is under way never clears the draft or sends it
   await page.press(page.$('#saveQuickBtn'));await writing(page);await page.key('Enter',{},page.$('#actionInput'));
   assert.equal(page.sent.some(x=>x.path==='/api/chat'),false);assert.equal(page.$('#actionInput').value,'My next message');
   await release();assert.equal(page.$('#actionInput').value,'My next message');
-  await page.key('Enter',{},page.$('#actionInput'));assert.equal(page.sent.filter(x=>x.path==='/api/chat').length,1);assert.equal(page.$('#actionInput').value,'');
+  await page.key('Enter',{},page.$('#actionInput'));assert.equal(page.sent.filter(x=>x.path==='/api/chat').length,1);assert.equal(page.$('#actionInput')?.value||'','','the message has gone');
 });
 test('a message that was refused or never arrived comes back to the box',async()=>{
   for(const how of ['refused','lost']){
     const page=await boxOpen({game:newGame(),routes:how==='refused'?{'/api/chat':refuse('The AI game master has no key yet.')}:{}});if(how==='lost')page.fail('/api/chat');
     await writing(page);await page.press(page.$('#actionSubmitBtn'));assert.equal(page.sent.filter(x=>x.path==='/api/chat').length,1);
-    assert.equal(page.$('#actionInput').value,'My next message',how);assert.ok(page.text('#toastRegion'),how+' is said out loud');
+    assert.equal(page.$('#actionInput').value,'My next message',how);assert.ok(page.text('#toastRegion')||page.text('#adventureComposer .receipt'),how+' is said out loud');
   }
 });
 test('a draft survives a fight that starts and a fight that ends around it',async()=>{
@@ -176,6 +176,7 @@ test('the Lantern Road draws its own answers, and never says that a fight is on'
   const page=await openPage({game:E.resolveAction(newGame(),{type:'road',optionId:'start'},()=>.5).state});
   assert.match(page.text('#roadScenario'),/Lantern Road/);assert.ok(page.$$('#roadScenario .choice').length>2);assert.doesNotMatch(page.text('#workspace-adventure'),/combat|the fight/i);
   await page.press(page.$('#roadScenario .choice'));const sent=page.sent.find(x=>x.path==='/api/chat').body.request;assert.match(sent.text,/^road:/);
+  assert.equal(page.$('#chatPending'),null,'the card shows its chance, so nothing is asked twice');assert.equal(page.state.chat.pending,null);assert.match(page.text('#storyDid'),/Ask Tamsin/);
   await page.press('Set this tale aside for now');assert.equal(page.sent.at(-1).body.request.text,'/pause');
 });
 test('a choice shows its chance, who rolls it and what is needed; a locked one says why and cannot be pressed',async()=>{

@@ -10,6 +10,7 @@ const Improvise=require('./improvise');
 const Director=require('./director');
 const Chronicle=require('./chronicle');
 const Telling=require('./telling');
+const {taken,chosen,everybody}=require('./decisions');
 const {people:PEOPLE}=require('./data/people.json');
 // How a finished adventure was settled, in words for the player.
 const SETTLED={peaceful:'Settled without a fight.',objective:'Won by getting the job done in the middle of the fight.',force:'Won by fighting.',costly:'Settled, at a cost.'};
@@ -20,8 +21,6 @@ function consequence(state,text){
   return {text:dialogueText(lines),lines:lines.map(l=>l.narration?{narration:l.narration}:{speaker:l.speaker,speakerId:l.speakerId||'',text:l.text})};
 }
 // ---- What this save has lived through, for the records written by hand below and in src/data/people.json.
-// A page is left behind once a choice on it was made ("page", or "page>choice" for one choice of it).
-const chosen=(state,page)=>{const [node,choice]=page.split('>'),made=state.story?.completedChoices?.[node];return Array.isArray(made)&&(choice?made.includes(choice):made.length>0);};
 const holds=(state,{done,seen,when,book})=>(!book||Book.reads(state,book))&&(!done||Boolean(state.world?.completed?.[done]))&&(!seen||chosen(state,seen))&&lineApplies(state,{when});
 const firstOf=(state,lines)=>lines.find(l=>holds(state,l));
 // The people the party has met, each with the latest thing worth knowing about them.
@@ -33,20 +32,6 @@ const YOU=[[/\b(T|t)he hero's\b/g,(m,t)=>t==='T'?'Your':'your'],[/\b(T|t)he hero
 const toYou=text=>YOU.reduce((t,[from,to])=>t.replace(from,to),text);
 
 // ---- Decisions
-// The answers a chapter ended with. The page keeps the one that was taken. Older saves kept only its flag, which several
-// answers of a chapter may share: then the one that fits the save best is told, and never all of them.
-function taken(state,quest){
-  const all=quest.decisions||[],known=all.filter(d=>chosen(state,`q-${quest.id}-after>${d.id}`));
-  if(known.length)return known;
-  const flags=state.story?.flags||{},ids=everybody(state),best=new Map();
-  for(const d of all){
-    if(!flags[d.flag])continue;
-    const r=d.requires||{},fit=Object.entries(d.setFlags||{}).filter(([k,v])=>flags[k]===v).length+(!r.companion||ids.includes(r.companion))+(!r.absent||!ids.includes(r.absent))+(r.flagsAll||[]).every(k=>flags[k])+(r.flagsNone||[]).every(k=>!flags[k]);
-    if(!(best.get(d.flag)?.fit>=fit))best.set(d.flag,{d,fit});
-  }
-  return [...best.values()].map(x=>x.d);
-}
-const everybody=state=>[...new Set([...(state.party||[]),...Object.values(state.world?.away||{}).map(a=>a?.member)].filter(Boolean).map(m=>m.id))];
 // The save as it was when a decision was taken: a companion who left for a chapter, or came back since, was there or was
 // not. Who was there is kept from the first time the decision is written down (company). In a save from before that,
 // everybody who has ever walked along counts as having been there.

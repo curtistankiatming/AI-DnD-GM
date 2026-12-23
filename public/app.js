@@ -67,13 +67,15 @@ async function api(path, options = {}) {
 }
 
 // ---------------------------------------------------------------- messages
-function announce(text) { const node = byId("workspaceAnnouncement"); node.textContent = ""; window.setTimeout(() => { node.textContent = text; }, 30); }
+// Read aloud by a screen reader. An open sheet silences the page behind it, so it carries a line of its own.
+function announce(text) { const node = [...document.querySelectorAll("dialog[open] .sheet-status")].pop() || byId("workspaceAnnouncement"); node.textContent = ""; window.setTimeout(() => { node.textContent = text; }, 30); }
 
 function toast(message, tone = "neutral") {
   const region = byId("toastRegion");
   while (region.children.length >= 2) region.firstElementChild.remove(); // never a wall of messages on a phone
   const item = h("div.toast", { data: { tone } }, message);
   region.append(item);
+  if (document.querySelector("dialog[open]") && region.showPopover) { region.popover = "manual"; if (region.matches(":popover-open")) region.hidePopover(); region.showPopover(); } // above the sheet
   announce(message);
   window.setTimeout(() => item.classList.add("is-leaving"), 4200);
   window.setTimeout(() => item.remove(), 4600);
@@ -81,7 +83,7 @@ function toast(message, tone = "neutral") {
 
 // The answer to a press appears beside what was pressed. A row that can hold it carries data-row.
 let pressed = null; // { node, key, row }
-let receipt = null; // { text, tone, row, shown }
+let receipt = null; // { text, tone, row, asked, shown }
 document.addEventListener("click", (event) => {
   const node = event.target.closest?.("button, summary, select");
   if (node) pressed = { node, key: node.dataset.key || node.id || "", row: node.closest("[data-row]")?.dataset.row || "" };
@@ -89,8 +91,10 @@ document.addEventListener("click", (event) => {
 document.addEventListener("change", (event) => { if (event.target.matches?.("select, input")) pressed = { node: event.target, key: event.target.dataset.key || event.target.id || "", row: event.target.closest("[data-row]")?.dataset.row || "" }; }, true);
 
 function setReceipt(text, tone = "good") {
-  receipt = text ? { text, tone, row: pressed?.row || "" } : null;
+  receipt = text ? { text, tone, row: pressed?.row || "", asked: pressed?.asked || "" } : null;
 }
+// A typed question has no button: its answer belongs in the row it was typed in, under the question.
+function answerAt(row, asked) { pressed = { node: null, key: "", row, asked }; }
 function placeReceipt() {
   for (const old of document.querySelectorAll(".receipt")) old.remove();
   if (!receipt) return;
@@ -99,7 +103,9 @@ function placeReceipt() {
   const { text, tone } = receipt;
   if (row) {
     const words = window.BriarwatchPassage.plain(text);
-    row.append(h("p.receipt", { data: { tone } }, icon(tone === "good" ? "check-mark" : "info"), h("span", words + (/[.!?…]["”’]?$/.test(words) ? "" : "."))));
+    row.append(receipt.asked && tone === "good"
+      ? h("div.receipt.is-answer", { data: { tone } }, h("strong", receipt.asked), String(text).split(/\n+/).filter(Boolean).map((p) => h("p", p)))
+      : h("p.receipt", { data: { tone } }, icon(tone === "good" ? "check-mark" : "info"), h("span", words + (/[.!?…]["”’]?$/.test(words) ? "" : "."))));
     if (!receipt.shown) announce(text);
     receipt.shown = true;
   } else { const late = receipt.shown; receipt = null; if (!late) toast(text, tone); } // its row has gone since: it was read there
@@ -137,7 +143,7 @@ function openSheet({ id, title, body, cls = "", onclose }) {
   const previous = document.activeElement;
   const heading = h("h2", { tabindex: "-1" }), inner = h("div.sheet-body");
   const dialog = h("dialog.sheet", { class: cls, id, aria: { labelledby: `${id}Title` } },
-    h("div.sheet-inner", h("header.sheet-head", heading, h("button.btn.btn-quiet.sheet-close", { onclick: () => dialog.close(), aria: { label: "Close" } }, "Close")), inner));
+    h("div.sheet-inner", h("header.sheet-head", heading, h("button.btn.btn-quiet.sheet-close", { onclick: () => dialog.close(), aria: { label: "Close" } }, "Close")), inner, h("p.sr-only.sheet-status", { role: "status" })));
   heading.id = `${id}Title`;
   const sheet = {
     dialog,
@@ -188,7 +194,7 @@ function drawPoster() {
   patch(byId("posterText"),
     h("p#sceneLocation.poster-where", scene.location),
     h("h1#sceneTitle.poster-title", scene.title),
-    scene.objective ? h("p#sceneObjective.poster-goal", icon("flag-objective"), h("span", srOnly("Goal: "), scene.objective)) : null,
+    scene.objective ? h("p#sceneObjective.poster-goal", icon("pennant"), h("span", srOnly("Goal: "), scene.objective)) : null,
     h("button#partySnapshot.faces", { onclick: () => go("party"), aria: { label: `${window.BriarwatchView.partySummary(view)}. Open the party page.` } },
       members.map((a) => h("span.face", { key: "face-" + a.id, data: { health: healthTone(a) } }, medallion(a), h("strong", a.hero ? a.name : firstName(a.name)), h("small", a.hp <= 0 ? "Down" : `${a.hp}/${a.maxHp}`)))));
 }
@@ -215,7 +221,7 @@ function drawTabs() {
   patch(byId("topbarActions"),
     h("span.purse", { title: "Your gold" }, icon("two-coins"), srOnly("Gold: "), number(view.player.gold)),
     h("button.btn.btn-quiet#saveQuickBtn", { onclick: () => sessionUI.quickSave(), title: `Keep a named save as “${saveSlot || "a new name"}”` },
-      icon("save"), h("span#saveStatus", { data: { dirty: kept.dirty } }, !kept.dirty ? "Saved" : auto ? "Autosaved" : "Not saved")));
+      icon("ribbon"), h("span#saveStatus", { data: { dirty: kept.dirty } }, !kept.dirty ? "Saved" : auto ? "Autosaved" : "Not saved")));
 }
 byId("workspaceNav").addEventListener("keydown", (event) => {
   const tabs = [...byId("workspaceNav").children], at = tabs.indexOf(document.activeElement), next = window.BriarwatchView.nextIndex(event.key, at, tabs.length);
@@ -264,9 +270,17 @@ function openPages() {
   try { const kept = JSON.parse(store.get(PAGES) || "null"); pages = kept?.game === gameKey() && Array.isArray(kept.pages) ? kept.pages : []; } catch { pages = []; }
 }
 const page = () => pages[pages.length - 1] || null;
-function addPage(payload, { did = "", mode = "" } = {}) {
-  const n = payload.narration || {}, before = page(), scene = view.scene;
-  const made = window.BriarwatchPassage.compose({ text: n.text, events: payload.events || [], lastOutcome: scene.lastOutcome, heading: `${scene.act}: ${scene.title}`, foes });
+// What the hero owns and can do, before and after a move: the page counts what was won from the difference.
+const standing = () => ({ scene: view.scene?.id, fight: Boolean(view.combat?.active), level: view.player?.level, gold: view.player?.gold || 0, xp: view.player?.xp || 0, skills: skillNames() });
+const skillNames = () => { const p = view.progression || {}; return [...(p.techniques || []), ...(p.job?.skills || []).filter((x) => x.learnt)].map((x) => x.name); };
+// Who left a fight badly hurt, in words.
+const badlyHurt = () => partyMembers().filter((a) => a.hp / Math.max(1, a.maxHp) < .5).map((a) => `${a.hero ? "You" : firstName(a.name)} ${a.hp} of ${a.maxHp}`);
+function addPage(payload, { did = "", mode = "", was = null } = {}) {
+  const n = payload.narration || {}, before = page(), scene = view.scene, fight = (was?.fight && !view.combat && payload.result?.fight) || null;
+  const gained = fight ? { xp: view.player.xp - was.xp, gold: view.player.gold - was.gold, hurt: badlyHurt(), ...(view.world?.town ? { place: view.world.town.name } : { place: scene.title, at: "at" }) } : {};
+  const made = window.BriarwatchPassage.compose({ text: n.text, events: (payload.events || []).filter((e) => e.type !== "level"), lastOutcome: scene.lastOutcome, heading: `${scene.act}: ${scene.title}`, foes, fight, gained });
+  if (fight) did = ""; // the strip says what was fought; the last blow is not the news
+  if (was && view.player.level > was.level) made.level = { to: view.player.level, skills: skillNames().filter((x) => !was.skills.includes(x)) };
   const next = { ...made, id: `${state.turnCount || 0}-${Date.now().toString(36)}`, did, mode, source: n.source || "", text: n.text || "", scene: scene.id, title: scene.title, location: scene.location, turn: state.turnCount || 0 };
   // Opening the same page again after a reload is not a new page.
   if (before && !did && before.text === next.text && before.scene === next.scene) return before;
@@ -278,7 +292,7 @@ let foes = []; // names of the enemies in the latest fight, so their hits read a
 // ---------------------------------------------------------------- playing a move
 const roomy = (payload) => payload.narration?.receipt === true;
 function ingestPayload(payload, { played = true, action = null, did = "", mode = "", quiet = false } = {}) {
-  const was = view ? { scene: view.scene?.id, fight: Boolean(view.combat?.active), level: view.player?.level } : null;
+  const was = view ? standing() : null;
   if (payload.state) state = payload.state;
   if (payload.view) view = payload.view;
   if (view?.combat?.active) foes = view.combat.actors.filter((a) => a.team === "enemy").map((a) => a.name);
@@ -293,10 +307,14 @@ function ingestPayload(payload, { played = true, action = null, did = "", mode =
   if (played && payload.state && !browserKeeps) sessionUI.played("autosave");
   const fight = Boolean(view.combat?.active), moved = was && was.scene !== view.scene.id, started = fight && !was?.fight, ended = was?.fight && !fight;
   const combatTurn = action?.type === "combat" && fight && !started;
-  if (roomy(payload) && !started && !ended) { setReceipt(payload.narration.text, "good"); render(); }
+  if (played && payload.result?.kind === "clarification" && payload.narration?.source === "deterministic" && page()) {
+    // The game only asks whether it understood: the question stands on the page being read, and is not a page itself.
+    state.lastNarration = page().text; setReceipt(""); render();
+    const asks = byId("chatPending"); asks?.scrollIntoView({ block: "center" }); asks?.focus({ preventScroll: true });
+  } else if (roomy(payload) && !started && !ended) { setReceipt(payload.narration.text, "good"); render(); }
   else if (payload.narration) {
     setReceipt("");
-    addPage(payload, { did, mode });
+    addPage(payload, { did, mode, was: played ? was : null });
     if (!played) { render(); }
     else if (combatTurn || quiet) render();
     else { const from = current; if (current !== "adventure") go("adventure", { top: true }); else render(); screens.adventure?.land?.({ moved: moved || from !== "adventure", started, ended }); }
@@ -336,8 +354,9 @@ async function sendAction(action, options = {}) {
     const option = view.progression?.specializationOptions?.find((x) => x.id === action.specializationId);
     if (option) {
       asking = true;
+      const skill = option.skills?.[0], firstSkill = skill ? `It starts with ${skill.name}. ${window.BriarwatchCombat?.power?.(option, view.player) || skill.description}` : option.description;
       try {
-        const answer = await askSessionDecision({ title: `Become ${/^[aeiou]/i.test(option.name) ? "an" : "a"} ${option.name}?`, message: `${option.description}\n\nThis is permanent for this save. It also decides your later jobs${option.third ? `: ${option.third} at level 40 and ${option.fourth} at level 70` : ""}.`, choices: [["cancel", "Keep deciding"], ["confirm", `Choose ${option.name}`]] });
+        const answer = await askSessionDecision({ title: `Become ${/^[aeiou]/i.test(option.name) ? "an" : "a"} ${option.name}?`, message: `${option.style || ""} ${firstSkill}`.trim() + `\n\nYou cannot change it later. It also decides your later jobs${option.third ? `: ${option.third} at level 40 and ${option.fourth} at level 70` : ""}.`, choices: [["cancel", "Keep deciding"], ["confirm", `Choose ${option.name}`]] });
         if (answer !== "confirm" || !still_()) return null;
       } finally { asking = false; }
     }
@@ -422,7 +441,7 @@ window.Game = {
   get busy() { return busy; }, get busyMode() { return busyMode; }, get current() { return current; }, get pages() { return pages; }, get page() { return page(); },
   get saves() { return saveInfo; }, get saveSlot() { return saveSlot; }, get browserKeeps() { return browserKeeps; }, get foes() { return foes; },
   send: sendAction, ingest: ingestPayload, go, render, art, paintPlace, screen(id, screen) { screens[id] = screen; },
-  toast, announce, ask: askSessionDecision, sheet: openSheet, waitingChoices, partyMembers, receipt: setReceipt,
+  toast, announce, ask: askSessionDecision, sheet: openSheet, waitingChoices, partyMembers, receipt: setReceipt, answerAt,
   markUnread() { unread = true; }, store, settings, phone, still, session: sessionUI, api, setBusy
 };
 settings.apply();

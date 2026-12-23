@@ -190,7 +190,7 @@
     if (c.roadAvailable && r?.phase !== "complete") out.push(B.deed({ key: "tale-road", picture: "old-lantern", title: "Lantern Road", note: "a short tale",
       about: ["Tamsin's medicine wagon has lost a wheel at the east gate, and the old mill infirmary is waiting for it.", h("p.soft", "Pays 120 XP and up to 25 gold.")],
       doing: button(r ? "Pick it up again" : "Go to the east gate", say("/journey", "Go to the east gate"), r ? { aria: { label: "Pick it up again: Lantern Road" } } : {}) }));
-    if (r?.phase === "complete" && r.options?.length) out.push(B.deed({ key: "tale-road", picture: "herbs-bundle", title: "Tamsin's thanks", about: [r.options[0].description.split(":")[0] + ": a bundle of Medicinal Herbs."], doing: button("Collect the herbs", say("road:" + r.options[0].id, r.options[0].label)) }));
+    if (r?.phase === "complete" && r.options?.length) out.push(B.deed({ key: "tale-road", picture: "herbs-bundle", title: "Tamsin's thanks", about: [r.options[0].description.split(":")[0] + ": a bundle of Medicinal Herbs."], doing: button("Collect the herbs", () => void window.BriarwatchChat.send("road:" + r.options[0].id, { pressed: true, mode: "action", did: r.options[0].label })) }));
     return out;
   }
   function board() {

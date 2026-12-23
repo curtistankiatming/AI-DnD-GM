@@ -59,8 +59,9 @@ for(const trade of [0,19,20])test('delivery separates party reputation, capped d
   assert.equal(p.ownership.herbGift,'offered-not-collected');
   assert.equal(out.state.chat.road.cacheClaimed,false);
   assert.equal(out.state.player.xp,before.player.xp+120);assert.equal(out.state.player.gold,before.player.gold+25);
-  assert.match(out.result.canonical,/Your party’s trade reputation/);
-  if(trade===20){assert.match(out.result.canonical,/unchanged/);assert.doesNotMatch(out.result.canonical,/reputation rises by 1/);}
+  // Whose good name it is, what Tamsin thinks, and a gift that is still to be collected: three things, told apart.
+  (change?assert.match:assert.doesNotMatch)(out.result.canonical,/the traders of Briarwatch .* speak well of you/);
+  assert.match(out.result.canonical,/Tamsin says there will be a bundle of herbs/);
   assert.match(req.system,/offered.*collected/i);
   assert.ok(req.system.length+req.prompt.length<=cfg.contextChars);
 });

@@ -83,7 +83,7 @@ test("HTTP application serves UI, sessions, actions, and save lifecycle", { time
   for (const file of [...wanted]) {
     const answer = await fetch(baseUrl + file), body = await answer.text();
     assert.equal(answer.status, 200, file);
-    assert.match(answer.headers.get("content-type"), file.endsWith(".css") ? /css/ : /javascript/, file);
+    assert.match(answer.headers.get("content-type"), file.endsWith(".css") ? /css/ : file.endsWith(".woff2") ? /font\/woff2/ : /javascript/, file);
     for (const [, font] of body.matchAll(/url\("(\/fonts\/[\w.-]+)"\)/g)) assert.equal((await fetch(baseUrl + font)).status, 200, font);
   }
 

@@ -3,11 +3,12 @@ const M=require('./chat-memory');
 const S=require('./road-state');
 const R=require('./rules');
 const Gear=require('./gear');
+const {rolled,shown}=require('./courier-scene');
 const TITLE='Lantern Road: A Promise in the Rain';
 const NODES={
-  wagon:{id:'lantern-road-wagon',title:'A Wheel in the Mud',location:'Briarwatch east gate',objective:'Get Tamsin’s medicine wagon moving. Decide whether to carry her sealed letter.',opening:'Tamsin Reed kneels beside a broken wagon wheel. Medicine for the old mill infirmary is packed under a tarpaulin. She can lend a repair tool, hire a wheelwright for 8 gold, or wait for the civic crew. A sealed letter rests in her hand. The delivery is urgent, but taking the slower route never blocks the adventure.'},
-  crossing:{id:'lantern-road-crossing',title:'The Flooded Mill Crossing',location:'Lantern Brook',objective:'Find a safe crossing for the medicine. Earlier repairs and Tamsin’s trust affect your options.',opening:'Lantern Brook has risen over the stepping stones. A narrow ferry strains against its mooring; upstream posts could anchor a rope. Tamsin keeps the medicine above the water. You can study the current, rig a crossing with your own rope, negotiate passage, or wait for a public raft.'},
-  infirmary:{id:'lantern-road-infirmary',title:'The Infirmary Door',location:'Old mill infirmary',objective:'Deliver the medicine and settle your promise. Medical help is optional.',opening:'Sister Iona opens the mill door. Dry benches and patients wait inside. The medicine has arrived at the infirmary; you must still hand it over. If you accepted Tamsin’s letter, its seal and your promise now matter. You may help sort the supplies before reporting the delivery.'}
+  wagon:{id:'lantern-road-wagon',title:'A Wheel in the Mud',location:'Briarwatch east gate',objective:'Get Tamsin’s medicine wagon moving, and decide whether to carry her sealed letter.',opening:'Tamsin Reed kneels beside a broken wagon wheel. Medicine for the old mill infirmary is packed under a tarpaulin. She can lend a repair tool, hire a wheelwright for 8 gold, or wait for the civic crew. A sealed letter rests in her hand. People are waiting for what is in that wagon.'},
+  crossing:{id:'lantern-road-crossing',title:'The Flooded Mill Crossing',location:'Lantern Brook',objective:'Find a safe crossing for the medicine. What you did for Tamsin at the wagon counts here.',opening:'Lantern Brook has risen over the stepping stones. A narrow ferry strains against its mooring; upstream posts could anchor a rope. Tamsin keeps the medicine above the water. You can study the current, rig a crossing with your own rope, negotiate passage, or wait for a public raft.'},
+  infirmary:{id:'lantern-road-infirmary',title:'The Infirmary Door',location:'Old mill infirmary',objective:'Hand over the medicine, and the letter if you carry it.',opening:'Sister Iona opens the mill door. Dry benches and patients wait inside. The crates are at her feet, and she has not yet dared to open one. If you carry Tamsin’s letter, this is where it was going.'}
 };
 function register(nodes){for(const n of Object.values(NODES))nodes[n.id]={...n,act:TITLE,sideStory:true,safeRest:false,choices:[]};}
 function current(state){return M.ensure(state).road;}
@@ -27,35 +28,43 @@ function facts(state){
   out.push(`Tamsin’s trust: ${r.trust}. Delay: ${r.delay} (3 or more means a delayed delivery).`);
   return out;
 }
+// The same facts in the player's words, for the page.
+function known(state){
+  const r=current(state);if(!r)return [];
+  return [r.axleKnown?'The axle broke from old rot. Nobody cut it.':r.rumorHeard?'Somebody on the road blames bandits for the wagon. Nobody has seen proof.':'',
+    r.riverKnown?'Upstream the posts are sound and the water is slow.':'',
+    ({active:'You promised to bring Tamsin’s letter to Iona unopened.',broken:'You opened Tamsin’s letter.'})[r.promise]||'',
+    r.phase==='complete'?'':r.delay>=3?'The medicine will be late now, and Iona can pay less for it.':r.delay?'You have lost some time. Lose much more and the medicine will be late.':''].filter(Boolean);
+}
 function options(state,api){
   const r=current(state);if(!r)return [];
-  if(r.phase==='complete')return home(state)&&r.trust>0&&!r.cacheClaimed?[{id:'cache',label:'Collect Tamsin’s promised medicinal herbs',description:'One-time follow-up: receive one Medicinal Herbs bundle. No gold or XP is charged.'}]:[];
+  if(r.phase==='complete')return home(state)&&r.trust>0&&!r.cacheClaimed?[{id:'cache',label:'Collect Tamsin’s promised medicinal herbs',description:'She said she would keep a bundle for you, and she has.'}]:[];
   if(!present(state)||r.rewardClaimed)return [];
   const o=[];
   const add=d=>{if(!r.attempted.includes(d.id))o.push(d);};
   if(r.phase==='wagon'){
-    add({id:'rumor',label:'Ask Tamsin what people say happened',detail:'Hear the roadside rumor. Dialogue supplies a lead, not proof; no roll or cost.'});
+    add({id:'rumor',label:'Ask Tamsin what people say happened',detail:'She will tell you what she heard. It may not be true.'});
       if(r.promise==='none'){
-        add({id:'promise',label:'Promise to deliver Tamsin’s letter unopened',detail:'Accept a recorded promise and gain 1 trust. Breaking the seal later breaks the promise. No automatic payment.'});
-        add({id:'decline',label:'Decline the sealed-letter request',detail:'No obligation or trust penalty. The medicine delivery remains available.'});
+        add({id:'promise',label:'Promise to deliver Tamsin’s letter unopened',detail:'She will trust you more for it. The promise is broken if you break the seal.'});
+        add({id:'decline',label:'Decline the sealed-letter request',detail:'She will not hold it against you, and the medicine still needs taking.'});
       }
     if(r.wagon==='blocked'){
-      add({id:'inspect',label:'Inspect the broken axle',detail:'Investigation DC 10. Success identifies the cause and lowers repair DC by 2; failure costs one delay but leaves repair and civic help available.',skill:'investigation',dc:10});
-      add({id:'repair',label:'Repair the wagon in exchange for help at the crossing',detail:`One repair attempt, using Tamsin’s loaned tools. ${readyHelper(state,'orin')?'Orin can brace the axle; DC reduced by 1. ':''}Success earns 1 trust and makes departure available; failure adds one delay. No gold is spent.`,skill:'athletics',dc:12-(r.axleKnown?2:0)-(readyHelper(state,'orin')?1:0)});
-      if(state.player.gold>=8)add({id:'pay-repair',label:'Pay a wheelwright 8 gold',detail:'Guaranteed repair, exactly 8 gold. No trust gain; choose this instead of taking a skill risk.',gold:8});
-      add({id:'crew-repair',label:'Wait for the civic repair crew',detail:'Guaranteed repair, free. Adds 2 delay. No repeating rolls and no money required.'});
-    }else add({id:'depart',label:'Depart with the repaired medicine wagon',detail:'Travel to the crossing. No additional roll, charge or XP for this transition.'});
+      add({id:'inspect',label:'Inspect the broken axle',detail:'If you see why it broke, mending it gets easier. If you do not, you have lost some time.',skill:'investigation',dc:10});
+      add({id:'repair',label:'Repair the wagon in exchange for help at the crossing',detail:`You have one try, with Tamsin’s own tools. ${readyHelper(state,'orin')?'Orin braces the axle, which makes it a little easier. ':''}She will trust you more if it holds. If it does not, you have lost some time.`,skill:'athletics',dc:12-(r.axleKnown?2:0)-(readyHelper(state,'orin')?1:0)});
+      if(state.player.gold>=8)add({id:'pay-repair',label:'Pay a wheelwright 8 gold',detail:'No roll. The wheel is mended properly and at once.',gold:8});
+      add({id:'crew-repair',label:'Wait for the civic repair crew',detail:'No roll, and it costs nothing but time: the medicine will be a good while later.'});
+    }else add({id:'depart',label:'Depart with the repaired medicine wagon',detail:'The road goes on to Lantern Brook.'});
   }
   if(r.phase==='crossing'){
-    add({id:'scout',label:'Study the current and upstream posts',detail:'Survival DC 10. Success lowers the rope-crossing DC by 2. Failure adds one delay; other routes remain available.',skill:'survival',dc:10});
-    if(api.hasItem(state,'silk-rope'))add({id:'rope',label:'Rig a medicine crossing with your rope',detail:'Uses your owned rope as a reusable tool; it is not consumed. Failure costs up to 2 HP and one delay. The public raft remains available.',skill:'athletics',dc:12-(r.riverKnown?2:0),tools:['silk-rope']});
-    add({id:'ferry',label:'Negotiate ferry passage for the medicine',detail:`Persuasion DC ${13-Math.max(0,r.trust)}: prior trust lowers difficulty. Success crosses free; failure adds one delay.`,skill:'persuasion',dc:13-Math.max(0,r.trust)});
-    add({id:'raft',label:'Wait for the public relief raft',detail:'Guaranteed safe crossing, free. Adds 2 delay. The medicine is not lost.'});
+    add({id:'scout',label:'Study the current and upstream posts',detail:'If you read the water right, crossing by rope gets easier. If you do not, you have lost some time.',skill:'survival',dc:10});
+    if(api.hasItem(state,'silk-rope'))add({id:'rope',label:'Rig a medicine crossing with your rope',detail:'You keep the rope. A slip costs you 2 HP at most, and some time.',skill:'athletics',dc:12-(r.riverKnown?2:0),tools:['silk-rope']});
+    add({id:'ferry',label:'Negotiate ferry passage for the medicine',detail:`${r.trust>0?'Tamsin speaks up for you, which helps. ':''}If he agrees, you cross for nothing. If he does not, you have lost some time.`,skill:'persuasion',dc:13-Math.max(0,r.trust)});
+    add({id:'raft',label:'Wait for the public relief raft',detail:'No roll. It is safe and free, and slow: the medicine will be a good while later.'});
   }
   if(r.phase==='infirmary'){
-    if(r.promise==='active')add({id:'open-parcel',label:'Open the entrusted letter before delivery',detail:'Explicitly breaks your promise. Lose 2 Tamsin trust. Reading the letter is not permission to invent a secret reward.'});
-    add({id:'care',label:'Help Iona sort and prepare the medicine',detail:`Medicine DC ${readyHelper(state,'maren')?9:11}. ${readyHelper(state,'maren')?'Maren’s expertise lowers DC by 2. ':''}Success earns 1 trust; failure adds one delay. Delivering remains available.`,skill:'medicine',dc:readyHelper(state,'maren')?9:11});
-    add({id:'deliver',label:'Deliver the medicine and report to Iona',detail:'Complete once: 120 objective XP. Payment is 25 gold, or 15 if delay reached 3. An intact accepted letter keeps the promise and adds 1 trust. Return to Briarwatch.'});
+    if(r.promise==='active')add({id:'open-parcel',label:'Open the entrusted letter before delivery',detail:'You gave your word that you would not. Tamsin will know.'});
+    add({id:'care',label:'Help Iona sort and prepare the medicine',detail:`${readyHelper(state,'maren')?'Maren reads the labels aloud, which makes it easier. ':''}Iona and Tamsin will both think better of you. A mistake costs some time and nothing worse.`,skill:'medicine',dc:readyHelper(state,'maren')?9:11});
+    add({id:'deliver',label:'Deliver the medicine and report to Iona',detail:`Pays 120 XP and ${r.delay>=3?15:25} gold. ${r.promise==='active'?'The letter goes with it, its seal unbroken. ':''}Then you walk home to Briarwatch.`});
   }
   return o.map(d=>{const plan=d.skill?api.checkPlan(state,{check:{skill:d.skill,dc:d.dc,tools:d.tools,hero:true}}):null;
     return {...d,plan,description:(d.detail||d.description)+(plan?` Roll d20 ${R.formatSigned(plan.bonus)} vs DC ${plan.dc}${plan.advantage?' with advantage':''}${plan.disadvantage?' with disadvantage':''}.`:'')};});
@@ -64,27 +73,27 @@ function note(state,line,events){const r=current(state);r.history.push(line);r.h
 function apply(state,id,rng,events,api){
   let r=current(state);
   if(id==='start'){
-    if(!home(state))return {ok:false,error:'Start or resume Lantern Road in Briarwatch, outside combat.'};
-    if(r?.phase==='complete')return {ok:false,error:'Lantern Road is already completed; use the promised-supplies follow-up if available.'};
+    if(!home(state))return {ok:false,error:'Tamsin waits at Briarwatch’s east gate. Go there first.'};
+    if(r?.phase==='complete')return {ok:false,error:'The medicine is delivered. This story is finished.'};
     if(!r){r=S.normalize({active:true,returnNode:state.story.nodeId,trust:state.story.flags.courierHelped?1:0});M.ensure(state).road=r;}
     r.active=true;M.ensure(state).pending=null;
     if(M.ensure(state).courier)state.chat.courier.active=false;
     api.enterNode(state,NODES[r.phase].id,events);
-    const line=NODES[r.phase].opening+(state.story.flags.courierHelped&&r.history.length===0?' Tamsin has heard you helped the ferry courier and starts with 1 trust.':'');
+    const line=NODES[r.phase].opening+(state.story.flags.courierHelped&&r.history.length===0?' Tamsin has heard what you did for the courier at the ferry, and she looks at you as if that settles something.':'');
     if(!r.history.length)note(state,line,events);
     return {ok:true,kind:'chat',outcomeText:line};
   }
   if(id==='pause'){
-    if(!r||!r.active)return {ok:false,error:'No active Lantern Road journey to pause.'};
-    if(state.combat?.active)return {ok:false,error:'Resolve initiative before pausing this journey.'};
+    if(!r||!r.active)return {ok:false,error:'You are not on Lantern Road.'};
+    if(state.combat?.active)return {ok:false,error:'Finish the fight first.'};
     r.active=false;M.ensure(state).pending=null;api.enterNode(state,r.returnNode,events);
-    return {ok:true,kind:'chat',outcomeText:'Lantern Road paused. Repairs, promises and delays are retained. Resume in Briarwatch; pausing cannot reroll an attempted check.'};
+    return {ok:true,kind:'chat',outcomeText:'You leave the wagon for now. Everything stays as you left it, and the notice board in Briarwatch takes you back.'};
   }
   const choice=options(state,api).find(o=>o.id===id);
-  if(!choice)return {ok:false,error:'That Lantern Road approach is unavailable or already attempted. Nothing was spent.'};
+  if(!choice)return {ok:false,error:'You have tried that already, or it is not possible now.'};
   if(id==='cache'){
     r.cacheClaimed=true;api.addItem(state,'herb-bundle',1,events);
-    const line='Tamsin recognizes your help and gives the one promised bundle of Medicinal Herbs. This follow-up cannot be collected twice.';note(state,line,events);
+    const line='Tamsin has the bundle ready under the counter, tied with the same string as the letter. “I said I would,” she says.';note(state,line,events);
     return {ok:true,kind:'chat',outcomeText:line};
   }
   r.attempted.push(id);let success=true;
@@ -92,27 +101,27 @@ function apply(state,id,rng,events,api){
     const p=choice.plan,roll=R.rollD20(rng,p);success=roll.natural+p.bonus>=p.dc;
     if(p.usesInspiration){state.player.inspiration=Math.max(0,state.player.inspiration-1);state.player.inspirationPrepared=false;}
     Gear.spendStory(state,p);
-    events.push({type:'roll',text:`${choice.label}: ${roll.rolls.join('/')} ${R.formatSigned(p.bonus)} = ${roll.natural+p.bonus} vs DC ${p.dc}: ${success?'success':'setback'}.`});
+    events.push(rolled(state,choice,p,roll,success));
     if(!success)r.delay=Math.min(8,r.delay+1);
   }
   let line='';
-  if(id==='rumor'){r.rumorHeard=true;line=r.axleKnown?'Tamsin repeats a bandit rumor, but your inspection already established wood-rot. Do not accuse someone on that rumor.':'Tamsin says a bystander blamed bandits. She did not witness sabotage; this is an unverified lead, not established guilt.';}
-  if(id==='inspect'){r.axleKnown=success;line=success?'The axle is rotten inside, with no fresh blade cut. Neglected maintenance caused this failure, disproving the bandit rumor for this wagon.':'Mud hides the fracture. You have not established the cause. One delay is added; repair or civic help remains possible.';}
-  if(id==='promise'){r.promise='active';r.trust=Math.min(3,r.trust+1);line='You promise to deliver Tamsin’s sealed letter to Iona unopened. Tamsin gains 1 trust. The promise is active, not already fulfilled.';}
-  if(id==='decline'){r.promise='declined';line='You decline responsibility for the sealed letter. Tamsin keeps it; you can still help the medicine wagon.';}
-  if(id==='repair'){if(success){r.wagon='repaired';r.trust=Math.min(3,r.trust+1);line='The wheel holds. Tamsin accepts the repair in exchange for supporting your passage at the crossing: 1 trust gained, no gold spent.';}else line='The replacement pin bends. One delay is added; no gold is spent. Hire a wheelwright or wait for the civic crew instead of repeating the roll.';}
-  if(id==='pay-repair'){state.player.gold-=8;r.wagon='hired';line='The wheelwright completes the repair for exactly 8 gold. The wagon can now depart.';events.push({type:'world',text:'Wheelwright paid: 8 gold.'});}
-  if(id==='crew-repair'){r.wagon='crew';r.delay=Math.min(8,r.delay+2);line='The civic crew repairs the wheel without payment. Waiting adds 2 delay; the wagon can depart.';}
+  if(id==='rumor'){r.rumorHeard=true;line=r.axleKnown?'Bandits, people say. Tamsin shrugs. You have seen the axle for yourself, and it was rot.':'Bandits, somebody on the road told her. She did not see anyone herself, and she says so.';}
+  if(id==='inspect'){r.axleKnown=success;line=success?'The axle is rotten right through, and there is no cut in it anywhere. Nobody did this. It is an old wagon that nobody looked after.':'There is too much mud on the break to say what caused it, and scraping it off has cost you time.';}
+  if(id==='promise'){r.promise='active';r.trust=Math.min(3,r.trust+1);line='You give your word: the letter goes to Iona, and nobody opens it on the way. Tamsin holds on to it a moment longer before she lets go.';}
+  if(id==='decline'){r.promise='declined';line='You would rather not carry it. Tamsin puts the letter back inside her coat and says she understands.';}
+  if(id==='repair'){if(success){r.wagon='repaired';r.trust=Math.min(3,r.trust+1);line='The wheel holds. Tamsin gives it a kick to be sure, and then she grins. She will put in a word for you at the crossing.';}else line='The new pin bends like a spoon. It has cost you time and nothing else, but this needs a wheelwright, or the town’s own crew.';}
+  if(id==='pay-repair'){state.player.gold-=8;r.wagon='hired';line='The wheelwright is done before the kettle boils, and takes his 8 gold. The wagon is ready to go.';events.push({type:'world',text:'You pay the wheelwright 8 gold.'});}
+  if(id==='crew-repair'){r.wagon='crew';r.delay=Math.min(8,r.delay+2);line='The crew comes in its own good time, mends the wheel and will not take a coin for it. Half the morning has gone.';}
   if(id==='depart'){r.phase='crossing';api.enterNode(state,NODES.crossing.id,events);line=NODES.crossing.opening;}
-  if(id==='scout'){r.riverKnown=success;line=success?'You find sound upstream posts and a quiet eddy. This verified route lowers the rope-crossing difficulty by 2.':'The current is harder to read than expected. One delay is added; the public raft remains safe.';}
+  if(id==='scout'){r.riverKnown=success;line=success?'Upstream the old posts are still sound, and below them the water turns slow and quiet. A rope would hold there.':'The brook will not hold still long enough to be read. You have lost some time over it.';}
   if(id==='rope'||id==='ferry'||id==='raft'){
     if(id==='raft'){r.delay=Math.min(8,r.delay+2);success=true;}
-    if(success){r.crossing=id;r.phase='infirmary';api.enterNode(state,NODES.infirmary.id,events);line=`The medicine crosses by ${id}${id==='raft'?', after 2 additional delay':''}. Nothing is lost. ${NODES.infirmary.opening}`;}
-    else if(id==='rope'){const loss=Math.min(2,Math.max(0,state.player.hp-1));state.player.hp-=loss;line=`The first anchoring attempt slips. You lose ${loss} HP and add one delay; the rope remains yours. Negotiate passage or wait for the public raft.`;}
-    else line='The ferryman refuses the proposed passage. One delay is added. The public relief raft is free and remains available.';
+    if(success){r.crossing=id;r.phase='infirmary';api.enterNode(state,NODES.infirmary.id,events);line=`${({rope:'Crate by crate, hand over hand, the medicine goes across on your rope.',ferry:'The ferryman grumbles, and then he takes the heavy end himself.',raft:'The raft comes when it comes. The medicine goes across dry, and late.'})[id]} ${NODES.infirmary.opening}`;}
+    else if(id==='rope'){const loss=Math.min(2,Math.max(0,state.player.hp-1));state.player.hp-=loss;line=`The knot slips and takes you into the water with it, for ${loss} HP and some lost time. You still have the rope. There is the ferryman to ask, or the raft to wait for.`;}
+    else line='The ferryman looks at the water, and at the crates, and says no. Talking has cost you time. There is still the raft.';
   }
-  if(id==='open-parcel'){r.promise='broken';r.trust=Math.max(-2,r.trust-2);line='You break the seal against your promise. The letter requests ordinary supplies; it grants no secret reward. Tamsin loses 2 trust, and the broken promise will be reported.';}
-  if(id==='care'){r.care=success?'aided':'setback';if(success)r.trust=Math.min(3,r.trust+1);line=success?'You help Iona prepare the medicine safely. Tamsin gains 1 trust; the delivery still needs to be reported.':'Iona corrects the labels herself. One delay is added, but no patient is harmed and the delivery remains possible.';}
+  if(id==='open-parcel'){r.promise='broken';r.trust=Math.max(-2,r.trust-2);line='You break the seal. It is a list: bandages, lamp oil, clean linen if anyone has it. That is all it ever was, and now you have to hand it over open.';}
+  if(id==='care'){r.care=success?'aided':'setback';if(success)r.trust=Math.min(3,r.trust+1);line=success?'You work down the crates beside Iona until every bottle has its place. Tamsin has stopped worrying aloud, which is how you know.':'Iona takes a bottle gently out of your hand and moves it to another shelf, and then she moves most of the others. No harm done, but it has taken a while.';}
   if(id==='deliver'){
     if(r.promise==='active'){r.promise='kept';r.trust=Math.min(3,r.trust+1);}
     r.quality=r.delay>=3?'delayed':'timely';r.phase='complete';r.active=false;r.rewardClaimed=true;
@@ -122,8 +131,11 @@ function apply(state,id,rng,events,api){
     const tradeChange=state.world.reputation.trade-tradeBefore;
     state.story.flags.lanternRoadDelivered=true;
     api.enterNode(state,r.returnNode,events);
-    line=`Iona accepts the ${r.quality} medicine delivery. You earn 120 XP and ${gold} gold once. Letter promise: ${r.promise}. Tamsin’s trust: ${r.trust}. Your party’s trade reputation ${tradeChange>0?`rises by ${tradeChange}`:'is unchanged'}.${r.trust>0?' Tamsin offers one bundle of herbs on your return; it is not collected yet.':' No trust-based supply gift is available.'} You return to Briarwatch.`;
-    events.push({type:'reward',text:`Lantern Road completed once: 120 XP and ${gold} gold.`});
+    line=[r.quality==='timely'?'Iona signs for the medicine while it can still do some good, and counts 25 gold into your hand.':'Iona signs for the medicine. It is late, and she does not say so. She counts 15 gold into your hand.',
+      ({kept:'She turns Tamsin’s letter over, sees the seal whole, and nods.',broken:'She looks at the open letter, and then at you, and folds it away without a word.'})[r.promise]||'',
+      tradeChange>0?'By evening the traders of Briarwatch have heard about it, and they speak well of you.':'',
+      r.trust>0?'Tamsin says there will be a bundle of herbs with your name on it at the gate.':'Tamsin thanks you, and does not ask when you will be back.'].filter(Boolean).join(' ');
+    events.push({type:'reward',text:`The medicine is delivered: 120 XP and ${gold} gold.`});
   }
   M.ensure(state).pending=null;note(state,line,events);
   return {ok:true,kind:'chat',outcomeText:line};
@@ -173,5 +185,5 @@ function answer(state,text){
   if(present(state))return `${NODES[r.phase].objective} ${r.delay} delay accumulated; 3 or more means reduced delivery payment, not a blocked quest. All visible approaches show their actual costs before confirmation.`;
   return r.phase==='complete'?`Lantern Road is complete. ${facts(state).join(' ')}`:null;
 }
-function view(state,api){const r=current(state);return r?{...r,title:TITLE,facts:facts(state),present:present(state),options:options(state,api).map(({id,label,description})=>({id,label,description}))}:null;}
+function view(state,api){const r=current(state);return r?{...r,title:TITLE,facts:facts(state),known:known(state),present:present(state),options:options(state,api).map(shown)}:null;}
 module.exports={TITLE,NODES,register,home,present,facts,options,apply,infer,answer,view};

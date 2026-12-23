@@ -33,15 +33,15 @@ test('pending confirmation stays pending on load without resolving an action',as
 });
 test('missing narration uses a labelled current courier recap instead of stale village text',async()=>{
   const s=await courier(),c=createClient(storage());delete s.lastNarration;s.story.lastOutcome={text:'STALE_VILLAGE_OPENING'};
-  const out=c.importText(c.exportText(s));assert.equal(out.narration.source,'save-recap');assert.match(out.narration.text,/Saved-game recap:.*courier side story is resolved/i);assert.match(out.narration.text,/courier leaves safely/i);assert.doesNotMatch(out.narration.text,/STALE_VILLAGE/);assert.equal(out.state.player.xp,40);
+  const out=c.importText(c.exportText(s));assert.equal(out.narration.source,'save-recap');assert.match(out.narration.text,/You pick your story up again.*courier at the ferry is free/i);assert.match(out.narration.text,/courier goes free/i);assert.doesNotMatch(out.narration.text,/STALE_VILLAGE/);assert.equal(out.state.player.xp,40);
 });
 test('old compatible saves without chat or narration get a current objective recap',()=>{
   const s=makeSandbox({level:5});delete s.chat;delete s.lastNarration;const c=createClient(storage()),out=c.importText(c.exportText(s));
-  assert.equal(out.narration.source,'save-recap');assert.match(out.narration.text,/level 5/);assert.match(out.narration.text,/Current objective:/);assert.equal(out.state.chat.instructions,'');
+  assert.equal(out.narration.source,'save-recap');assert.match(out.narration.text,/level 5/);assert.match(out.narration.text,/You pick your story up again in Briarwatch\./);assert.equal(out.state.chat.instructions,'');
 });
 test('restored combat recap reports current opponents and never applies an attack',()=>{
   const s=E.resolveAction(E.createNewGame({classId:'wizard'}),{type:'practice'},()=>0.99).state;delete s.lastNarration;
-  const before=mechanics(s),c=createClient(storage()),out=c.importText(c.exportText(s));assert.match(out.narration.text,/Combat round 1/);assert.match(out.narration.text,/Guild Training Echo/);assert.deepEqual(mechanics(out.state),before);
+  const before=mechanics(s),c=createClient(storage()),out=c.importText(c.exportText(s));assert.match(out.narration.text,/in round 1/);assert.match(out.narration.text,/Guild Training Echo/);assert.deepEqual(mechanics(out.state),before);
 });
 test('malformed import does not replace an existing named save',async()=>{
   const c=createClient(storage()),s=await courier();await call(c,'/api/session/save',{state:s,slot:'safe'});assert.throws(()=>c.importText('{'));

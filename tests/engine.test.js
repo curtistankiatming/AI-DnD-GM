@@ -174,7 +174,7 @@ test("victory stabilises unconscious party members before the next scene", () =>
   assert.equal(resolved.state.combat, null);
   assert.ok(resolved.state.player.hp >= 1);
   assert.ok(resolved.state.party.every((member) => member.hp >= 1));
-  assert.ok(resolved.events.some((event) => /stabilis/i.test(event.text)));
+  assert.ok(resolved.events.some((event) => /gets back up after the fight/i.test(event.text)));
 });
 
 test("action and bonus-action economy allows one of each and rejects duplicates", () => {

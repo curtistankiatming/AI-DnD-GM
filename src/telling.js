@@ -8,6 +8,7 @@
 // story; from then on only that keeper's version goes on, and it is what the
 // AI storyteller is given as the hero's legend after the books.
 const { QUESTS } = require('./expansion');
+const { taken } = require('./decisions');
 
 const KEEPERS = Object.freeze(['ballad', 'tally', 'companions', 'none']);
 // The neutral legend for a hero who asked that the story not be told, so the
@@ -18,11 +19,11 @@ const clean = v => typeof v === 'string' ? v.trim() : '';
 // The told lines of every finished written chapter, in story order:
 // [{ id, chapter, ballad, tally }].
 function lines(state) {
-  const done = state?.world?.completed || {}, flags = state?.story?.flags || {};
+  const done = state?.world?.completed || {};
   const out = [];
   for (const q of Object.values(QUESTS)) {
     if (!q || q.sideJob || q.generated || !done[q.id]) continue;
-    const chosen = (q.decisions || []).find(d => d.flag && flags[d.flag] && d.told);
+    const chosen = taken(state, q).find(d => d.told);
     const t = chosen?.told || q.told;
     const ballad = clean(t?.ballad), tally = clean(t?.tally);
     if (ballad || tally) out.push({ id: q.id, chapter: q.name, ballad, tally });

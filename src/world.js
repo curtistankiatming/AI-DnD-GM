@@ -337,6 +337,9 @@ function inTrial(state){const id=state.world?.activeQuest;return id==='trial'||B
 // fight that was lost, otherwise the expedition's name, and rescue first.
 function defeatScene(state){
   const id=state.world?.activeQuest,q=id?Director.quest(state,id):null,ledge=Boolean(ledgeOf(state));
+  // Only the last fight of Book One is lost beneath the bell. An earlier one is told where it was fought.
+  const early=id==='bell'&&!/^finale/.test(state.world.failedEncounter||'finale')?ENCOUNTERS[state.world.failedEncounter]:null;
+  if(early)return {title:'The party falls',fight:early.name,location:STORY_NODES[early.victoryNode]?.location||null,objective:'Let them bring you home, rest, then go back to the fight. Nothing but some gold is lost.',opening:'Before it can end worse, somebody drags you all clear. What you came for is still ahead of you.'};
   if(id==='bell')return {objective:'Accept rescue, recover in town, then go back to the bell. Nothing but some gold is lost.'};
   const back=ledge?'Wake on the last safe ledge, rest there, then go back to the interrupted fight.':'Accept rescue, recover in town, then go back to the interrupted fight.';
   if(inTrial(state))return {title:'The trial is halted',location:q?.region||null,objective:`${back} A trial costs no gold.`,opening:`The party falls in ${q?.name||'the trial'}. The judges call a halt before anyone is past help. The trial is not over; it waits for you to come back to it.`};
@@ -352,9 +355,9 @@ function recover(state,events,api){
   if(state.world.failedEncounter)state.world.pendingBattle=state.world.failedEncounter;
   if(state.world.activeQuest){const p=state.world.progress[state.world.activeQuest] ||= {};p.failures=(p.failures||0)+1;p.setback=true;}
   const ledge=ledgeOf(state);
-  if(ledge){api.enterNode(state,ledge,events);return emit(events,`The party falls back to the last safe ledge. ${cost?`${cost} gold was lost in the dark; `:''}no XP or equipment lost. Rest there, then go back down to the interrupted encounter.`,'rest','warning');}
+  if(ledge){api.enterNode(state,ledge,events);return emit(events,`You fall back to the last safe ledge. ${cost?`${cost} gold is gone, somewhere in the dark. `:''}You keep everything else. Rest there, then go back down to the fight.`,'rest','warning');}
   api.enterNode(state,`town-${state.world.townId}`,events);
-  return emit(events,`The party returns to ${TOWNS[state.world.townId].name}. Rescue cost ${cost} gold; no XP or equipment lost. Recover, then resume the interrupted encounter from the expedition board.`,'rest','warning');
+  return emit(events,`You are back in ${TOWNS[state.world.townId].name}. Getting away cost ${cost} gold; you keep everything else. The fight is still there: rest first, then go back to it.`,'rest','warning');
 }
 function resumeBattle(state,rng,events,api){
   const battle=state.world.pendingBattle;state.world.pendingBattle=null;
@@ -424,7 +427,7 @@ function handle(state,action,rng,events,api){
     else if(!completed(state,'bell'))w.activeQuest='bell';
     w.onExpedition=false;w.day+=1;
     api.enterNode(state,`town-${w.townId}`,events);
-    return emit(events,'The party returns to a safe hub. Resolved checks cannot be rerolled and merchants do not replenish from travel.');
+    return emit(events,'You are back in town. The road will be as you left it.');
   }
   // Setting out on an expedition ends a tavern night (src/tavern.js).
   if(action.type==='depart'){const r=depart(state,action.questId,rng,events,api);if(r?.ok!==false&&w.onExpedition)Tavern.close(state);return r;}
@@ -454,7 +457,7 @@ function handle(state,action,rng,events,api){
     const entry=state.player.inventory.find(x=>x.itemId===id);
     if(item.charges&&entry.charges!==item.charges)return fail(events,'A partially used kit cannot be sold. Finish that kit first; unused supplies remain yours.');
     const value=sellPrice(id)*qty;G.removeLoose(state,id,qty);state.player.gold+=value;
-    return emit(events,`Sold ${qty} × ${item.name} for ${value} gold. Buyback is not offered; the shop’s stock is independent.`,'item');
+    return emit(events,`Sold ${qty} × ${item.name} for ${value} gold. The shop does not sell it back.`,'item');
   }
   if(action.type==='bargain'){
     const m=activeMerchant(state);if(!m)return fail(events,'There is no traveling merchant here.');
@@ -467,7 +470,7 @@ function handle(state,action,rng,events,api){
     const m=activeMerchant(state);if(!m||m.id!=='caravan'||w.favors.caravan)return fail(events,'That caravan favor is not available.');
     for(const a of G.actors(state))a.hp=Math.max(1,a.hp-2);
     w.day+=1;w.favors.caravan=true;reputation(state,{trade:1});
-    return emit(events,'You escort Pella’s wagon across the exposed road (2 HP per party member and one day). Pella records a permanent 5% caravan discount. No XP can be farmed from this favor.','party','good');
+    return emit(events,'You escort Pella’s wagon across the exposed road (2 HP per party member and one day). From now on her caravan sells to you 5% cheaper.','party','good');
   }
   if(action.type==='barter'){
     const m=activeMerchant(state);if(!m||m.id!=='relic'||m.meeting.bartered)return fail(events,'No relic exchange is currently available.');
@@ -552,7 +555,7 @@ function handle(state,action,rng,events,api){
     const a=state.party.find(m=>m.id===action.companionId),def=PERSONAL[action.companionId];if(!a||!def)return fail(events,'That companion is not present.');
     const r=w.personal[a.id] ||= {};if(r.started)return fail(events,'That personal request is already recorded.');
     r.started=true;r.goalMet=Boolean(w.completed[def.quest]);a.bond=Math.min(5,a.bond+1);
-    return emit(events,`${def.prompt} ${r.goalMet?'The adventure is already resolved; discuss what it meant to complete this personal quest.':def.goal}`,'dialogue');
+    return emit(events,`${def.prompt} ${r.goalMet?'That is behind you now. Talk with them about what it meant.':def.goal}`,'dialogue');
   }
   if(action.type==='resolve-personal'){
     const a=state.party.find(m=>m.id===action.companionId),r=w.personal[action.companionId],def=PERSONAL[action.companionId];

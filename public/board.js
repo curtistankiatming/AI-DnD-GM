@@ -67,18 +67,19 @@
         q.canDepart ? null : h("p.soft", q.busyWith ? `Finish “${q.busyWith}” first.` : where),
         full && q.knownThreat ? h("p.soft", q.knownThreat) : null],
       doing: [q.canDepart ? start(q.returning ? "Continue" : "Set out", { type: "depart", questId: q.id }, { did: `Set out: ${q.name}`, lit: lead() === `quest-${q.id}`, aria: { label: `${q.returning ? "Continue" : "Set out"}: ${q.name}` } }) : elsewhere(q) ? travel(q.town, q.townName) : null,
-        full && !q.knownThreat && !q.inProgress ? button("Ask around, 5 gold", () => void rumour(q), { cls: "btn-small", disabled: G.view.player.gold < 5 }) : null,
-        dismiss ? h("button.link.small", { onclick: () => void G.send({ type: "director-dismiss", questId: q.id }) }, "Turn it down") : null],
+        full && !q.knownThreat && !q.inProgress ? button("Ask around, 5 gold", () => void rumour(q), { cls: "btn-small", disabled: G.view.player.gold < 5, aria: { label: `Ask around, 5 gold: ${q.name}` } }) : null,
+        dismiss ? h("button.link.small", { onclick: () => void G.send({ type: "director-dismiss", questId: q.id }), aria: { label: `Turn it down: ${q.name}` } }, "Turn it down") : null],
       more: tiers(q)
     });
   }
+  const toInn = () => G.go("prepare", { part: "inn", top: true });
   function resume() {
     const w = G.view.world; if (!w.activeQuest) return null;
-    const hurt = G.partyMembers().filter((a) => a.hp / Math.max(1, a.maxHp) < .5), fight = w.pendingBattle;
+    const hurt = window.BriarwatchTown?.hurtLine(G.view), told = G.current === "adventure", fight = w.pendingBattle; // the story page says who is hurt above the rows
     const name = w.activeQuest === "bell" ? "The Bell Beneath Briarwatch" : w.quests.find((q) => q.id === w.activeQuest)?.name;
     return deed({ key: "resume", picture: fight ? "crossed-swords" : "boot-prints", title: fight ? "A fight is waiting for you" : "Back to the road", note: name, about: [fight ? "The enemy you walked away from has not moved." : "Pick the journey up where you left it.",
-      hurt.length ? h("p.warn", `${hurt.map((a) => (a.hero ? "You are" : `${firstName(a.name)} is`)).join(", ")} badly hurt. Rest at the inn before you go back.`) : null],
-      doing: [start(fight ? "Resume the fight" : "Resume the journey", { type: "resume" }, { did: fight ? "Return to the fight" : "Return to the road", lit: !hurt.length }), hurt.length ? button("Rest first", () => G.go("prepare", { part: "inn", top: true }), { cls: "is-lit" }) : null] });
+      hurt && !told ? h("p.warn", hurt) : null],
+      doing: [start(fight ? "Resume the fight" : "Resume the journey", { type: "resume" }, { did: fight ? "Return to the fight" : "Return to the road", lit: !hurt }), hurt && !told ? button("Rest first", toInn, { cls: "is-lit" }) : null] });
   }
   function bounty() {
     const b = G.view.world.bounty; if (!b?.available) return null;
@@ -89,7 +90,7 @@
   function sideJob(j) {
     return deed({ key: "job-" + j.id, picture: "stabbed-note", title: j.name, note: `side job from ${j.giver.replace(/^(The|An|A) /, (m) => m.toLowerCase())}`, data: { sideJob: j.id },
       about: [j.brief, h("p.soft", `Optional. Pays ${number(j.reward.gold)} gold and a little XP.`)],
-      doing: j.canStart ? button(j.started ? "Continue the job" : "Take the job", () => void G.send({ type: "side-job", jobId: j.id }, { did: `Take the job: ${j.name}` })) : travel(j.town, j.townName) || blocked(`Waits in ${j.townName}.`) });
+      doing: j.canStart ? button(j.started ? "Continue the job" : "Take the job", () => void G.send({ type: "side-job", jobId: j.id }, { did: `Take the job: ${j.name}` }), { aria: { label: `${j.started ? "Continue the job" : "Take the job"}: ${j.name}` } }) : travel(j.town, j.townName) || blocked(`Waits in ${j.townName}.`) });
   }
   const TRADE = { archer: ["bowman", "An archer"], shield: ["shield", "A shield-bearer"], healer: ["healing", "A healer"], blade: ["broadsword", "A blade"] };
   // "Bandit (Former)" in the roster reads as "former bandit" in a sentence.
@@ -136,7 +137,12 @@
     const w = G.view.world; if (!w?.town) return null;
     const open = ready(), later = w.bellComplete ? w.quests.filter((q) => !q.canDepart) : [];
     const rows = [recap(), resume(), ending(), trial(), open.slice(0, 3).map((q) => chapter(q)), tavern(), !open.length ? later.slice(0, 2).map((q) => chapter(q)) : null, w.bellComplete ? bounty() : null, (w.sideJobs || []).filter((j) => j.canStart).slice(0, 2).map(sideJob), request()].flat().filter(Boolean);
-    return rows.length ? h("section.next#whatsNext", { aria: { labelledby: "whatsNextTitle" } }, h("h2#whatsNextTitle", "What's next?"), rows) : null;
+    if (!rows.length) return null;
+    // A party in a bad way is told once, above everything it could set out on, and resting becomes the thing to do.
+    const hurt = window.BriarwatchTown?.hurtLine(G.view);
+    if (hurt) for (const lit of rows.flatMap((r) => [...r.querySelectorAll(".btn.is-lit")])) lit.classList.remove("is-lit");
+    return h("section.next#whatsNext", { aria: { labelledby: "whatsNextTitle" } }, h("h2#whatsNextTitle", "What's next?"),
+      hurt ? h("div.callout.is-hurt", { key: "hurt" }, icon("healing"), h("p", hurt), button("Rest first", toInn, { cls: "is-lit" })) : null, rows);
   }
   window.BriarwatchBoard = { next, chapter, resume, bounty, sideJob, tavern, trial, request, ending, recap, deed, ready, elsewhere, lead, travel, settle, rumour, paid, book, an };
 })();

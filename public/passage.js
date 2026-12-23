@@ -16,22 +16,62 @@
     const r = event.roll || {}, text = String(event.text || '');
     if (!Number.isFinite(r.natural) || !Number.isFinite(r.total)) return null;
     const needs = Number.isFinite(r.dc) ? r.dc : Number.isFinite(r.ac) ? r.ac : null;
-    const attack = typeof r.hit === 'boolean', foe = attack && foes.some(n => text.startsWith(n + ' '));
-    const actor = r.actor || (/^(.{1,40}?) (?:rolled|uses|attacks)\b/.exec(text) || [])[1] || '';
+    const attack = typeof r.hit === 'boolean', foe = foes.some(n => text.startsWith(n + ' '));
+    const actor = r.actor || (/^(.{1,40}?) (?:rolled|uses|attacks|(?:Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) save)\b/.exec(text) || [])[1] || '';
     const passed = attack ? r.hit : needs !== null ? r.total >= needs : event.tone === 'good';
-    const ok = attack ? r.hit : event.tone === 'good' ? true : event.tone === 'bad' ? false : passed;
-    const what = r.checkName || (/ uses ([^:]+):/.exec(text) || [])[1] || (attack ? 'Attack' : 'Roll');
+    const ok = attack ? r.hit : foe ? passed : event.tone === 'good' ? true : event.tone === 'bad' ? false : passed;
+    // Outside a story check the engine names a roll only in its sentence: "Orin uses War Mace: …", "Goblin Dexterity save: …".
+    const save = /^(.{1,40}?) ((?:Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) save|death save)\b/i.exec(text);
+    const what = r.checkName || (/ uses ([^:]+):/.exec(text) || [])[1] || (save ? save[2] : attack ? 'an attack' : 'the dice');
     // With advantage or disadvantage two dice were thrown and one was kept.
     const rolls = Array.isArray(r.rolls) && r.rolls.length > 1 ? r.rolls.slice() : [r.natural];
     const spare = rolls.length > 1 ? rolls.filter((_, i) => i !== rolls.indexOf(r.natural)) : [];
     return { actor, who: r.actorId === 'player' ? 'You' : short(actor), hero: r.actorId === 'player', what, natural: r.natural, spare, mode: r.mode || 'normal', bonus: Number(r.bonus || 0), total: r.total, needs, attack,
-      ok, critical: Boolean(r.critical), word: attack ? (r.critical && r.hit ? 'Critical hit' : r.hit ? 'Hit' : 'Miss') : ok ? 'Success' : 'Failure', tone: foe ? (r.hit ? 'bad' : 'good') : ok ? 'good' : 'bad', text };
+      ok, critical: Boolean(r.critical), word: attack ? (r.critical && r.hit ? 'Critical hit' : r.hit ? 'Hit' : 'Miss') : ok ? 'Success' : 'Failure', tone: foe ? (ok ? 'bad' : 'good') : ok ? 'good' : 'bad', text };
   }
 
   // Plain wording for the engine's one-line results.
   const plain = t => flat(t).replace(/\bd20 /g, '').replace(/ vs DC /g, ' against ').replace(/ vs AC /g, ' against armour ').replace(/ vs /g, ' against ').replace(/\.$/, '');
 
-  function compose({ text = '', events = [], lastOutcome = null, heading = '', foes = [] } = {}) {
+  const LOOT = /^(?:You receive|Gained|In .+? you find) (?:(\d+) × )?(.+?)(?: \((Common|Uncommon|Rare|Epic|Legendary)\))?\.(?:\s|$)/i;
+  const TITLES = { objective: 'You did it', setback: 'The fight is over', defeat: 'The fight is lost', retreat: 'You got away' };
+  // The end of a fight, in one strip. `fight` is the engine's own word on it (result.fight). The page counts `gained`
+  // from the hero before and after, so the sums are the real ones whatever they were called on the way.
+  function ending(events, fight, gained) {
+    const loot = [];
+    for (const e of events) {
+      const m = e.type === 'item' && LOOT.exec(e.text); if (!m) continue;
+      const had = loot.find(x => x.name === m[2]), count = Number(m[1] || 1);
+      if (had) had.count += count; else loot.push({ name: m[2], rarity: (m[3] || '').toLowerCase(), count });
+    }
+    return { name: fight.name || '', kind: fight.kind, hurt: fight.result === 'defeat' ? [] : gained.hurt || [], won: !['defeat', 'retreat', 'practice'].includes(fight.result), title: fight.result === 'practice' ? 'Practice is over' : fight.kind === 'bounty' && !['defeat', 'retreat'].includes(fight.result) ? 'Bounty claimed' : TITLES[fight.result] || 'Victory',
+      xp: Math.max(0, gained.xp || 0), gold: gained.gold || 0, loot };
+  }
+  // The party returns to a town it knows: one sentence says so, and the town is not described all over again.
+  function homecoming(events, fight, { gold = 0, place = 'town', at = 'in' }) {
+    const lost = gold < 0 ? `${(-gold).toLocaleString('en-US')} gold` : '';
+    if (fight.result === 'practice') return "Everyone's health, skills and supplies are as they were before.";
+    if (fight.kind === 'bounty') {
+      if (['defeat', 'retreat'].includes(fight.result)) return `You limp home to ${place} without the bounty.${lost ? ` Patching everyone up costs ${lost}.` : ''} You keep everything else.`;
+      const cap = events.map(e => /XP is capped: (.+)$/.exec(e.text || '')).find(Boolean)?.[1];
+      return `You are back in ${place}, and the board pays what it promised.${cap ? ` ${cap[0].toUpperCase()}${cap.slice(1)}` : ''}`;
+    }
+    return `You are back ${at} ${place}.${lost ? ` Getting away cost you ${lost}.` : ''} You keep everything else. The fight is still there: rest first, then go back to it.`;
+  }
+  function afterFight({ text, events, lastOutcome, heading, fight, gained }) {
+    const since = events.slice(fight.from || 0), end = ending(since, fight, gained);
+    const back = ['practice', 'bounty'].includes(fight.kind) || (fight.result === 'retreat' && fight.kind !== 'special');
+    const kept = since.filter(e => !['xp', 'heal', 'rest', 'practice', 'warning'].includes(e.type) && !(e.type === 'item' && LOOT.test(e.text)) && !(e.type === 'reward' && fight.kind === 'bounty'));
+    // The game's own words for the scene, or the game master's telling of all of it.
+    const own = lastOutcome && flat(text).includes(flat(lastOutcome.text));
+    const page = compose({ text: back ? '' : own ? lastOutcome.text : text, events: kept, lastOutcome: back ? null : lastOutcome, heading });
+    const told = n => ['objective', 'combat'].includes(n.type);
+    return { rolls: [], notes: page.notes.filter(n => !told(n)), fight: end,
+      lines: back ? [{ narration: homecoming(since, fight, gained) }] : [...(own ? page.notes.filter(told).map(n => ({ narration: `${n.text}.` })) : []), ...page.lines] };
+  }
+
+  function compose({ text = '', events = [], lastOutcome = null, heading = '', foes = [], fight = null, gained = {} } = {}) {
+    if (fight) return afterFight({ text, events, lastOutcome, heading, fight, gained });
     const rolls = [], notes = [], seen = events.filter(e => e && e.text && e.type !== 'story');
     let rest = flat(text);
     const drop = part => { const p = flat(part); if (p && rest.includes(p)) { rest = flat(rest.replace(p, ' ')); return true; } return false; };

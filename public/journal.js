@@ -239,9 +239,9 @@
     if (busy || !state) return false;
     setBusy(true, "rules");
     try {
-      const reading = state.lastNarration, request = { mode: "action", text: command, requestId: globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + "_" + Math.random().toString(36).slice(2) };
+      const request = { mode: "action", text: command, requestId: globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + "_" + Math.random().toString(36).slice(2) };
       const { payload } = await api("/api/chat", { method: "POST", body: JSON.stringify({ state, request }) });
-      if (payload.result?.ok !== false) { payload.state.lastNarration = reading; payload.narration = { text: answer, receipt: true }; }
+      if (payload.result?.ok !== false) payload.narration.text = answer;
       return G.ingest(payload);
     } catch (error) { toast(error.message, "bad"); return false; }
     finally { setBusy(false); }

@@ -54,7 +54,7 @@ test('a fight is shown where it is fought, and a defeat where it was lost',()=>{
  const fight=(name,id)=>known(Places.place({scene:{id},world:{town:null,townId:id.slice(5),bellComplete:true},combat:{name}})).scene;
  assert.equal(fight('Bounty: Bramble Poacher','town-briarwatch'),'forest');assert.equal(fight('Bounty: White-coat Bear','town-lantry'),'white');
  for(const id of Object.keys(X.TOWNS))fight('Bounty: anyone','town-'+id);
- assert.equal(fight('The Echo Court — practice','town-highpass'),'trial');
+ assert.equal(fight('The Echo Court: practice','town-highpass'),'trial');
  assert.equal(key(at('defeat',{activeQuest:'bell'},{defeat:true})),'bellvault:ringing');
  assert.equal(at('defeat',{activeQuest:'b3-winter'},{defeat:true}).scene,'watchline');
  assert.equal(at('defeat',{activeQuest:null,townId:'ashford',bellComplete:true},{defeat:true}).scene,'ashford');
