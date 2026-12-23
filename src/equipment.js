@@ -76,7 +76,7 @@ function equip(state,id,actorId='player'){
   if(available(state,id)<1)return {ok:false,error:'No unallocated copy is available. Unequip it from the other party member first.'};
   if(item.slot==='offHand'&&ITEMS[a.equipment.mainHand]?.weapon?.properties?.includes('twoHanded'))return {ok:false,error:'A shield cannot be equipped with a two-handed weapon.'};
   if(item.slot==='mainHand'&&item.weapon?.properties?.includes('twoHanded'))a.equipment.offHand=null;
-  a.equipment[item.slot]=id;derive(a);return {ok:true,message:`${a.name} equips ${item.name}. AC ${a.ac}; weapon attack +${weaponProfile(a).attackBonus}.`};
+  a.equipment[item.slot]=id;derive(a);return {ok:true,message:`${a.name} equips ${item.name}. Armour ${a.ac}, +${weaponProfile(a).attackBonus} to hit.`};
 }
 function unequip(state,slot,actorId='player'){
   const a=actor(state,actorId);if(!a||!slots.includes(slot)||!a.equipment?.[slot])return {ok:false,error:'That slot is empty or invalid.'};

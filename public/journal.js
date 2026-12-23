@@ -304,7 +304,7 @@
     if (!shown.some(([id]) => id === part)) part = "story";
     const day = G.view.world?.day;
     patch(root,
-      h("header.screen-head", h("h2", `${G.view.player.name}’s journal`), day > 1 ? h("p", `Day ${number(day)}`) : null),
+      h("h1.sr-only.page-name", { key: "page-name" }, "The journal"), h("header.screen-head", { key: "head" }, h("h2", `${G.view.player.name}’s journal`), day > 1 ? h("p", `Day ${number(day)}`) : null),
       h("div.binder#storyJournal",
         h("div.binder-tabs#journalParts", { role: "tablist", aria: { label: "Parts of the journal" }, onkeydown: keys }, shown.map(([id, label]) => h("button", { key: "part-" + id, id: "journal-" + id, role: "tab", data: { part: id }, tabindex: id === part ? "0" : "-1", aria: { selected: id === part, controls: "journalRecords" }, onclick: () => pick(id) }, label))),
         h("div.sheet-of-paper#journalRecords", { role: "tabpanel", data: { part }, aria: { labelledby: "journal-" + part } }, h("div.leaf", { key: "leaf-" + part }, INSIDE[part].draw()))));

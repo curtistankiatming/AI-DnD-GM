@@ -21,7 +21,7 @@
  *                           can false: `why` says what is missing. [] for things nobody wears.
  *   suits(item)          -> one <p> such as "Best for Orin: +2 armour", or "Nobody can use this yet: …". null for other things.
  *   rarity(item)         -> a small mark ("Epic"), or null for common things.
- *   picture(item)        -> the name of its icon.   words(text) -> the engine's rules wording in plain words.
+ *   picture(item)        -> the name of its icon.   words(text) -> the engine's rules wording in plain words.   pool(id, r) -> what a skill draws on.
  *   hasNow(item, name)   -> "Maren wears this now"; without a name "Wears this now".
  *   average("1d10+7")    -> 12.5.   parse(item) -> the numbers behind effects(), for comparing. */
 (function () {
@@ -39,10 +39,9 @@
     return sum;
   }
   // The engine's rules wording, for somebody who does not know the rules.
-  const PLAIN = [[/\+(\d+) spell save DC\b/g, "spells $1 harder to resist"], [/\bArmor Class\b/g, "armour"], [/\barmor\b/g, "armour"], [/\bAC\b/g, "armour"], [/\+?(\d+) maximum HP\b/g, "$1 more health"], [/\bmaximum HP\b/g, "health"], [/\btemporary HP\b/g, "temporary health"], [/\bhit points\b/g, "health"], [/\bHit points\b/g, "Health"], [/\bHP\b/g, "health"],
-    [/\bspell save DC\b/g, "to how hard your spells are to resist"], [/\bsave DCs\b/g, "how hard spells are to resist"], [/\bhas advantage\b/g, "rolls two dice and keeps the better"], [/\bhave advantage\b/g, "roll two dice and keep the better"], [/\bgains advantage\b/g, "rolls two dice and keeps the better"], [/\bhas disadvantage\b/g, "rolls two dice and keeps the worse"], [/\bwith advantage\b/g, "rolling two dice and keeping the better"], [/\bimposing disadvantage on\b/g, "leaving it the worse of two dice on"], [/\bdisadvantage on\b/g, "the worse of two dice on"], [/\badvantage on\b/g, "the better of two dice on"],
-    [/\bcombat-objective checks\b|\bobjective checks\b/g, "rolls for the task of a fight"], [/\bset skill ([^:]+): /g, "the skill $1: "], [/ \u2192 /g, " to "], [/ · /g, ", "]];
-  const words = (text) => PLAIN.reduce((t, [from, to]) => t.replace(from, to), String(text || "").trim());
+  const words = window.BriarwatchPassage.words;
+  // What a hero spends to use a skill, by the name the pages give it.
+  const POOLS = { spellSlots1: "Spell slots", technique: "Technique", advancement: "Job skills", ultimate: "Ultimate" }, pool = (id, r) => POOLS[id] || r.name;
 
   // ---------------------------------------------------------------- reading an item
   // The engine gives an item's rules as one English text. These are its parts, so they can be shown and compared.
@@ -231,7 +230,7 @@
       p.source || p.finished || (p.notes.length && p.weapon) ? h("p.soft.small", { key: "source" }, [p.source, ...(p.weapon ? p.notes : []).map((x) => x.replace(/\.$/, "")), p.finished ? "The smith cannot improve it further" : ""].filter(Boolean).join(". ") + ".") : null
     ];
   }
-  window.BriarwatchItems = { row, detail, effects, comparison, changes, who, suits, rarity, words, parse, average, picture, hasNow };
+  window.BriarwatchItems = { row, detail, effects, comparison, changes, who, suits, rarity, words, pool, parse, average, picture, hasNow };
 })();
 
 /* ==== the screen ====
@@ -354,7 +353,7 @@
     return () => { const a = people().find((x) => x.id === id), n = a.hp - before.hp, who = a.hero ? "You get" : `${nameOf(a)} gets`, cured = (before.conditions?.length || 0) - (a.conditions?.length || 0);
       return n > 0 ? `${who} ${n} health back, ${a.hp} of ${a.maxHp} now.` : cured > 0 ? `${a.hero ? "You are" : nameOf(a) + " is"} no longer ${names(before.conditions.filter((c) => !a.conditions.some((y) => y.id === c.id)).map((c) => B.words(c.name).toLowerCase()))}.` : ""; };
   }
-  const conditionName = (c) => upper(B.words(c.name || titleCase(c.id)).replace(/^Objective help from (.+)$/, (_, who) => `${firstName(who)} is helping: two dice on your next roll for the task`).replace(/^Tactical encouragement from (.+)$/, (_, who) => `Encouraged by ${firstName(who)}: 1 to 6 more on the next roll that would fail`)) + (c.effect ? `: ${B.words(c.effect)}` : "");
+  const conditionName = (c) => upper(B.words(c.name || titleCase(c.id)).replace(/^(?:Objective help|Help) from (.+)$/, (_, who) => `${firstName(who)} is helping: two dice on your next roll for the task`).replace(/^Tactical encouragement from (.+)$/, (_, who) => `Encouraged by ${firstName(who)}: 1 to 6 more on the next roll that would fail`)) + (c.effect ? `: ${B.words(c.effect)}` : "");
   const conditions = (a) => (a.conditions?.length ? h("div.chips#playerConditions", { key: "conditions", aria: { label: "Conditions" } }, a.conditions.map((c) => h("span.chip", { data: { tone: HARM.includes(c.id) ? "bad" : "good" } }, icon("magic-swirl"), conditionName(c)))) : null);
 
   // ---- what they wear
@@ -391,10 +390,9 @@
       fold("abilities", "What each one is for", () => h("dl.meanings", all.map((x) => h("div", h("dt", x.name), h("dd", B.words(x.summary)))))));
   }
   // The engine's names for what is spent, and what a player would call them.
-  const SPENT = { spellSlots1: "Spell slots", technique: "Technique", advancement: "Job skills", ultimate: "Ultimate" };
   const skillsOn = (id) => (G.view.progression?.techniques || []).filter((t) => t.resource === id).map(skillName);
   function uses(a) {
-    const rows = Object.entries(a.resources || {}).map(([id, r]) => ({ id, name: SPENT[id] || r.name, r, on: skillsOn(id), back: r.refresh === "short" ? "back after a short rest" : "back after a night's sleep" }));
+    const rows = Object.entries(a.resources || {}).map(([id, r]) => ({ id, name: B.pool(id, r), r, on: skillsOn(id), back: r.refresh === "short" ? "back after a short rest" : "back after a night's sleep" }));
     rows.push({ id: "hitDice", name: "Hit dice", r: a.hitDice, on: [], back: `each heals 1d${a.hitDice.die} at a short rest` });
     return h("section", { key: "uses" }, h("h3", "Left to use"),
       h("ul.uses#resourceList", rows.map(({ id, name, r, on, back }) => h("li", { key: "use-" + id }, h("div", h("strong", name), h("p.soft", on.length && !(on.length === 1 && on[0] === name) ? `For ${names(on)}. ` : "", upper(back) + ".")), r.max <= 6 ? pips(r.current, r.max) : null, h("b", `${r.current} of ${r.max}`)))),

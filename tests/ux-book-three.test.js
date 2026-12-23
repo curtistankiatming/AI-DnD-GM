@@ -51,7 +51,7 @@ test('each companion order says what it makes the companions do, and that it is 
   assert.match(protect.description, /guard and heal the ally you pick/);
   for (const o of [focus, protect]) assert.match(o.description, /Free: it does not use your action, and you can give one order a round\. Without an order, each companion fights by their own tactic/);
   const cover = action(s, 'order:cover');
-  if (cover) assert.match(cover.description, /help with the objective instead of attacking/);
+  if (cover) assert.match(cover.description, /help with the task instead of attacking/);
 });
 
 test('below the stair, a retreat or a defeat falls back to the ledge, and says so before it happens', () => {
@@ -95,7 +95,7 @@ test('the end of Book Three points at the 3rd job trial, and bounties can take a
   // At level 40 the trial is ready, and the ending says where to begin it.
   E.awardXp(s, P.XP_NEXT[39] - s.player.xp, [], 'test fixture');
   assert.equal(s.player.level, 40);
-  assert.match(Book.ending(s), /Your 3rd job trial is ready: begin it from What's next or the expedition board\. It is written into the game/);
+  assert.match(Book.ending(s), /Your 3rd job trial is ready: begin it from What's next or the notice board\. It is written into the game/);
   assert.equal(Bounty.room(s) < P.XP_NEXT[40] - P.XP_NEXT[39], true, 'Never past level 40.');
 });
 

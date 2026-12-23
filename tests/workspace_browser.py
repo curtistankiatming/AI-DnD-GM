@@ -248,17 +248,18 @@ def unfold(page, tab):
 
 def exercise_sweep(page, output, found, offline):
     """Nothing past the right edge on any page: at 320 pixels, there with the wider letters of another browser too, at
-    200% zoom of a laptop, and with the largest text. And no page of a long game shows a word of the program."""
+    200% zoom of a laptop, on a phone held sideways, and with the largest text. There no name is cut either, and the
+    headings are in order. And no page of a long game shows a word of the program."""
     for name in sweep(page, offline):
         resize(page, *LAPTOP)
         open_fixture(page, name, offline)
         pages = parts(page)
         assert len(pages) >= 14 and {t for t, _ in pages} == set(SCREENS), pages  # a fight closes most of the town
         before = snapshot(page)
-        for width, height, spacing, reading in ((320, 640, '', 'normal'), (320, 740, '1.2px', 'normal'), (720, 450, '', 'normal'), (390, 844, '', 'larger'), (320, 740, '', 'larger'), (1440, 900, '', 'larger')):
+        for width, height, spacing, reading in ((320, 640, '', 'normal'), (320, 740, '1.2px', 'normal'), (720, 450, '', 'normal'), (844, 390, '', 'larger'), (390, 844, '', 'larger'), (320, 640, '', 'larger'), (320, 740, '', 'larger'), (1440, 900, '', 'larger')):
             page.evaluate("([spacing,reading])=>{document.body.style.letterSpacing=spacing;Game.settings.setReading(reading)}", [spacing, reading])
             resize(page, width, height)
-            for tab, part, over in outside_everywhere(page, pages):
+            for tab, part, over in outside_everywhere(page, pages, tidy=not spacing):
                 found.check(False, f'{name}, {tab} {part} at {width}x{height}{" with wide letters" if spacing else ""}{" largest text" if reading == "larger" else ""}: {over}')
         page.evaluate("()=>{document.body.style.letterSpacing='';Game.settings.setReading('normal')}")
         resize(page, *LAPTOP)

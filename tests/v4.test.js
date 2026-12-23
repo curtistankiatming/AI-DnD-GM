@@ -139,7 +139,7 @@ test('companion personal reward changes actual statistics and enables the combin
 });
 test('support and aggressive companions make mechanically distinct decisions',()=>{
  const base=battle();for(const a of base.combat.actors)a.conditions=[];const scenarios={};for(const tactic of ['support','aggressive']){let s=deepClone(base);s=act(s,{type:'set-tactic',companionId:'maren',tactic});const r=E.resolveAction(s,{type:'combat',actionId:'end-turn'},createSeededRng(2222));scenarios[tactic]=r.events.map(e=>e.text).join('\n');}
- assert.match(scenarios.support,/supplies a d6/);assert.match(scenarios.aggressive,/Guiding Bolt/);assert.notEqual(scenarios.support,scenarios.aggressive);
+ assert.match(scenarios.support,/calls out to the hero instead of attacking: a d6/);assert.match(scenarios.aggressive,/Guiding Bolt/);assert.notEqual(scenarios.support,scenarios.aggressive);
 });
 test('companion orders have a visible effect and one-per-round limit',()=>{
  let s=battle();const target=s.combat.actors.find(a=>a.team==='enemy').id;s=act(s,{type:'combat',actionId:'order:focus',targetId:target});assert.equal(s.combat.order.targetId,target);assert.equal(E.resolveAction(s,{type:'combat',actionId:'order:protect',targetId:'player'}).result.ok,false);

@@ -41,7 +41,7 @@ test('a job skill that moves the objective does so once per fight, and keeps its
   const use = st => { const p = st.combat.actors.find(a => a.id === 'player'); p.actionUsed = false; p.bonusUsed = false; const r = E.resolveAction(st, { type: 'combat', actionId: trail.id, targetId: trail.targets?.[0]?.id }, createSeededRng(2)); assert.equal(r.result.ok, true, r.result.error); return r; };
   const first = use(s); s = first.state; assert.equal(s.combat.objective.progress, 1);
   const second = use(s); assert.equal(second.state.combat.objective.progress, 1);
-  assert.ok(second.events.some(e => /already moved the objective/.test(e.text)));
+  assert.ok(second.events.some(e => /already helped with the task/.test(e.text)));
   assert.match(trail.description, /once per fight/);
   // The second use still grants its temporary hit points.
   const before = first.state.combat.actors.find(a => a.id === 'player');

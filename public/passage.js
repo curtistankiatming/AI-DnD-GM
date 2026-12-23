@@ -32,8 +32,15 @@
 
   // Plain wording for the engine's one-line results.
   const plain = t => flat(t).replace(/\bd20 /g, '').replace(/ vs DC /g, ' against ').replace(/ vs AC /g, ' against armour ').replace(/ vs /g, ' against ').replace(/\.$/, '');
+  // The rules' own words, in the player's. Everything the engine says about an item, a skill or a result goes through this.
+  const PLAIN = [[/\+(\d+) spell save DC\b/g, 'spells $1 harder to resist'], [/\bArmor Class\b/g, 'armour'], [/\barmor\b/g, 'armour'], [/\bAC\b/g, 'armour'], [/\+?(\d+) maximum HP\b/g, '$1 more health'], [/\bmaximum HP\b/g, 'health'], [/\btemporary HP\b/g, 'temporary health'], [/\bhit points\b/g, 'health'], [/\bHit points\b/g, 'Health'], [/\bHP\b/g, 'health'],
+    [/ spell attack bonus\b/g, ' to hit with spells'], [/\bspell save DC\b/g, 'to how hard your spells are to resist'], [/\bsave DCs\b/g, 'how hard spells are to resist'], [/\bhas advantage\b/g, 'rolls two dice and keeps the better'], [/\bhave advantage\b/g, 'roll two dice and keep the better'], [/\bgains advantage\b/g, 'rolls two dice and keeps the better'], [/\bhas disadvantage\b/g, 'rolls two dice and keeps the worse'], [/\bwith advantage\b/g, 'rolling two dice and keeping the better'], [/\bimposing disadvantage on\b/g, 'leaving it the worse of two dice on'], [/\bdisadvantage on\b/g, 'the worse of two dice on'], [/\badvantage on\b/g, 'the better of two dice on'],
+    [/\bcombat-objective checks\b|\bobjective checks\b/g, 'rolls for the task of a fight'], [/\bset skill ([^:]+): /g, 'the skill $1: '], [/ \u2192 /g, ' to '], [/ · /g, ', ']];
+  const words = t => PLAIN.reduce((s, [from, to]) => s.replace(from, to), String(t || '').trim());
 
   const LOOT = /^(?:You receive|Gained|In .+? you find) (?:(\d+) × )?(.+?)(?: \((Common|Uncommon|Rare|Epic|Legendary)\))?\.(?:\s|$)/i;
+  // A reward's rules are read where it is worn. The page says what was won.
+  const brief = e => { const won = e.type === 'item' && /^(?:You receive|In .+? you find) .+? \((?:Common|Uncommon|Rare|Epic|Legendary)\)\./.exec(e.text); return won ? `${won[0]} It is in your pack` : e.text; };
   const TITLES = { objective: 'You did it', setback: 'The fight is over', defeat: 'The fight is lost', retreat: 'You got away' };
   // The end of a fight, in one strip. `fight` is the engine's own word on it (result.fight). The page counts `gained`
   // from the hero before and after, so the sums are the real ones whatever they were called on the way.
@@ -53,7 +60,7 @@
     if (fight.result === 'practice') return "Everyone's health, skills and supplies are as they were before.";
     if (fight.kind === 'bounty') {
       if (['defeat', 'retreat'].includes(fight.result)) return `You limp home to ${place} without the bounty.${lost ? ` Patching everyone up costs ${lost}.` : ''} You keep everything else.`;
-      const cap = events.map(e => /XP is capped: (.+)$/.exec(e.text || '')).find(Boolean)?.[1];
+      const cap = events.map(e => /No more XP for now: (.+)$/.exec(e.text || '')).find(Boolean)?.[1];
       return `You are back in ${place}, and the board pays what it promised.${cap ? ` ${cap[0].toUpperCase()}${cap.slice(1)}` : ''}`;
     }
     return `You are back ${at} ${place}.${lost ? ` Getting away cost you ${lost}.` : ''} You keep everything else. The fight is still there: rest first, then go back to it.`;
@@ -94,9 +101,9 @@
     }
     for (const e of seen) {
       const r = e.type === 'roll' ? roll(e, foes) : null;
-      if (r) rolls.push(r); else if (!(lastOutcome && flat(lastOutcome.text) === flat(e.text))) notes.push({ type: e.type, tone: e.tone || 'neutral', text: plain(e.text) });
+      if (r) rolls.push(r); else if (!(lastOutcome && flat(lastOutcome.text) === flat(e.text))) notes.push({ type: e.type, tone: e.tone || 'neutral', text: words(plain(brief(e))) });
     }
     return { rolls, notes, lines: [...(lead ? [line(lead)] : []), ...told, ...(tail ? [line(tail)] : [])] };
   }
-  return { compose, roll, plain, flat, short, line };
+  return { compose, roll, plain, words, flat, short, line };
 });

@@ -71,7 +71,7 @@ li:nth-child(3n+2) > .choice::before { clip-path: var(--cut-b); } li:nth-child(3
 .hint { display: flex; align-items: center; gap: 18px; margin: 0 0 14px; padding: 13px 18px; background: var(--sunk); clip-path: var(--cut-b); } .hint .btn { flex: none; } .hint .btn::after { background: var(--sunk); }
 .callout { display: flex; align-items: center; gap: 14px; margin-top: 24px; padding: 13px 18px; background: var(--warn-wash); clip-path: var(--cut-a); } .callout > .icon { width: 30px; height: 30px; color: var(--warn); } .callout .btn { margin-left: auto; flex: none; } .callout.is-hurt { margin-top: 0; background: var(--bad-wash); } .callout.is-hurt > .icon { color: var(--bad); }
 /* When the choices are below the fold, a strip along the bottom edge says so. It covers whole lines, never half a word. */
-.to-choices { position: fixed; z-index: 15; bottom: var(--tabs); left: var(--poster); right: 0; min-height: 50px; padding-inline: 24px; } .to-choices::before { clip-path: polygon(0 5px, 38% 1px, 100% 6px, 100% 100%, 0 100%); }
+.to-choices { position: fixed; z-index: 15; bottom: var(--tabs); left: calc(var(--poster) + var(--rail)); right: 0; min-height: 50px; padding-inline: 24px; } .to-choices::before { clip-path: polygon(0 5px, 38% 1px, 100% 6px, 100% 100%, 0 100%); }
 .to-choices:active:not(:disabled) { transform: none; }
 
 /* Your own idea, before the dice. */

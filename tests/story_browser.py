@@ -5,7 +5,7 @@ two presses to the first page, an answer that is in view, every page still reada
 """
 import re
 from playwright.sync_api import expect
-from browser_begin import (LAPTOP, PHONE, SMALL, SCREENS, centre, choose, close_sheet, fighting, go, idle, in_view,
+from browser_begin import (LAPTOP, PHONE, SIDEWAYS, SMALL, SCREENS, centre, choose, close_sheet, fighting, go, idle, in_view,
                            open_fixture, outside, resize, settle, snapshot, start, still, words)
 
 OPEN_CHOICE = '#storyChoices button.choice:not([disabled])'
@@ -219,6 +219,28 @@ def check_board(page, found, where):
     assert all(any(name.startswith(r) for r in real) for name in names), (names, real)
 
 
+def check_sideways(page, output, found, where):
+    """A phone held sideways: every fighter stays whole on the screen beside the turn's buttons, however far the moves are read."""
+    turn = ['#deathSave'] if page.locator('#deathSave').count() else ['#quickAttack', '#fightEndTurn']
+    for size in SIDEWAYS:
+        resize(page, *size)
+        ids = page.evaluate("[...document.querySelectorAll('#combatPanel .fighter')].map(n=>n.dataset.fighterId)")
+        assert len(ids) == page.evaluate('view.combat.actors.length'), ids
+        for far in (0, 10000):
+            page.evaluate('y=>scrollTo(0,y)', far)
+            settle(page)
+            at = f'{where}, sideways at {size[0]}x{size[1]}, scrolled to {page.evaluate("Math.round(scrollY)")}'
+            for selector in [f'[data-fighter-id="{one}"]' for one in ids] + turn:
+                found.check(not in_view(page, '#combatPanel ' + selector), f'{at}: ' + in_view(page, '#combatPanel ' + selector))
+            assert not outside(page), (at, outside(page))
+            if not far:
+                found.check(not in_view(page, '#combatTitle'), f'{at}: ' + in_view(page, '#combatTitle'))
+                page.screenshot(path=str(output / f'{where.replace(" ", "-")}-sideways-{size[0]}.png'))
+        # The bars take no more than a sixth of the height: this is what the layout is for.
+        bars = page.evaluate("(()=>{const nav=document.getElementById('workspaceNav').getBoundingClientRect();return nav.width>innerWidth/2?nav.height/innerHeight:0})()")
+        assert bars < 1 / 6, (at, bars)
+
+
 def exercise_first_fight(page, output, found):
     resize(page, *PHONE)
     fresh_fight(page, 'Fight Hero')
@@ -228,6 +250,7 @@ def exercise_first_fight(page, output, found):
         page.evaluate('scrollTo(0,0)')
         check_board(page, found, f'first fight at {size[0]}')
         page.screenshot(path=str(output / f'fight-{size[0]}.png'))
+    check_sideways(page, output, found, 'first fight')
     resize(page, *LAPTOP)
     actors = page.evaluate('view.combat.actors.length')
     foes = page.evaluate("view.combat.actors.filter(a=>a.team==='enemy').length")
@@ -310,6 +333,7 @@ def exercise_late_fight(page, output, found, offline):
         page.evaluate('scrollTo(0,0)')
         check_board(page, found, f'level-40 fight at {size[0]}')
         page.screenshot(path=str(output / f'late-fight-{size[0]}.png'))
+    check_sideways(page, output, found, 'level-40 fight')
     in_drawers = offered(page)
     everything = page.evaluate("[...document.querySelectorAll('#combatPanel [data-action-id]')].map(n=>n.dataset.actionId)")
     actions = page.evaluate('view.combat.actions.map(a=>a.id)')
@@ -324,6 +348,16 @@ def exercise_late_fight(page, output, found, offline):
     assert snapshot(page) != before
     if fighting(page) and page.evaluate('view.player.hp') > 0:
         found.check(still(page) == place, f'End turn scrolls the fight from {place} to {page.evaluate("scrollY")}')
+    # Held sideways and scrolled to the last move, End turn brings what happened back into view.
+    if fighting(page) and page.evaluate('view.player.hp') > 0:
+        resize(page, *SIDEWAYS[0])
+        page.evaluate('scrollTo(0,10000)')
+        still(page)
+        page.locator('#fightEndTurn').click()
+        idle(page)
+        still(page)
+        if fighting(page) and page.evaluate('view.player.hp') > 0:
+            found.check(not in_view(page, '#combatLog .entry'), 'the round, sideways: ' + in_view(page, '#combatLog .entry'))
     # What a condition does is one press away, and Escape leads back.
     resize(page, *LAPTOP)
     notes = page.locator('.fighter-notes')
@@ -339,6 +373,7 @@ def exercise_late_fight(page, output, found, offline):
         page.evaluate('scrollTo(0,0)')
         found.check(not in_view(page, '#deathSave'), f'a downed hero at {size[0]}: ' + in_view(page, '#deathSave'))
         assert not outside(page), (size, outside(page))
+    check_sideways(page, output, found, 'a downed hero')
     shown = set(page.evaluate("[...document.querySelectorAll('#combatPanel [data-action-id]')].map(n=>n.dataset.actionId)"))
     assert 'death-save' in shown and shown <= set(page.evaluate('view.combat.actions.map(a=>a.id)')), shown
     before = snapshot(page)

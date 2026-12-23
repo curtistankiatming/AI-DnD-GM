@@ -109,7 +109,7 @@ test('a side job pays gold and XP but never levels the hero past the chapter', (
   assert.equal(r.state.player.level, level);
   assert.equal(r.state.player.xp, P.XP_NEXT[QUESTS.vote.level] - 1);
   assert.equal(r.state.player.gold, gold + job.gold);
-  assert.ok(r.events.some((e) => /XP is capped/.test(e.text)));
+  assert.ok(r.events.some((e) => /No more XP for now/.test(e.text)));
 });
 
 test('a choice that costs gold needs it, and a job left half done picks up where it was', () => {

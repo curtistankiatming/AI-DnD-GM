@@ -122,7 +122,7 @@
   }
 
   // ---------------------------------------------------------------- the hero
-  const NAMES = ["Aster", "Bryn", "Corin", "Dara", "Elowen", "Finn", "Garrick", "Hale", "Isolde", "Joss", "Kestrel", "Liora", "Marek", "Nyx", "Oriel", "Perrin", "Quill", "Rowan", "Sable", "Tamsin"];
+  const NAMES = ["Alder", "Brisa", "Cormac", "Delphine", "Elowen", "Finn", "Gwynne", "Hazel", "Ingrid", "Juniper", "Kestrel", "Liora", "Nyx", "Petra", "Rowan", "Saskia", "Thalia", "Ulric", "Vesna", "Yara"]; // nobody in the story has one of these (tests/player-words.test.js)
   const ABILITIES = ["str", "dex", "con", "int", "wis", "cha"], COST = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
   // What a newcomer wants to know. Exact numbers live on the party page; a class or skill without a line here shows the engine's own.
   const PLAYS = {

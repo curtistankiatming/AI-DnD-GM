@@ -17,7 +17,7 @@ Object.assign(CAMPAIGN,{
 // Correct descriptions before adding more systems. Charges are per physical kit.
 ITEMS['healing-potion'].value=15;
 ITEMS.antitoxin.value=12;
-ITEMS.antitoxin.purpose='Action: cure Poisoned, or prepare advantage on the next poison saving throw. The protection is consumed by that save, not by unrelated saves.';
+ITEMS.antitoxin.purpose='Action: cure Poisoned, or take it early for advantage on the next poison saving throw. Only that save uses it up.';
 ITEMS['healers-kit'].value=12;
 ITEMS['healers-kit'].purpose='Three uses per kit. Outside combat each use heals 1d6+2 HP. In combat it only stabilizes an unconscious, unstable ally (0 HP); it does not revive them.';
 ITEMS['thornward-cloak'].story={skill:'survival'};
@@ -282,48 +282,48 @@ function installQuest(q){
   const own=c=>c.hero?{hero:true}:{};
   const investigate={skill:q.investigate.skill,alternateSkills:q.investigate.alt,dc:11+D,tools:q.investigate.tools,...own(q.investigate)};
   const routeCheck={skill:q.route.skill,alternateSkills:q.route.alt,dc:12+D,tools:q.route.tools,...own(q.route)};
-  STORY_NODES[`${prefix}-start`]={id:`${prefix}-start`,act:`Expedition • Level ${q.level}`,title:q.name,location:q.region,objective:q.brief,...toldOpening(q.opening),safeRest:true,questId:q.id,phase:'start',choices:[
+  STORY_NODES[`${prefix}-start`]={id:`${prefix}-start`,act:`Chapter • Level ${q.level}`,title:q.name,location:q.region,objective:q.brief,...toldOpening(q.opening),safeRest:true,questId:q.id,phase:'start',choices:[
     // What the party carried from the last chapter ("carried", Codex playtest
     // 25 November 2026: the middle of Book Four repeated the same steps in
     // every town). One entry per earlier decision, each with its own words:
     // it gives the chapter's lead, tells the approach and opens on the
     // deciding moment. No check, and no approach advantage.
-    ...(q.carried||[]).map(c=>choice(`carry-${c.id}`,c.label,{description:c.description||'What you carried from the last place takes you straight to the deciding moment, with the lead in hand. No check, and no approach advantage.',...(c.requires?{requires:c.requires}:{}),result:{lines:[...c.lines,...(Array.isArray(q.approach)?q.approach:[])],clues:[evidence],setFlags:{[preparation]:true,[`carried:${q.id}`]:c.id,...(c.setFlags||{})},...(c.approval?{approval:c.approval}:{}),nextNode:`${prefix}-crisis`}})),
-    choice('investigate',q.investigate.label,{check:investigate,description:'Establish what is happening before committing. Failure still reveals a useful lead.',success:{...told(q.investigate.success),clues:[evidence],setFlags:{[preparation]:true}},failure:{...told(q.investigate.failure),clues:[evidence],setFlags:{[`partial:${q.id}`]:true}}}),
+    ...(q.carried||[]).map(c=>choice(`carry-${c.id}`,c.label,{description:c.description||'What you carried from the last place takes you straight to the deciding moment, already knowing what is going on. No roll.',...(c.requires?{requires:c.requires}:{}),result:{lines:[...c.lines,...(Array.isArray(q.approach)?q.approach:[])],clues:[evidence],setFlags:{[preparation]:true,[`carried:${q.id}`]:c.id,...(c.setFlags||{})},...(c.approval?{approval:c.approval}:{}),nextNode:`${prefix}-crisis`}})),
+    choice('investigate',q.investigate.label,{check:investigate,description:'Find out what is going on before you act. What you learn makes a peaceful end easier, and even a failed roll turns up something useful.',success:{...told(q.investigate.success),clues:[evidence],setFlags:{[preparation]:true}},failure:{...told(q.investigate.failure),clues:[evidence],setFlags:{[`partial:${q.id}`]:true}}}),
     // Optional conversations before setting out ("talks"): lines only, no
     // rolls or rewards; they may change approval or set a flag later lines read.
     ...(q.talks||[]).map(t=>choice(`talk-${t.id}`,t.label,{description:t.description||'A conversation. It costs nothing and changes nothing but what people think and know.',...(t.requires?{requires:t.requires}:{}),result:{lines:t.lines,...(t.approval?{approval:t.approval}:{}),...(t.setFlags?{setFlags:t.setFlags}:{})}})),
     choice('advance',q.route.label,{nextNode:`${prefix}-approach`,description:'On to the heart of it.'})
   ]};
-  STORY_NODES[`${prefix}-approach`]={id:`${prefix}-approach`,act:`Expedition • Level ${q.level}`,title:q.titles?.approach||q.route.label,location:q.region,objective:q.route.label,...toldOpening(q.approach||'The route ahead offers a careful approach or a direct crossing. Choose how to handle the obstacle; supplies and trained skills can change the risk.'),safeRest:false,questId:q.id,phase:'approach',choices:[
-    choice('careful',q.route.label,{check:routeCheck,description:q.route.safe?'A social approach. Failure costs no health, but you arrive without the approach advantage.':`${q.route.tools?.length?'The listed equipment can grant advantage. ':''}A failed approach causes injury (and poison only where described), but does not block the story.`,success:{...told(q.route.success),setFlags:{[approach]:true},nextNode:`${prefix}-crisis`},failure:{...told(q.route.failure),partyDamage:q.id==='trial'||q.route.safe?'0':`${1+Math.floor(L/5)}d4`,poison:q.route.safe?undefined:q.route.poison,nextNode:`${prefix}-crisis`}}),
+  STORY_NODES[`${prefix}-approach`]={id:`${prefix}-approach`,act:`Chapter • Level ${q.level}`,title:q.titles?.approach||q.route.label,location:q.region,objective:q.route.label,...toldOpening(q.approach||'You can take the way ahead with care, or go straight through. The right supplies and a trained skill make the careful way safer.'),safeRest:false,questId:q.id,phase:'approach',choices:[
+    choice('careful',q.route.label,{check:routeCheck,description:q.route.safe?'Talk your way there. If it fails nobody is hurt, but what comes next is no easier.':`${q.route.tools?.length?'The right gear helps. ':''}Do it well and what comes next is easier. ${q.id==='trial'?'If it fails, you still go on.':`If it fails, the whole party is hurt${q.route.poison?' and may be poisoned':''}, but you still go on.`}`,success:{...told(q.route.success),setFlags:{[approach]:true},nextNode:`${prefix}-crisis`},failure:{...told(q.route.failure),partyDamage:q.id==='trial'||q.route.safe?'0':`${1+Math.floor(L/5)}d4`,poison:q.route.safe?undefined:q.route.poison,nextNode:`${prefix}-crisis`}}),
     // "direct" may give a chapter its own words for the no-roll approach.
-    choice('direct',q.direct?.label||'Take the obvious route and keep the party together',{description:'No check. Arrive openly without an approach advantage.',result:{text:q.direct?.text||'The party arrives together by the direct route. You have surrendered surprise, not the opportunity to decide what happens next.',nextNode:`${prefix}-crisis`}})
+    choice('direct',q.direct?.label||'Take the obvious route and keep the party together',{description:'No roll. You arrive in the open, and what comes next is no easier.',result:{text:q.direct?.text||'The party arrives together, in plain sight. Nobody is surprised to see you, and what happens next is still yours to decide.',nextNode:`${prefix}-crisis`}})
   ]};
   // A peaceful way may be easier after an earlier choice ("easierWith": a
   // story flag and the reason shown): the DC drops by 2 while it is set.
   // "harderWith" is the same, and raises the DC by 2.
-  STORY_NODES[`${prefix}-crisis`]={id:`${prefix}-crisis`,act:`Expedition • Level ${q.level}`,title:q.titles?.crisis||q.objective.name,location:q.region,objective:q.objective.name,...toldOpening(q.crisis),safeRest:false,questId:q.id,phase:'crisis',choices:[
-    choice('resolve',q.peaceful.label,{...(q.peaceful.labelNoLead?{labelNoLead:q.peaceful.labelNoLead}:{}),check:{skill:q.peaceful.skill,alternateSkills:q.peaceful.alt,dc:14+D,lead:evidence,...own(q.peaceful),...(q.peaceful.easierWith?{easierWith:q.peaceful.easierWith}:{}),...(q.peaceful.harderWith?{harderWith:q.peaceful.harderWith}:{})},description:'Try a complete noncombat resolution. Established preparation lowers the DC; without any lead it is harder; failure starts the objective encounter.',success:{...told(q.peaceful.success),setFlags:{[`method:${q.id}`]:'peace'},nextNode:`${prefix}-after`},failure:{...told(q.peaceful.failure),combat:`quest:${q.id}`}}),
+  STORY_NODES[`${prefix}-crisis`]={id:`${prefix}-crisis`,act:`Chapter • Level ${q.level}`,title:q.titles?.crisis||q.objective.name,location:q.region,objective:q.objective.name,...toldOpening(q.crisis),safeRest:false,questId:q.id,phase:'crisis',choices:[
+    choice('resolve',q.peaceful.label,{...(q.peaceful.labelNoLead?{labelNoLead:q.peaceful.labelNoLead}:{}),check:{skill:q.peaceful.skill,alternateSkills:q.peaceful.alt,dc:14+D,lead:evidence,...own(q.peaceful),...(q.peaceful.easierWith?{easierWith:q.peaceful.easierWith}:{}),...(q.peaceful.harderWith?{harderWith:q.peaceful.harderWith}:{})},description:'End it without a fight. What you found out and how you came here make it easier; knowing nothing makes it harder. If it fails, the fight begins.',success:{...told(q.peaceful.success),setFlags:{[`method:${q.id}`]:'peace'},nextNode:`${prefix}-after`},failure:{...told(q.peaceful.failure),combat:`quest:${q.id}`}}),
     // Extra written resolutions for this crisis ("crisisChoices"): lines, flags
     // and approval, then on to the chapter's ending, like a peaceful success.
     ...(q.crisisChoices||[]).map(c=>choice(c.id,c.label,{description:c.description||'',...(c.requires?{requires:c.requires}:{}),result:{lines:c.lines,setFlags:{[`method:${q.id}`]:'peace',...(c.setFlags||{})},...(c.approval?{approval:c.approval}:{}),nextNode:`${prefix}-after`}})),
-    choice('objective',`Protect the party while you ${lowerFirst(q.objective.label)}`,{description:q.objective.description,result:{text:'Your companions take their positions. The objective, its difficulty and its consequences are visible during the encounter.',combat:`quest:${q.id}`}}),
-    choice('confront','Confront the threat directly',{description:'Start the same encounter without committing to a method. You may attack, pursue the objective, or retreat.',combat:`quest:${q.id}`})
+    choice('objective',`Protect the party while you ${lowerFirst(q.objective.label)}`,{description:q.objective.description,result:{text:'Your companions take their places around you. Do the job, or beat everyone who stands in its way.',combat:`quest:${q.id}`}}),
+    choice('confront','Confront the threat directly',{description:'Start the fight. Once it begins you can still do the job instead of fighting, or get away.',combat:`quest:${q.id}`})
   ]};
-  STORY_NODES[`${prefix}-after`]={id:`${prefix}-after`,act:'Consequences',title:q.titles?.after||`After ${q.name.replace(/^(The|An?) /,m=>m.toLowerCase())}`,location:q.region,objective:q.continues?'Decide how this ends, then go on.':'Decide how this ends, then go back to town.',...toldOpening(q.after),safeRest:true,questId:q.id,phase:'after',choices:q.decisions.map(d=>choice(d.id,d.label,{description:d.description||'This decision is permanent. The objective reward is the same for every approach.',...(d.requires?{requires:d.requires}:{}),result:{...told(d.text),setFlags:{[d.flag]:true,...(d.setFlags||{})},completeQuest:q.id,reputation:d.rep,...(d.flagsIf?{flagsIf:d.flagsIf}:{}),...(d.gold?{gold:d.gold}:{}),...(d.approval?{approval:d.approval}:{}),...(q.continues?{goOn:q.id}:{}),nextNode:`town-${q.nextTown||q.town}`}}))};
+  STORY_NODES[`${prefix}-after`]={id:`${prefix}-after`,act:'Consequences',title:q.titles?.after||`After ${q.name.replace(/^(The|An?) /,m=>m.toLowerCase())}`,location:q.region,objective:q.continues?'Decide how this ends, then go on.':'Decide how this ends, then go back to town.',...toldOpening(q.after),safeRest:true,questId:q.id,phase:'after',choices:q.decisions.map(d=>choice(d.id,d.label,{description:d.description||'This cannot be undone. The pay is the same whichever you choose.',...(d.requires?{requires:d.requires}:{}),result:{...told(d.text),setFlags:{[d.flag]:true,...(d.setFlags||{})},completeQuest:q.id,reputation:d.rep,...(d.flagsIf?{flagsIf:d.flagsIf}:{}),...(d.gold?{gold:d.gold}:{}),...(d.approval?{approval:d.approval}:{}),...(q.continues?{goOn:q.id}:{}),nextNode:`town-${q.nextTown||q.town}`}}))};
   // A straight-on chapter ("continues": true, Book Three's stair) goes from
   // its decision to the next chapter's opening (src/world.js goOn), and its
   // end is the safe ledge a defeat in the next chapter wakes on: "ledge" is
   // what is told there, and its one choice rests and goes back down.
   if(q.continues)STORY_NODES[`${prefix}-ledge`]={id:`${prefix}-ledge`,act:'The last ledge',title:q.ledgeTitle||'The last ledge',location:q.region,objective:`${q.ledgeLabel||'Rest, then go back down'}.`,lines:q.ledge||[{narrate:'You wake where the last part of the way ended, with the dark below you.'}],safeRest:true,sideStory:true,ledge:q.id,
-    choices:[choice('down',q.ledgeLabel||'Rest, then go back down',{once:false,description:'A long rest on the ledge, then back to the encounter that beat you. Nothing earlier is undone.',result:{backDown:true}}),
+    choices:[choice('down',q.ledgeLabel||'Rest, then go back down',{once:false,description:'Sleep on the ledge until everyone is well again, then go back to the fight that beat you. Nothing you did before is undone.',result:{backDown:true}}),
       // A safety valve (systems review, 22 November 2026): after three defeats
       // in the same chapter the party may climb back up to town to level, shop
       // or change gear. The chapter stays in progress and resumes from the board.
       // "ledgeBackLabel" and "climbText" word it for a ledge that is not on a
       // stair (Book Four's mountain column and casting floor).
-      choice('climb',q.ledgeBackLabel||'Climb back up to town',{once:false,requires:{failuresAtLeast:3},description:q.climbText||'The long way back to the last town. The chapter waits where you left it; depart again to go back to the same encounter.',result:{climbUp:true}})]};
+      choice('climb',q.ledgeBackLabel||'Climb back up to town',{once:false,requires:{failuresAtLeast:3},description:q.climbText||'The long way back to the last town. The chapter waits where you left it. Set out again to go back to the same fight.',result:{climbUp:true}})]};
   const level=L;
   const type=q.enemyTheme;
   const f=XP.foeStats(challenge);
@@ -437,7 +437,7 @@ STORY_NODES.ending.ending=false;
 STORY_NODES.ending.act='Chapter I • Consequences';
 STORY_NODES.ending.objective='Report to Briarwatch and open the roads beyond the bell.';
 STORY_NODES.ending.opening='The immediate threat beneath Briarwatch has ended. The village waits for your account; what you chose will follow the party onto the wider roads.';
-STORY_NODES.ending.choices=[choice('report-bell','Report to the town and prepare for the next adventure',{result:{text:'Aveline pays the agreed contract and introduces you to the road wardens. The party keeps its experience, equipment and relationships.',completeQuest:'bell',nextNode:'town-briarwatch'}})];
+STORY_NODES.ending.choices=[choice('report-bell','Report to the town and prepare for the next adventure',{result:{text:'Aveline pays you what was agreed, counts it out twice, and introduces you to the road wardens.',completeQuest:'bell',nextNode:'town-briarwatch'}})];
 STORY_NODES['briarwatch-square'].townId='briarwatch';
 STORY_NODES['tovin-infirmary'].townId='briarwatch';
 STORY_NODES.defeat.choices=[choice('recover','Accept rescue and return to a safe town',{once:false,description:'It costs a quarter of your gold at most, and nothing in a trial. You keep everything else, and the fight waits for you.',result:{text:'The survivors and local wardens retrieve the party. The setback remains in the journal; the road is not over.',recover:true}})];

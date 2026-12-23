@@ -83,7 +83,7 @@ const SCHEMA = Object.freeze({
     name: { type: 'string', description: 'Adventure title, a few words.' },
     region: { type: 'string', description: 'Where it happens.' },
     faction: { type: 'string', enum: FACTIONS, description: 'Who asks for help.' },
-    brief: { type: 'string', description: 'One or two sentences for the expedition board.' },
+    brief: { type: 'string', description: 'One or two sentences for the notice board.' },
     threat: { type: 'string', description: 'What a paid tavern briefing reveals, including which equipment helps.' },
     opening: { type: 'string', description: 'The scene as the party arrives.' },
     clue: { type: 'string', description: 'The established lead the party records on investigating.' },
@@ -222,7 +222,7 @@ function install(q) {
       const node = STORY_NODES[`q-${q.id}-${phase}`];
       node.directorHash = q.hash;
       node.generated = true;
-      if (phase !== 'after') node.act = `${q.trial ? TRIALS[q.trial].label : 'AI-directed expedition'} • ${q.power ? `Renown challenge ${q.power}` : `Level ${q.level}`}${q.tier && !q.trial ? ` • ${XP.tier(q.tier).name}` : ''}`;
+      if (phase !== 'after') node.act = `${q.trial ? TRIALS[q.trial].label : 'Adventure'} • ${q.power ? `Renown challenge ${q.power}` : `Level ${q.level}`}${q.tier && !q.trial ? ` • ${XP.tier(q.tier).name}` : ''}`;
     }
   }
   return q;
@@ -292,7 +292,7 @@ function bound(state, draft, forcedId = null) {
   if (!objSkill) return fail('The new adventure objective named an unknown skill. Nothing was added.');
   const objective = {
     name: text(o.name, TEXT.short, name), label: text(o.label, TEXT.label, 'Complete the objective'),
-    description: text(o.description, TEXT.brief, 'Four successful actions complete the objective.'),
+    description: text(o.description, TEXT.brief, 'Four good rolls finish the task.'),
     skill: objSkill, alt: alts(o.alt, objSkill), target: 4, deadline: 6,
     failText: text(o.failText, TEXT.brief, 'The opportunity narrows; the fight continues.'), successText: text(o.successText, TEXT.brief, 'The objective is complete.')
   };
@@ -371,7 +371,7 @@ function trialAvailability(state) {
   }
   if (state.combat?.active) return 'Finish the fight first.';
   if (!STORY_NODES[state.story?.nodeId]?.townId) return 'Ask for your trial from a town.';
-  if (open(state).some(q => q.trial === kind)) return 'Your trial is already on the expedition board.';
+  if (open(state).some(q => q.trial === kind)) return 'Your trial is already on the notice board.';
   return null;
 }
 // The written trial, used when the AI game master is off. Each branch's trial
@@ -442,7 +442,7 @@ function commissionTrial(state, draft, events) {
   const q = finalize({ ...out.quest, createdDay: state.world.day, createdLevel: out.quest.level }, d.count + 1);
   d.count += 1;
   d.quests[q.id] = install(q);
-  const text = `${framing(state, kind)}Your ${to} trial is on the expedition board: ${q.name}. ${q.brief}${String(q.brief).includes(to) ? '' : ` Pass it to become ${article(to)}.`} Reward: ${q.xp} XP and ${q.gold} gold.${written && draft ? ' The written trial was used because the AI draft could not be used.' : ''}`;
+  const text = `${framing(state, kind)}Your ${to} trial is on the notice board: ${q.name}. ${q.brief}${String(q.brief).includes(to) ? '' : ` Pass it to become ${article(to)}.`} Reward: ${q.xp} XP and ${q.gold} gold.${written && draft ? ' The written trial was used because the AI draft could not be used.' : ''}`;
   events.push({ type: 'quest', tone: 'good', text });
   return { ok: true, kind: 'director', questId: q.id, trial: kind, written, outcomeText: text };
 }
@@ -468,8 +468,8 @@ function commission(state, draft, events) {
   const room = Book.xpRoom(state);
   const capNote = side && room < q.xp ? ` ${room ? `Only ${room} XP of it counts` : 'It pays no XP'}: you are at the level this chapter of the story is written for, and finishing the chapter raises the limit.` : '';
   const text = side
-    ? `New side quest on the expedition board: ${q.name} (level ${q.level}). ${q.brief} Reward: ${q.xp} XP and ${q.gold} gold.${capNote}`
-    : `New adventure on the expedition board: ${q.name} (${q.power ? `renown challenge ${q.power}` : `level ${q.level}`}).${q.storyArc ? ` Story arc: ${q.storyArc.title}, part ${q.storyArc.chapter} of ${q.storyArc.of}.` : ''} ${q.brief} Reward: ${q.xp} XP and ${q.gold} gold.`;
+    ? `New side quest on the notice board: ${q.name} (level ${q.level}). ${q.brief} Reward: ${q.xp} XP and ${q.gold} gold.${capNote}`
+    : `New adventure on the notice board: ${q.name} (${q.power ? `renown challenge ${q.power}` : `level ${q.level}`}).${q.storyArc ? ` Story arc: ${q.storyArc.title}, part ${q.storyArc.chapter} of ${q.storyArc.of}.` : ''} ${q.brief} Reward: ${q.xp} XP and ${q.gold} gold.`;
   events.push({ type: 'quest', tone: 'good', text });
   return { ok: true, kind: 'director', questId: q.id, outcomeText: text };
 }

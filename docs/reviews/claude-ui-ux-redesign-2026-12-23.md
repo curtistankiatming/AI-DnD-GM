@@ -87,19 +87,51 @@ Alegreya Sans for everything you use. All three are free fonts inside the game.
 - "Courier at the Ferry" and "Lantern Road" showed no chances on their cards and
   asked twice before every step.
 
+## After the independent review
+
+A separate reviewer played the redesign the same day (commit `f83b330`) and approved
+its direction and its look. Six things were to be reworked. All six are done.
+
+1. **Rules language on the story pages.** It was still in the sentences the game
+   itself writes: "Establish what is happening before committing", "Quest XP is
+   capped", "resolves the personal quest". They were rewritten where they are made
+   (`src/` and `src/data/`), without touching a rule or a number.
+   `tests/player-words.test.js` plays two campaigns and reads every chapter, and
+   fails on such a word. On the old code it finds 566 lines.
+2. **"Hit 2 in a row adds 0".** The game no longer announces a bonus that rounds
+   down to nothing (`src/combat.js`). The damage is the same.
+3. **A phone held sideways.** The fight has a layout of its own there. The fighters
+   fill the left side and stay in sight, the moves run past them on the right, and
+   the five tabs stand along the left edge instead of across the foot of the page.
+   Checked in a browser at 844x390, 667x331 and 932x430.
+4. **Names offered to a new hero.** Twenty new ones. None belongs to anybody in the
+   story, and a test keeps it so.
+5. **The numbers in a fight.** The page works out "20 to 27 damage" from the dice.
+   `tests/fight-numbers.test.js` plays every move of every class with the lowest and
+   the highest dice and compares it with what the rules then do. All agreed.
+   `tests/fight-sentences.test.js` checks that no sentence of a fight is left
+   untranslated. It found three that were wrong or raw, now fixed.
+6. **Smaller things.** Every page has one main heading and leaves out no level, item
+   names are at least 24 pixels high to press, and names are not cut on small phones.
+   That last fault was larger than reported: with four in the party, names and health
+   ran into each other on short phones at the normal text size too, and at the inn.
+
+![A fight on a phone held sideways](../images/fight-sideways.jpg)
+
 ## How it was tested
 
 Source: branch `claude/project-thread-0lbyvc`, on top of `f4df910`. Linux, Node
-22.24.0, Chromium from Playwright. No paid AI call was made.
+22.24.0, Chromium from Playwright. No paid AI call was made. Except where the table
+says otherwise, the results are from after the rework.
 
 | Check | Kind | Result |
 | --- | --- | --- |
-| `npm run check` | syntax of 197 files | passed |
-| `npm test` | unit and integration, with fixtures | 1,467 passed, 0 failed, 1 skipped |
+| `npm run check` | syntax of 201 files | passed |
+| `npm test` | unit and integration, with fixtures | 1,474 passed, 0 failed, 1 skipped |
 | `npm run playtest` | scripted campaigns, not people | 108 of 108 finished, 63,540 steps, 0 engine errors |
 | `npm run fuzz` | random actions on prepared heroes | 14,400 actions, 1,440 reloads, 0 failures |
-| `tests/browser_smoke.py` | a real browser, played by script | six parts, each on three editions (file from disk, file from a web server, game server): all 18 passed. One check depended on the dice and failed once; it was corrected and then passed nine times in a row |
-| Sweep of every page | a real browser, looked at by script | 6,120 page views: 17 saves, 18 pages, five sizes (1440 to 320 wide), day and night, two text sizes. No page error, nothing past the right edge |
+| `tests/browser_smoke.py` | a real browser, played by script | six parts, each on three editions (file from disk, file from a web server, game server): all 18 passed, also after the rework. One check depended on the dice and failed once; it was corrected and then passed nine times in a row |
+| Sweep of every page | a real browser, looked at by script | 6,120 page views: 17 saves, 18 pages, five sizes (1440 to 320 wide), day and night, two text sizes. No page error, nothing past the right edge. Done before the rework |
 
 The sweep and the pictures used prepared saves from level 1 to 70, not one natural
 playthrough. Screens were also looked at one by one, on laptop and phone, by the

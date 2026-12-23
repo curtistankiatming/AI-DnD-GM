@@ -1553,7 +1553,7 @@
         "title": "Dera's Forge, in Early Spring",
         "act": "Epilogue",
         "location": "Dera's forge, Briarwatch, in early spring",
-        "objective": "Book Four is complete. Your 4th job's legendary trial waits on any town's expedition board.",
+        "objective": "Book Four is complete. Your 4th job's legendary trial waits on any town's notice board.",
         "framesTrial": true,
         "lines": [
           { "oneOf": [

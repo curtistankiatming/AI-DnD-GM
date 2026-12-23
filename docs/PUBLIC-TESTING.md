@@ -21,7 +21,7 @@ web request information. This download is not a hosted click-to-play website.
 Start at level 1 for earned progression. For testing later systems, expand
 **Sandbox checkpoints**, choose the class on setup, then a level/scenario. Grants
 are explicit: XP, supplies, 400 gold and prerequisite flags. Choose pending class
-rewards, prepare in town and use the expedition board. A scenario enforces its
+rewards, prepare in town and use the notice board. A scenario enforces its
 minimum level. Sandbox outcomes are not evidence of naturally earned progression.
 
 The written campaign runs to level 20: Book One to level 10 (first advancement and

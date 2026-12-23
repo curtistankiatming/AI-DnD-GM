@@ -75,7 +75,7 @@ function finish(state, encounter, result, events, api) {
   if (!state.story.flags[`won:${encounter.id}`]) {
     const full = reward(m, QUESTS), xp = Book.capJobXp(state, full);
     if (xp) api.awardXp(state, xp, events, `Defeated ${m.name}, a special monster`);
-    if (xp < full) events.push({ type: 'reward', tone: 'neutral', text: 'XP is capped: side content never takes you two levels past the story. Finishing chapters raises the limit.' });
+    if (xp < full) events.push({ type: 'reward', tone: 'neutral', text: 'No more XP for now: work on the side never takes you two levels past the story. Finishing chapters raises the limit.' });
     Gear.award(state, `special:${m.id}`, events);
     if (m.setFlag) state.story.flags[m.setFlag] = true;
     if (m.approval) api.applyApproval(state, m.approval, events);

@@ -497,7 +497,7 @@
     "objective": {
       "name": "Bring Coll down",
       "label": "Get Coll Haddow down from the casting platform",
-      "description": "Four successful actions get you past the Hall's guard on the pit stairs and Coll down from the platform before the reading ends.",
+      "description": "Four good rolls get you past the Hall's guard on the pit stairs and Coll down from the platform before the reading ends.",
       "skill": "athletics",
       "alt": [
         "persuasion",
@@ -1190,7 +1190,7 @@
     "objective": {
       "name": "Keep the ropes manned",
       "label": "Hold the bell-ropes while the miners find the time",
-      "description": "Four successful actions keep the shapes off the bell-ropes long enough for the miners to bring the nine back into time.",
+      "description": "Four good rolls keep the shapes off the bell-ropes long enough for the miners to bring the nine back into time.",
       "skill": "athletics",
       "alt": [
         "performance",
@@ -1913,7 +1913,7 @@
     "objective": {
       "name": "Hold the plank",
       "label": "Hold the plank to the lamp-store",
-      "description": "Four successful actions keep the hired men off the plank to the lamp-store, so that Varn is still there to be tried at noon.",
+      "description": "Four good rolls keep the hired men off the plank to the lamp-store, so that Varn is still there to be tried at noon.",
       "skill": "athletics",
       "alt": [
         "intimidation",
@@ -2470,7 +2470,7 @@
     "objective": {
       "name": "Keep the carts moving",
       "label": "Keep the shapes off the carts to the north gate",
-      "description": "Four successful actions keep the shapes off the carts long enough to get the lower town's people up the hill to the north gate.",
+      "description": "Four good rolls keep the shapes off the carts long enough to get the lower town's people up the hill to the north gate.",
       "skill": "athletics",
       "alt": [
         "persuasion",
@@ -3127,7 +3127,7 @@
     "objective": {
       "name": "Hold the council steps",
       "label": "Hold the council steps against the forgers' men",
-      "description": "Four successful actions keep the forgers' men off the steps and the crowd off each other until Captain Sorrel's guard comes down.",
+      "description": "Four good rolls keep the forgers' men off the steps and the crowd off each other until Captain Sorrel's guard comes down.",
       "skill": "athletics",
       "alt": [
         "intimidation",
@@ -3793,7 +3793,7 @@
     "objective": {
       "name": "Hold the watch line",
       "label": "Hold the watch line at the Briarwood edge",
-      "description": "Four successful actions keep the frost-shapes off the watch line until the lanterns can be lit again along the edge.",
+      "description": "Four good rolls keep the frost-shapes off the watch line until the lanterns can be lit again along the edge.",
       "skill": "survival",
       "alt": [
         "athletics",
@@ -4403,7 +4403,7 @@
     "objective": {
       "name": "Reach the iron door",
       "label": "Break through the hired guard to the iron door",
-      "description": "Four successful actions break through Hesk's hired guard to the rim of the iron door before the last of the front ranks go down.",
+      "description": "Four good rolls break through Hesk's hired guard to the rim of the iron door before the last of the front ranks go down.",
       "skill": "athletics",
       "alt": [
         "intimidation",
@@ -5037,7 +5037,7 @@
     "objective": {
       "name": "Hold the marked way",
       "label": "Hold the marked way while the ones who turned back reach the ledge",
-      "description": "Four successful actions keep the shapes off the marked way until the last of the ones who turned back reaches the ledge.",
+      "description": "Four good rolls keep the shapes off the marked way until the last of the ones who turned back reaches the ledge.",
       "skill": "survival",
       "alt": [
         "athletics",
@@ -5724,7 +5724,7 @@
     "objective": {
       "name": "Keep the ring open",
       "label": "Keep the last of the ring from being lit",
-      "description": "Four successful actions keep Hesk's captains from lighting the last length of the ring while you reach the people inside it.",
+      "description": "Four good rolls keep Hesk's captains from lighting the last length of the ring while you reach the people inside it.",
       "skill": "athletics",
       "alt": [
         "intimidation",
@@ -6257,7 +6257,7 @@
     "objective": {
       "name": "Break the circle",
       "label": "Break the circle before Hesk reads the last line",
-      "description": "Four successful actions break the ring of fire around Hesk before he can read the last line of the rite.",
+      "description": "Four good rolls break the ring of fire around Hesk before he can read the last line of the rite.",
       "skill": "athletics",
       "alt": [
         "religion",

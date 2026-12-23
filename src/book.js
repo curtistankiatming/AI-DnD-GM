@@ -208,13 +208,13 @@ function finished(state) {
 }
 const running = state => !finished(state);
 // Told once, when the last written chapter this save can play is finished.
-const ENDING = 'The written story is complete: you have finished both books, The Bell Beneath Briarwatch and The Council of Small Voices. From here the AI storyteller writes your adventures from the choices you made, one expedition at a time. Ask the game master for a new adventure on the expedition board (this needs the AI game master to be on). Without it, your written campaign ends here, and your hero, party and choices stay saved.';
+const ENDING = 'The written story is complete: you have finished both books, The Bell Beneath Briarwatch and The Council of Small Voices. From here the AI storyteller writes your adventures from the choices you made, one adventure at a time. Ask the game master for a new adventure on the notice board (this needs the AI game master to be on). Without it, your written campaign ends here, and your hero, party and choices stay saved.';
 function ending(state) {
   const open = books(state), next = lockedBook(state);
   const titles = open.map(b => b.title);
   const list = titles.length > 1 ? `${titles.slice(0, -1).join(', ')} and ${titles.at(-1)}` : titles[0];
   const count = ['', 'the first book', 'both books'][titles.length] || `all ${word(titles.length).toLowerCase()} books`;
-  const base = titles.length === 2 && !next ? ENDING : `The written story is complete: you have finished ${count}, ${list}. From here the AI storyteller writes your adventures from the choices you made, one expedition at a time. Ask the game master for a new adventure on the expedition board (this needs the AI game master to be on). Without it, your written campaign ends here, and your hero, party and choices stay saved.`;
+  const base = titles.length === 2 && !next ? ENDING : `The written story is complete: you have finished ${count}, ${list}. From here the AI storyteller writes your adventures from the choices you made, one adventure at a time. Ask the game master for a new adventure on the notice board (this needs the AI game master to be on). Without it, your written campaign ends here, and your hero, party and choices stay saved.`;
   const trial = next ? '' : trialLine(state);
   return next ? paidEnding(count, list, next) : trial ? `${base.replace('Without it, your written campaign ends here', 'Without it, the written books end here, apart from your job trial')}${trial}` : base;
 }
@@ -225,7 +225,7 @@ function trialLine(state) {
   const player = state?.player;
   if (!player || !P.branchOf(player)) return '';
   const p = P.ensure(player), kind = P.nextTrial(player);
-  if (kind) return ` Your ${kind === 'fourth' ? '4th' : '3rd'} job trial is ready: begin it from What's next or the expedition board. It is written into the game, so it does not need the AI game master.`;
+  if (kind) return ` Your ${kind === 'fourth' ? '4th' : '3rd'} job trial is ready: begin it from What's next or the notice board. It is written into the game, so it does not need the AI game master.`;
   const next = !p.thirdJob ? 'third' : !p.fourthJob ? 'fourth' : null, level = next && P.TRIAL_LEVELS[next];
   if (!level || level > lastLevel(state) + 1) return '';
   return ` Your ${next === 'fourth' ? '4th' : '3rd'} job trial opens at level ${level}; bounties on the town board can take you there, with or without the AI game master.`;
@@ -240,15 +240,15 @@ const paidChoice = (next) => `If you would rather keep going now, the AI storyte
 // Told when a book that is not the last one this save can play ends.
 function bookEnd(id, state = null) {
   const b = SHELF.find(x => x.last === id), next = b && books(state).find(x => x.n === b.n + 1);
-  if (b?.writing && b.parts > 1 && b.open < b.parts) return `To be continued. You have finished ${b.partTitles?.[b.open - 1] ? `${b.partTitles[b.open - 1]}, ` : ''}Part ${word(b.open)} of ${bookName(b.n)}, ${b.title}. ${partName(b, b.open + 1)}${b.partTitles?.[b.open] ? ',' : ''} is being written; its chapters will appear on the expedition board when it comes out. Until then, bounties and side jobs stay open, and your hero, party and choices stay saved.`;
-  if (b?.writing) return `To be continued. You have reached the end of what is written of ${bookName(b.n)}, ${b.title}, so far; its next chapters are being written and will appear on the expedition board. Your hero, party and choices stay saved.`;
+  if (b?.writing && b.parts > 1 && b.open < b.parts) return `To be continued. You have finished ${b.partTitles?.[b.open - 1] ? `${b.partTitles[b.open - 1]}, ` : ''}Part ${word(b.open)} of ${bookName(b.n)}, ${b.title}. ${partName(b, b.open + 1)}${b.partTitles?.[b.open] ? ',' : ''} is being written; its chapters will appear on the notice board when it comes out. Until then, bounties and side jobs stay open, and your hero, party and choices stay saved.`;
+  if (b?.writing) return `To be continued. You have reached the end of what is written of ${bookName(b.n)}, ${b.title}, so far; its next chapters are being written and will appear on the notice board. Your hero, party and choices stay saved.`;
   if (!next) return null;
   const first = ALL.find(q => bookNo(q) === next.n);
-  const where = first ? ` Its first chapter, ${first.name}, is on the expedition board in ${TOWNS[first.town]?.name || first.town}.` : '';
+  const where = first ? ` Its first chapter, ${first.name}, is on the notice board in ${TOWNS[first.town]?.name || first.town}.` : '';
   // Book Four's first chapter needs the 3rd job: say the trial comes first.
   const job = Number(first?.requiresJob), p = state?.player && P.ensure(state.player);
   const owed = p && (job === 3 ? !p.thirdJob : job === 4 ? !p.fourthJob : false);
-  const trial = owed ? ` First comes your ${job === 3 ? '3rd' : '4th'} job trial: begin it from What's next or the expedition board. It is written into the game, so it does not need the AI game master. The chapter opens once you pass.` : '';
+  const trial = owed ? ` First comes your ${job === 3 ? '3rd' : '4th'} job trial: begin it from What's next or the notice board. It is written into the game, so it does not need the AI game master. The chapter opens once you pass.` : '';
   return `${bookName(b.n)}, ${b.title}, is complete. ${bookName(next.n)}, ${next.title}, begins.${where}${trial}`;
 }
 

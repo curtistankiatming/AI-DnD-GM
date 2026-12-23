@@ -167,7 +167,7 @@ function sync(state){
   const active=state.world?.activeQuest;
   const activeDef=Director.quest(state,active);
   if(activeDef&&!state.world?.completed?.[active])j.leads.push({id:'quest:'+active,title:activeDef.name,status:state.world.onExpedition?'active':'paused',text:activeDef.brief});
-  for(const q of Director.open(state))if(q.id!==active)j.leads.push({id:'quest:'+q.id,title:q.name,status:'offered',text:q.brief,source:'Expedition board (AI-directed)'});
+  for(const q of Director.open(state))if(q.id!==active)j.leads.push({id:'quest:'+q.id,title:q.name,status:'offered',text:q.brief,source:'Notice board'});
   // The Telling (src/telling.js): "What they tell of you", how Linus's song and
   // the Long Tally tell each finished chapter, side by side until the epilogue
   // names one keeper.

@@ -91,7 +91,8 @@ document.addEventListener("click", (event) => {
 document.addEventListener("change", (event) => { if (event.target.matches?.("select, input")) pressed = { node: event.target, key: event.target.dataset.key || event.target.id || "", row: event.target.closest("[data-row]")?.dataset.row || "" }; }, true);
 
 function setReceipt(text, tone = "good") {
-  receipt = text ? { text, tone, row: pressed?.row || "", asked: pressed?.asked || "" } : null;
+  const asked = pressed?.asked || ""; // what somebody said is left as they said it
+  receipt = text ? { text: asked ? text : window.BriarwatchPassage.words(text), tone, row: pressed?.row || "", asked } : null;
 }
 // A typed question has no button: its answer belongs in the row it was typed in, under the question.
 function answerAt(row, asked) { pressed = { node: null, key: "", row, asked }; }

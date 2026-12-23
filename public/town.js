@@ -37,7 +37,7 @@
   const ill = () => everyone().filter((a) => harmed(a).length);
   // "Orin is bleeding and frightened": everyone with what they have, since two people rarely have the same.
   const ailing = () => `${ill().map((a) => are([a], listed(harmed(a).map((c) => c.id)))).join(". ")}.`;
-  const spent = () => Object.values(hero().resources || {}).filter((r) => r.current < r.max);
+  const spent = () => Object.entries(hero().resources || {}).filter(([, r]) => r.current < r.max);
 
   const move = B.settle;
   // Who should not set out like this: everyone under half their health, in one sentence. Null when nobody is.
@@ -218,7 +218,7 @@
       h("div.guests", { key: "guests" }, everyone().map((a) => h("span.face", { key: "guest-" + a.id, data: { health: healthTone(a) } }, medallion(a), h("strong", a.hero ? a.name : firstName(a.name)), h("small", a.hp <= 0 ? "Down" : `${a.hp}/${a.maxHp}`),
         a.temporaryHp ? h("small", `+${a.temporaryHp} extra`) : null, harmed(a).map((c) => h("small.warn", titleCase(c.id)))))),
       group("sleep", "Sleep", [
-        free ? row({ key: "service-civic-rest", picture: "bed", title: "The town's free beds", note: "free", data: { service: "civic-rest" }, about: ["Back to full health, with every ability ready again.", ill().length ? h("p.warn", "Sleep does not cure poison. The shrine does.") : null, spent().length ? h("p.soft", `You get back: ${listed(spent().map((r) => r.name))}.`) : null],
+        free ? row({ key: "service-civic-rest", picture: "bed", title: "The town's free beds", note: "free", data: { service: "civic-rest" }, about: ["Back to full health, with every ability ready again.", ill().length ? h("p.warn", "Sleep does not cure poison. The shrine does.") : null, spent().length ? h("p.soft", `You get back: ${listed(spent().map(([id, r]) => T().pool(id, r)))}.`) : null],
           doing: button("Sleep here, free", () => void move({ type: "town-service", serviceId: "civic-rest" }, healthy), { cls: needs ? "is-lit" : "" }) }) : null,
         room ? row({ key: "service-inn", picture: "night-sleep", title: "A good room each", note: `${room.cost} gold`, data: { service: "inn" }, about: [`The same, and you all wake with ${4 + Math.min(20, hero().level)} extra health on top, which fades when you next rest. You also gain a point of inspiration, which lets you roll a check twice.`,
           room.disabled ? h("p.soft", "You have had this since your last adventure. It is offered once after each.") : null],
@@ -565,7 +565,7 @@
   function draw() {
     const list = doors(), now = (list.find(([id]) => id === part) || list[0]), pressed = root.contains(document.activeElement) && document.activeElement.closest("[data-row]")?.dataset.row;
     part = now[0]; if (part !== "outfitter" && part !== "trader") shelves = null;
-    patch(root, h("div.town#townSquare", signpost(list), h("section.place#worldPanel", { data: { section: now[1].old, place: part }, aria: { labelledby: "placeTitle" } }, now[1].draw(),
+    patch(root, h("h1.sr-only.page-name", { key: "page-name" }, "The town"), h("div.town#townSquare", { key: "town" }, signpost(list), h("section.place#worldPanel", { data: { section: now[1].old, place: part }, aria: { labelledby: "placeTitle" } }, now[1].draw(),
       h("button.link.to-doors", { key: "to-doors", onclick: () => { const top = byId("townSquare").getBoundingClientRect().top + window.scrollY - 54; window.scrollTo({ top, behavior: G.still.matches ? "auto" : "smooth" }); byId("preparationCategories").querySelector("[aria-pressed=true]").focus({ preventScroll: true }); } }, "Back to the signpost"))));
     if (pressed) keepPlace(pressed);
     if (root.querySelector(".postcard:not([data-art])")) requestAnimationFrame(fill);

@@ -38,7 +38,7 @@
     "quest": "signal",
     "name": "A Signal for Home",
     "prompt": "Nessa knows the signal tower’s keeper. “She taught me to leave a light for the lost. Let’s make sure her last signal reaches someone.”",
-    "goal": "Resolve the Highpass signal tower after talking to Nessa.",
+    "goal": "Now that you have talked with Nessa, go up to the signal tower at Highpass and settle what is wrong there.",
     "reward": "At level 7, Crossfire becomes available: Nessa fires an immediate attack and exposes the target.",
     "resolution": "Wren’s map is creased in the same places Nessa folds her own. Nessa traces the road home with one finger, then tucks the map into the pocket she keeps for later. She stops, takes it out again, and moves it to the other pocket."
   }

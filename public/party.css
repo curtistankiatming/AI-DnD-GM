@@ -11,7 +11,7 @@
 .thing-note { font-weight: 500; } .thing-note.soft { font-weight: 400; }
 .thing-do { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; max-width: 230px; text-align: right; }
 .thing :where(.btn:not(:disabled, [aria-disabled="true"]))::after, .quest :where(.btn:not(:disabled, [aria-disabled="true"]))::after { background: var(--raised); } /* a button that is off keeps the look all such buttons share */
-.thing-open { padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.thing-open { min-height: 1.5rem; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
 .thing-open::after { content: ""; position: absolute; inset: 0; } /* the name is the button, the whole row is the target */
 .thing-open:focus-visible { outline: none; } .thing-open:focus-visible::after { outline: 3px solid var(--focus); outline-offset: 2px; }
 @media (hover: hover) { .thing:has(.thing-open:hover)::before { background: var(--sunk); } .thing:has(.thing-open:hover) :where(.btn:not(:disabled, [aria-disabled="true"]))::after { background: var(--sunk); } }
@@ -48,7 +48,6 @@
 .party-page > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; } .party-page h3 { margin-bottom: 7px; }
 .party-page :is(h2, h3, h4, h5) small { margin-left: 9px; font: 500 .9375rem/1.3 var(--sans); color: var(--soft); }
 
-.page-name { display: none; } body.in-combat .page-name { display: block; } /* the poster names the page; where it has no words this line does */
 
 /* ---- One person ---- */
 .person-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 40px; align-items: end; } .person-head > :first-child { flex: 1 1 22rem; }
@@ -142,7 +141,7 @@
   .skills li { grid-template-columns: 46px 1fr; } .quest { grid-template-columns: 26px 1fr; gap: 4px 12px; padding: 14px 14px 16px 12px; } .quest > .icon { width: 24px; height: 24px; }
   .stage { grid-template-columns: 38px 1fr; gap: 12px; } .stage-mark { width: 38px; height: 42px; } .stage::before { left: 17px; }
   .pack-find { max-width: none; margin: 0; } .aid { padding: 12px 14px; } .flap-body { padding-left: 0; }
-  .page-name { display: block; } .screen-party .link { min-height: 44px; margin-block: -6px; }
+  .screen-party .link { min-height: 44px; margin-block: -6px; }
 }
 @media (forced-colors: active) {
   .thing, .slot, .option, .pick, .aid, .quest, .fit-one, .thing-set, .stage-mark { border: 1px solid; } .pick, .aid, .thing-set, .stage-mark { clip-path: none; } .pips i { border: 1px solid; } .pips i.is-on, .stage[data-state="now"] .stage-mark { forced-color-adjust: none; background: Highlight; color: HighlightText; }

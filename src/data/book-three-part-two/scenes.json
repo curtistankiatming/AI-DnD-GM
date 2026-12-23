@@ -1550,7 +1550,7 @@
         "title": "Dera's Forge, in Early Spring",
         "location": "Dera's forge, Briarwatch, in early spring",
         "act": "Epilogue",
-        "objective": "Book Three is complete. Your 3rd job trial waits on any town's expedition board.",
+        "objective": "Book Three is complete. Your 3rd job trial waits on any town's notice board.",
         "framesTrial": true,
         "lines": [
           {
@@ -2058,7 +2058,7 @@
             ]
           },
           {
-            "narrate": "There is a trial waiting for the next thing you will be. Any town's expedition board will have it. Dera has sharpened everything twice.",
+            "narrate": "There is a trial waiting for the next thing you will be. Any town's notice board will have it. Dera has sharpened everything twice.",
             "setFlag": "b3_done"
           }
         ],

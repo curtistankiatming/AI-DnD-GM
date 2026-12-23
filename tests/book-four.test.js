@@ -108,7 +108,7 @@ test('level floors: Book Three ends at 40, each Book Four part at 50, 60 and 70,
   assert.equal(W.completeQuest(s, 'b3-firstbell', events, api), true);
   assert.equal(s.player.level, 40); assert.equal(s.player.xp, P.XP_NEXT[39]);
   const xp = events.filter((e) => e.type === 'xp').map((e) => e.text);
-  assert.match(xp[0], /^The First Bell resolved: \+11500 XP\.$/); assert.match(xp[1], /carries you to level 40/);
+  assert.match(xp[0], /^The First Bell finished: \+11500 XP\.$/); assert.match(xp[1], /carries you to level 40/);
   assert.deepEqual(events.filter((e) => e.type === 'level').map((e) => Number(e.text.match(/level (\d+)/)[1])), [39, 40]);
   // Several levels at once, each with its own level-up, in order.
   for (const [id, floor] of [['b4-peaks', 50], ['b4-northdoor', 60], ['b4-parting', 70]]) {

@@ -49,7 +49,7 @@ test('an objective finished after its deadline reads as done late, not as the ma
   r = E.resolveAction(late, { type: 'combat', actionId: 'objective' }, high);
   assert.equal(r.result.ok, true, r.result.error); assert.equal(r.state.combat, null);
   const told = r.events.filter((e) => e.type === 'objective').map((e) => e.text).join(' ');
-  assert.match(told, /done, after the deadline\. What the missed deadline cost still stands\./);
+  assert.match(told, /done, but late\. What the delay cost still stands\./);
   assert.doesNotMatch(told, /remaining opposition|slips away/);
   assert.equal(r.state.world.progress.bridge.setback, true, 'The deadline\'s setback still stands.');
 });

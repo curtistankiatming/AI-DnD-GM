@@ -14,6 +14,8 @@ from playwright.sync_api import expect
 
 ROOT = Path(__file__).resolve().parents[1]
 LAPTOP, PHONE, SMALL = (1440, 900), (390, 844), (320, 640)
+# Phones held sideways: a common one, a small one with the browser's own bar, and a wide one, which has the tabs above.
+SIDEWAYS = [(844, 390), (667, 331), (932, 430)]
 SCREENS = ['adventure', 'party', 'journal', 'prepare', 'settings']
 
 
@@ -252,8 +254,9 @@ def open_fixture(page, name, offline, answer='discard'):
 
 
 # ---------------------------------------------------------------- what is on the screen
-VIEWPORT = """const nav=document.getElementById('workspaceNav').getBoundingClientRect(),low=nav.height&&nav.top>innerHeight/2,head=document.getElementById('runningHead').getBoundingClientRect();
-  let top=low||!nav.height?head.bottom:nav.bottom,bottom=low?nav.top:innerHeight;"""
+# The tabs lie above the page, below it on a phone, or along its left edge on a phone held sideways.
+VIEWPORT = """const nav=document.getElementById('workspaceNav').getBoundingClientRect(),across=nav.width>innerWidth/2,low=across&&nav.top>innerHeight/2,head=document.getElementById('runningHead').getBoundingClientRect();
+  let top=low||!across?head.bottom:nav.bottom,bottom=low?nav.top:innerHeight;"""
 
 
 def in_view(page, selector, whole=True):
@@ -285,13 +288,26 @@ def outside(page):
     return page.evaluate('()=>{%s return outside()}' % OUTSIDE)
 
 
-def outside_everywhere(page, pages):
-    """The same on every page in turn, in one go: [tab, part, what sticks out]. Also says when a page is empty."""
-    return page.evaluate("""async pages=>{%s const found=[];await new Promise(d=>requestAnimationFrame(()=>requestAnimationFrame(d)));
+# What else goes wrong with a page at some size: a name cut short or running into the next one, headings that a screen
+# reader cannot follow (one main heading, first, and no level left out), and a name that is a button too low to press.
+UNTIDY = """const untidy=()=>{const seen=[...document.querySelectorAll('#gameLayout *')].filter(n=>n.getClientRects().length&&!n.closest('[aria-hidden=true]')),out=[];
+      const cut=n=>{const s=getComputedStyle(n);return s.textOverflow==='ellipsis'&&s.overflowX!=='visible'&&n.scrollWidth>n.clientWidth+1};
+      const spills=n=>{const r=document.createRange();r.selectNodeContents(n);return r.getBoundingClientRect().right>n.closest('.face').getBoundingClientRect().right+1};
+      for(const n of seen)if(!n.closest('.running-head')&&(cut(n)||(n.matches('.face small')&&spills(n))))out.push(`"${n.textContent.trim().slice(0,30)}" does not fit in its place`);
+      const heads=seen.filter(n=>/^H[1-6]$/.test(n.tagName)).map(n=>[+n.tagName[1],n.textContent.trim().slice(0,30)]);
+      if(heads[0]?.[0]!==1||heads.filter(x=>x[0]===1).length!==1)out.push('not one main heading, first: '+JSON.stringify(heads.slice(0,3)));
+      heads.forEach((x,i)=>{if(i&&x[0]>heads[i-1][0]+1)out.push(`a heading level is left out between "${heads[i-1][1]}" and "${x[1]}"`)});
+      for(const n of seen)if(n.matches('.thing-open')&&n.getBoundingClientRect().height<24)out.push(`the name "${n.textContent.slice(0,30)}" is ${n.getBoundingClientRect().height} high`);
+      return out};"""
+
+
+def outside_everywhere(page, pages, tidy=True):
+    """The same on every page in turn, in one go: [tab, part, what sticks out]. Also says when a page is empty or, with tidy, UNTIDY."""
+    return page.evaluate("""async ([pages,tidy])=>{%s%s const found=[];await new Promise(d=>requestAnimationFrame(()=>requestAnimationFrame(d)));
       for(const [tab,part] of pages){Game.go(tab,{part:part||undefined,top:true});await null;
-        const over=outside();if(!document.getElementById('workspace-'+tab).innerText.trim())over.push('nothing at all is on it');
+        const over=outside().concat(tidy?untidy():[]);if(!document.getElementById('workspace-'+tab).innerText.trim())over.push('nothing at all is on it');
         if(over.length)found.push([tab,part,over.join('; ')])}
-      return found}""" % OUTSIDE, [list(p) for p in pages])
+      return found}""" % (OUTSIDE, UNTIDY), [[list(p) for p in pages], tidy])
 
 
 def small_targets(page):

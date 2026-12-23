@@ -29,7 +29,7 @@
   --cut-b: polygon(3px 0, calc(100% - 2px) 2px, 100% calc(100% - 3px), 0 100%);
   --cut-c: polygon(1px 2px, calc(100% - 4px) 0, 100% 100%, 3px calc(100% - 3px));
   --poster: clamp(330px, 34vw, 600px);
-  --tabs: 0px; --bar: 60px; --title: 2.75rem;
+  --tabs: 0px; --bar: 60px; --rail: 0px; --title: 2.75rem;
 }
 :root[data-page="night"], .on-dark, body.in-combat {
   --page: var(--night-page); --raised: var(--night-raised); --sunk: var(--night-sunk); --text: var(--night-text); --soft: var(--night-soft);
@@ -185,6 +185,8 @@ input::placeholder, textarea::placeholder { color: var(--soft); opacity: 1; }
 .screen-head p { color: var(--soft); }
 
 .running-head { display: none; }
+/* The poster carries the main heading. Where a page stands without it, a hidden line names the page. */
+.page-name { display: none; } body.in-combat .page-name { display: block; }
 
 /* ---- Messages and sheets ---- */
 .toasts { position: fixed; z-index: 70; inset: calc(var(--bar) + 4px) clamp(12px, 2.4vw, 36px) auto auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; display: grid; gap: 8px; justify-items: end; width: min(92vw, 460px); pointer-events: none; }
@@ -217,6 +219,7 @@ input::placeholder, textarea::placeholder { color: var(--soft); opacity: 1; }
   .poster-goal { font-size: 1rem; }
   .faces { margin-top: 2px; }
   .face .medallion { width: 44px; height: 44px; } .face strong { margin-top: 3px; } .face small { line-height: 1.2; }
+  .screen:not(.screen-town) > .page-name { display: block; }
   .tabs { inset: auto 0 0 0; height: var(--tabs); padding: 0 4px env(safe-area-inset-bottom, 0px); justify-content: space-around; background: var(--raised); }
   .tab { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 3px; padding: 6px 2px 5px; font-size: .875rem; line-height: 1; }
   .tab .icon { width: 25px; height: 25px; }
@@ -239,10 +242,22 @@ input::placeholder, textarea::placeholder { color: var(--soft); opacity: 1; }
 /* A short phone: a lower picture and the party beside their medallions, so that the first words of a new page are seen. */
 @media (max-width: 899px) and (max-height: 720px) {
   .poster-art { height: clamp(72px, 24vw, 200px); } .poster-text { gap: 6px; padding-top: 16px; } .poster-title { font-size: clamp(1.75rem, 8.4vw, 3rem); }
-  .faces { margin-top: 0; padding-block: 5px; } .face { grid-template-columns: auto minmax(0, 1fr); column-gap: 7px; justify-items: start; align-content: center; text-align: left; } .face .medallion { grid-row: span 2; width: 34px; height: 34px; align-self: center; } .face strong { margin-top: 0; }
+  .faces { margin-top: 0; padding-block: 5px; } .faces .face { grid-template-columns: auto minmax(0, 1fr); column-gap: 7px; justify-items: start; align-content: center; text-align: left; } .faces .medallion { grid-row: span 2; width: 34px; height: 34px; align-self: center; } .faces strong { margin-top: 0; }
   .screens { padding-top: 14px; }
 }
-@media (max-width: 359px) { .tab { font-size: .75rem; } .screens { padding-inline: 14px; } .face small { font-size: .8125rem; } }
+/* Beside the medallion there is no room for a name and three-figure health when four share the row, or on the narrowest phones: there they stand under it. */
+@media (max-width: 599px) and (max-height: 720px) { .faces:has(> :nth-child(4)) .face { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; } .faces:has(> :nth-child(4)) .medallion { grid-row: auto; } }
+@media (max-width: 359px) and (max-height: 720px) { .faces .face { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; } .faces .medallion { grid-row: auto; } }
+/* A phone held sideways has little height, so nothing lies across it: the tabs stand along its left edge. */
+@media (min-width: 600px) and (max-width: 899px) and (max-height: 500px) {
+  :root { --tabs: 0px; --rail: calc(4.125rem + env(safe-area-inset-left, 0px)); }
+  .game { padding-left: var(--rail); padding-right: env(safe-area-inset-right, 0px); }
+  .tabs { inset: 0 auto 0 0; width: var(--rail); height: auto; flex-direction: column; padding: 0 0 0 env(safe-area-inset-left, 0px); }
+  .tab { font-size: .8125rem; } .tab[aria-selected="true"]::after { inset: 16% auto 16% 0; width: 4px; height: auto; clip-path: polygon(0 0, 100% 2px, 100% calc(100% - 2px), 0 100%); }
+  .running-head { left: var(--rail); } .poster-art { height: clamp(72px, 34vh, 200px); }
+}
+@media (min-width: 900px) and (max-width: 1099px) and (max-height: 500px) { :root { --bar: 48px; } }
+@media (max-width: 359px) { .tab { font-size: .75rem; } .running-head { gap: 6px; } .running-head .medallion { width: 28px; height: 28px; } .screens { padding-inline: 14px; } .face small { font-size: .8125rem; } }
 
 @media (prefers-reduced-motion: no-preference) { :root, .on-dark { transition: --page .7s, --raised .7s, --sunk .7s; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }

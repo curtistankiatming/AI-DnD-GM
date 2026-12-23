@@ -40,7 +40,7 @@ test('losing an early fight is told where it was fought, not beneath the bell',(
   s.world.failedEncounter='finale-full';E.enterNode(s,'defeat',[]);assert.equal(E.buildView(s).scene.title,'The Bell Keeps Tolling');assert.equal(Places.place(E.buildView(s)).scene,'bellvault');
 });
 test('a bounty and practice come home without the town being told all over again',()=>{
-  const events=[{type:'damage',text:'Mace dealt 8 damage to Golem.'},{type:'reward',tone:'good',text:'Bounty claimed (hard battle): 206 gold. XP is capped: bounties take a hero to level 20; AI adventures or the next book go further.'},{type:'item',tone:'good',text:"You receive Slag Golem's Core (Legendary). Equip in the accessory slot."}];
+  const events=[{type:'damage',text:'Mace dealt 8 damage to Golem.'},{type:'reward',tone:'good',text:'Bounty claimed (hard battle): 206 gold. No more XP for now: bounties take a hero to level 20; AI adventures or the next book go further.'},{type:'item',tone:'good',text:"You receive Slag Golem's Core (Legendary). Equip in the accessory slot."}];
   const p=Passage.compose({text:'A mining town built in steps.',events,lastOutcome:{text:'A mining town built in steps.'},fight:{name:'Bounty: Slag Golem',result:'victory',kind:'bounty',from:1},gained:{gold:206,place:'Cinder Fold'}});
   assert.equal(p.fight.title,'Bounty claimed');assert.deepEqual(p.fight.loot,[{name:"Slag Golem's Core",rarity:'legendary',count:1}]);
   assert.deepEqual(p.lines,[{narration:'You are back in Cinder Fold, and the board pays what it promised. Bounties take a hero to level 20; AI adventures or the next book go further.'}]);assert.deepEqual(p.notes,[]);

@@ -5,6 +5,8 @@
 (function () {
   const G = window.Game, I = window.BriarwatchIcons, V = window.BriarwatchView, plain = window.BriarwatchPassage.plain;
   const narrow = window.matchMedia("(max-width: 1099px)"); // no room for a column with the log
+  // A phone held sideways has the fighters on its left and the moves on its right, each as small as on an upright one.
+  const sideways = window.matchMedia("(min-width: 600px) and (max-width: 1099px) and (max-height: 500px)"), small = () => G.phone.matches || sideways.matches;
   const HERO = "player";
 
   let foeId = "", friendId = "";   // who the player pointed at
@@ -128,7 +130,7 @@
     const on = (e) => (e.on === "ally" ? "target" : e.on);
     steps.filter(Boolean).forEach((e, i) => {
       if (e.do === "weapon") return whole(strikes(p, s, e));
-      if (e.do === "spell") { const r = range(e.damage, s, main, extra, s.more); whole(`A spell attack for ${spread(r)} ${e.type} damage${e.burn ? `, and ${s.burn} more as the enemy burns` : ""}`); return e.onHit ? whole(`If it hits, the enemy ${means(e.onHit)}`) : null; }
+      if (e.do === "spell") { const r = range(e.damage, s, main, extra, s.more); whole(`A spell for ${spread(r)} ${e.type} damage${e.burn ? `, and ${s.burn} more as the enemy burns` : ""}`); return e.onHit ? whole(`If it hits, the enemy ${means(e.onHit)}`) : null; }
       if (e.do === "save") { const who = e.area ? "Every enemy" : "The enemy", all = [e.damage ? hurts(e) : "", e.onFail ? means(e.onFail) : ""].filter(Boolean), roll = `${e.save === "int" ? "an" : "a"} ${ABILITY[e.save] || "saving"} save`; return whole(e.half ? `${who} ${list(all)}. With ${roll}: ${e.onFail ? "only " : ""}half the damage` : `${who} ${list(all)}, unless it makes ${roll}`); }
       if (e.do === "damage") return does(e.on, `${hurts(e)} without a roll`);
       if (e.do === "heal") { does(on(e), `recovers ${spread(range(e.amount, s, main, s.healing))} HP`); if (e.on === "party") out.push({ text: e.wakes ? "It also wakes the fallen" : "The fallen stay down", last: true }); return null; }
@@ -197,7 +199,7 @@
     if (sets.attack.length + sets.all.length <= 9) { sets.attack.push(...sets.all); sets.all = []; }
     if (sets.guard.length + sets.party.length <= 9) { sets.guard.push(...sets.party); sets.party = []; }
     const NAMES = { attack: "Attack", all: "Attack everyone", guard: "Guard and heal", party: "Help everyone", items: "Items", orders: "Orders" }, SHORT = { all: "Attack all", guard: "Help", party: "Help all" };
-    const open = Object.keys(sets).filter((id) => sets[id].length), tight = G.phone.matches && (open.length > 4 || window.innerWidth < 380); // one row of tabs on a phone
+    const open = Object.keys(sets).filter((id) => sets[id].length), tight = small() && (open.length > 4 || sideways.matches || window.innerWidth < 380); // one row of tabs on a phone
     return open.map((id) => ({ id, name: (tight && SHORT[id]) || NAMES[id], moves: sets[id] }));
   }
   // The one-tap attack: the free one used last, or else the weapon, or a spell for someone who carries none.
@@ -254,11 +256,12 @@
     if (pool) return `${POOL[skill(a.id).resource] ? plural(pool.current, POOL[skill(a.id).resource]) : pool.current} left`;
     return left ? `${left} left` : skill(a.id)?.limit === "oncePerCombat" || a.id.startsWith("gear:") ? "once per fight" : "";
   }
-  // On a phone the moves stand below the fight. After one, the health of the party and what happened come back into view.
+  // On a phone the moves stand below the fight, and held sideways below what happened. After one, the health of the
+  // party and what happened come back into view.
   function lookUp() {
     const party = byId("combatParty"), words = byId("combatLog"); if (!narrow.matches || !party || !words || !fight()?.active) return;
     const top = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0, bar = byId("turnEconomy") || root.querySelector(".fallen-do"), floor = bar ? bar.getBoundingClientRect().top : innerHeight;
-    const above = party.getBoundingClientRect().top - 16 - top, below = words.getBoundingClientRect().bottom - floor;
+    const above = Math.min(party.getBoundingClientRect().top, words.getBoundingClientRect().top) - 16 - top, below = words.getBoundingClientRect().bottom - floor;
     if (above < 0 || below > 0) window.scrollBy({ top: above < 0 ? above : Math.min(above, below), behavior: G.still.matches ? "auto" : "smooth" });
   }
   function use(a, to = goesTo(a)) {
@@ -282,7 +285,7 @@
   // Enemies of the same name are told apart by the order of turns and by whose health changed.
   const SKILLS = "Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma";
   const READ = {
-    attack: /^(.+?) uses (.+?): d20 /, save: new RegExp(`^(.+?) (${SKILLS}) save: (?:d20 )?(\\d+) ([+-]\\d+) = (\\d+) vs DC (\\d+) — (\\w+)`), hide: /^(.+?) Stealth: (\d+) ([+-]\d+) = (\d+) vs (\d+) awareness — (\w+)/,
+    attack: /^(.+?) uses (.+?): d20 /, save: new RegExp(`^(.+?) (${SKILLS}) save: (?:d20 )?(\\d+) ([+-]\\d+) = (-?\\d+) vs DC (\\d+) — (\\w+)`), hide: /^(.+?) Stealth: (\d+) ([+-]\d+) = (-?\d+) vs (\d+) awareness — (\w+)/,
     hurt: /^(.+) dealt (\d+) (\S+) damage to (.+?)(?:, more than the (\d+) health they had left)?\.$/, heal: /^(.+) restored (\d+) HP to (.+)\.$/, fell: /^(.+) fell unconscious\.$/,
     ward: /^Interception prevents (\d+) damage to (.+)\.$/, counter: /^The interception counterstrike deals (\d+) damage to (.+)\.$/, more: /^(Sneak Attack|Hunter's Mark) adds (\d+) damage\.$/, chain: /^.+ chains on .+ \(hit (\d+) this round\): \+(\d+) damage\.$/,
     goal: /— (?:progress made|no progress this turn)\. (\d+)\/(\d+)\.$/, death: /^(?:Natural (\d+) death save|Death save (\d+)): (.+)$/
@@ -291,19 +294,21 @@
   const NEWS = [
     [/^.+ takes the Dodge action/, "You dodge until your next turn"], [/^(.+) gains \+2 AC while .+ holds the line/, "You hold the line: +2 armour for $1, and enemies go for you first"],
     [/^(.+) grants (.+) \+2 AC and draws/, "$1 guards $2: +2 armour, and enemies go for $1 first"], [/^(.+) covers the hero instead/, "$1 helps with the task: two dice on your next roll for it"],
-    [/^(.+) supplies a d6/, "$1 encourages you: 1 to 6 more on your next roll that would fail"], [/^(.+) is stunned and loses (?:the|this) turn/, "$1 is stunned and loses the turn"], [/^(.+) is surprised and loses/, "$1 is caught off guard and loses the turn"],
+    [/^(.+) calls out to the hero/, "$1 encourages you: 1 to 6 more on your next roll that would fail"], [/^(.+) is stunned and loses (?:the|this) turn/, "$1 is stunned and loses the turn"], [/^(.+) is surprised and loses/, "$1 is caught off guard and loses the turn"],
     [/^(.+) is wounded and furious/, "$1 is wounded and furious: 25% more damage for two rounds"], [/^(.+) is marked as/, "You mark $1: your weapon hits on it deal 1 to 6 more"], [/^(.+) gains a d6 Bardic/, "You inspire $1: 1 to 6 more on the next roll that would fail"],
     [/^(.+) gains advantage on the next poison save/, "The antitoxin will help $1 against the next poison"],
-    [/^(.+) is no longer Poisoned/, "$1 is no longer poisoned"], [/^(.+) is asleep and misses/, "$1 sleeps on and misses the turn"], [/^(.+) is stabilized by/, "$1 is safe now, but still out cold"], [/^.+ is stable but remains/, "You are safe, but still out cold"],
+    [/^(.+) already has every (.+)\.$/, "$1 already have every $2"], [/^(.+) is no longer Poisoned/, "$1 is no longer poisoned"], [/^(.+) is asleep and misses/, "$1 sleeps on and misses the turn"], [/^(.+) is stabilized by/, "$1 is safe now, but still out cold"], [/^.+ is stable but remains/, "You are safe, but still out cold"],
     [/^(.+) uses Signal Fire: (.+) is Vulnerable/, "$1 lights up $2: it takes 25% more damage for a round"], [/^.+? uses ([^:]+): (.+?) is ([A-Z]\w+)\. (.+?)\.?$/, "$1: $2 is $3. $4"],
-    [/vanishes into smoke/, "You vanish into the smoke: harder to hit until your next turn"], [/has already moved the objective/, "It has moved the task on once already in this fight"],
-    [/^Companions focus their attacks on (.+)\.$/, "Your companions go for $1"], [/^Companions prioritize .+ for (.+)\.$/, "Your companions look after $1 first"], [/^Companions help with the objective/, "Your companions help with the task: two dice on your next roll for it"],
-    [/unravels two steps of the task: (\d+)\/(\d+)/, "You unravel two steps: $1 of $2 done"], [/^(.+) advances the objective: (\d+)\/(\d+)/, "$1 moves the task on: $2 of $3 done"], [/^The objective deadline passes\. (.+) Complete the objective or/, "Time is up. $1 You can still finish the task or win the fight"]
+    [/vanishes into smoke/, "You vanish into the smoke: harder to hit until your next turn"], [/has already helped with the task/, "It has moved the task on once already in this fight"],
+    [/^Companions focus their attacks on (.+)\.$/, "Your companions go for $1"], [/^Companions guard and heal (.+) first\.$/, "Your companions look after $1 first"], [/^Companions help with the task/, "Your companions help with the task: two dice on your next roll for it"],
+    [/unravels two steps of the task: (\d+)\/(\d+)/, "You unravel two steps: $1 of $2 done"], [/^(.+) moves the task on: (\d+)\/(\d+)/, "$1 moves the task on: $2 of $3 done"], [/^Too late to stop it\. (.+) You can still finish the task/, "Too late to stop it. $1 You can still finish the task or win the fight"]
   ];
+  // Sentences the engine writes for the player. They are shown as they are, with the names we use everywhere.
+  const SAID = /(?:is|are) warded: the next blow|(?:has|have) \d+ temporary HP|^Temporary HP: |(?:has|have) \+\d+ armour|(?:is|are) (?:ready to strike|hidden): | is (?:Empowered|Weakened|Vulnerable|Fortified): 25% |will deal 2d6 more damage|can (?:each )?add a d6 |^The next attack by anyone|^The sleep magic was not|^The white comes down cold|^Gritty: these enemies|^You are \d+ levels? under this/;
   // "Marsh Bandit ×2 and Bog Witch are stunned and lose their next turn": who it is stands in their conditions.
   const STATED = /^(.+?) (?:is|are|fell) (stunned|off balance|frightened|poisoned|deafened|exposed|magically asleep)\b(?! and loses? (?:the|this) turn)/;
   const STATE = { stunned: "stunned", "off balance": "mocked", frightened: "frightened", poisoned: "poisoned", deafened: "deafened", exposed: "guiding", "magically asleep": "sleeping" };
-  const HUSH = /^Initiative: |^Combat started|execute their personal-quest|Inspiration for|adds \d+ from (Bardic )?Inspiration|^Inspiration adds|shrine blessing adds|^Round \d+: .+ turn\.$|must make a death saving/;
+  const HUSH = /^Initiative: |^Combat started|strike as one|Inspiration for|adds \d+ from (Bardic )?Inspiration|^Inspiration adds|shrine blessing adds|^Round \d+: .+ turn\.$|must make a death saving/;
   const dice = (r, needs) => ({ n: r.natural, spare: Array.isArray(r.rolls) && r.rolls.length > 1 ? r.rolls.filter((_, i) => i !== r.rolls.indexOf(r.natural)) : [], mode: r.mode, bonus: Number(r.bonus || 0), extra: r.total - r.natural - Number(r.bonus || 0), total: r.total, needs });
 
   function tell(events, before, after, did) {
@@ -355,9 +360,9 @@
         else line({ says: id === "sleeping" ? "Your magic puts $1 to sleep" : `$1 ${has.length > 1 && !/^Every/.test(m[1]) ? "are" : "is"} ${m[2]}${/: .+$/.exec(text.replace(/\.$/, ""))?.[0] || (id === "stunned" ? " and will miss the next turn" : "")}`, names: [/^Every/.test(m[1]) || !has.length ? m[1] : has.map((a) => a.id)], tone: e.tone });
       }
       else {
-        // News without a rule keeps the engine's words, with the names we use everywhere.
+        // News without a rule keeps the engine's words. `raw` marks a sentence nobody has read for the player yet (tests/fight-sentences.test.js).
         const rule = NEWS.find(([re]) => re.test(text)), doer = !rule && crowd.find((a) => text.startsWith(`${a.name} `));
-        line({ says: rule ? rule[1] : doer?.id === HERO ? `You ${you(ours(plain(text.slice(doer.name.length + 1))))}` : doer ? `$1 ${ours(plain(text.slice(doer.name.length + 1)))}` : ours(plain(text)), names: rule ? rule[0].exec(text).slice(1) : doer ? [doer.name] : [], tone: { good: "good", bad: "bad", warning: "bad" }[e.tone] || "neutral" });
+        line({ raw: !rule && !SAID.test(text), says: rule ? rule[1] : doer?.id === HERO ? `You ${you(ours(plain(text.slice(doer.name.length + 1))))}` : doer ? `$1 ${ours(plain(text.slice(doer.name.length + 1)))}` : ours(plain(text)), names: rule ? rule[0].exec(text).slice(1) : doer ? [doer.name] : [], tone: { good: "good", bad: "bad", warning: "bad" }[e.tone] || "neutral" });
       }
     });
     settle(ops, crowd, was, before);
@@ -507,7 +512,7 @@
   function head() {
     const c = fight(), hero = actor(HERO);
     const turn = hero.hp <= 0 ? "you are down" : !c.awaitingPlayer ? `${called(actor(c.currentActorId))} is acting` : "your turn";
-    return h("header.fight-head", { key: "head" }, h("h1#combatTitle", c.name), h("p#combatRound", h("span", h("strong", `Round ${c.round}`), `, ${turn}`), G.phone.matches && hero.hp > 0 ? purse() : null));
+    return h("header.fight-head", { key: "head" }, h("h1#combatTitle", c.name), h("p#combatRound", h("span", h("strong", `Round ${c.round}`), `, ${turn}`), small() && hero.hp > 0 ? purse() : null));
   }
   function goal() {
     const o = fight().objective; if (!o) return null;
@@ -539,7 +544,7 @@
     const hit = odds !== null ? h("span.fighter-odds", { title: `Chance to hit with ${nameOf(aimed)}` }, `${odds}%`) : null;
     return h("div.fighter", { key: "f-" + a.id, class: `${foe ? "is-foe" : "is-friend"} ${down ? "is-down" : ""} ${on ? "is-target" : ""} ${a.id === HERO ? "is-hero" : ""}`, data: { fighterId: a.id, health: healthTone(a), struck: tag?.hurt ? (n % 2 ? "a" : "b") : undefined }, style: { "--at": `${(tag?.at || 0) * .16}s` } },
       h("button.fighter-pick", { key: "pick", role: foe ? "radio" : undefined, aria: foe ? { checked: on, label: said } : { pressed: on, label: `${said}. ${on ? "Chosen for" : "Choose for"} healing and help` }, tabindex: foe ? (on ? "0" : "-1") : undefined, disabled: idle, onclick: pick },
-        crest(a), h("span.fighter-words", h("strong.fighter-name", a.id === HERO ? ["You", G.phone.matches ? null : h("span.soft", ` ${firstName(a.name)}`)] : foe ? name : firstName(a.name)), h("span.fighter-numbers", h("span.fighter-hp", down ? "Down" : [h("b", String(a.hp)), `/${a.maxHp}`]), h("span.fighter-ac", { title: "Armour" }, icon("shield"), String(a.ac)), G.phone.matches ? null : hit)), G.phone.matches ? hit : null,
+        crest(a), h("span.fighter-words", h("strong.fighter-name", a.id === HERO ? ["You", small() ? null : h("span.soft", ` ${firstName(a.name)}`)] : foe ? name : firstName(a.name)), h("span.fighter-numbers", h("span.fighter-hp", down ? "Down" : [h("b", String(a.hp)), `/${a.maxHp}`]), h("span.fighter-ac", { title: "Armour" }, icon("shield"), String(a.ac)), small() ? null : hit)), small() ? hit : null,
         on ? h("span.fighter-mark", { aria: { hidden: true } }, foe ? "Target" : "Chosen") : null,
         tag && (tag.hurt || tag.heal || tag.miss) ? h("span.fighter-tag", { key: `tag-${n}-${a.id}`, aria: { hidden: true }, data: { tone: tag.hurt ? (foe ? "good" : "bad") : tag.heal ? (foe ? "bad" : "good") : "" } }, [tag.hurt ? `−${tag.hurt}` : "", tag.heal ? `+${tag.heal}` : ""].filter(Boolean).join(" ") || "miss") : null),
       notes.length ? h("button.fighter-notes", { key: "notes", aria: { label: `${name}: ${notes.map((c) => c.name + lasts(c)).join("; ")}. What do these do?` }, onclick: () => openFighter(a.id) }, chips(notes, foe)) : null);
@@ -550,8 +555,8 @@
   const arrow = (c) => (c.way ? h("i.way", { class: c.way > 0 ? "" : "is-down-way", data: { tone: c.tone }, aria: { hidden: true } }) : null);
   function chips(notes, foe) {
     const chip = (c) => h("span.chip", { key: c.id, data: { tone: c.tone }, title: c.about }, arrow(c), c.name, c.left ? h("span.chip-left", plural(c.left, "round")) : null);
-    if (G.phone.matches && !foe) return ["good", "bad"].map((tone) => { const n = notes.filter((c) => c.tone === tone).length; return n ? h("span.chip.is-count", { data: { tone } }, arrow({ way: tone === "good" ? 1 : -1, tone }), String(n)) : null; });
-    const tight = G.phone.matches || (foe && crowded()), room = tight ? 2 : 3, bad = [...notes].sort((a, b) => (a.tone === "neutral") - (b.tone === "neutral"));
+    if (small() && !foe) return ["good", "bad"].map((tone) => { const n = notes.filter((c) => c.tone === tone).length; return n ? h("span.chip.is-count", { data: { tone } }, arrow({ way: tone === "good" ? 1 : -1, tone }), String(n)) : null; });
+    const tight = small() || (foe && crowded()), room = tight ? 2 : 3, bad = [...notes].sort((a, b) => (a.tone === "neutral") - (b.tone === "neutral"));
     return [bad.slice(0, notes.length > room ? room - (tight ? 1 : 0) : room).map(chip), notes.length > room ? h("span.chip", `${notes.length - room + (tight ? 1 : 0)} more`) : null];
   }
   function walk(event, selector) { // arrow keys along a line of buttons
@@ -598,7 +603,7 @@
   }
   function tactics() {
     if (!G.view.party?.length) return null;
-    return h("section.tactics", { key: "tactics", aria: { label: "How your companions fight" } }, h("h3", "Without an order"), h("ul", G.view.party.map((m) => h("li", { key: "tactic-" + m.id, data: { row: "tactic-" + m.id } },
+    return h("section.tactics", { key: "tactics", aria: { label: "How your companions fight" } }, h("h2", "Without an order"), h("ul", G.view.party.map((m) => h("li", { key: "tactic-" + m.id, data: { row: "tactic-" + m.id } },
       h("label", { for: `tactic-${m.id}` }, h("strong", firstName(m.name)), ` ${(TACTICS[m.tactic] || [, "fights as they see fit"])[1]}.`),
       h("select", { id: `tactic-${m.id}`, value: m.tactic, onchange: (e) => setTactic(m, e.target.value) }, m.tactics.map((t) => h("option", { value: t, selected: t === m.tactic }, TACTICS[t]?.[0] || titleCase(t))))))));
   }
@@ -616,10 +621,10 @@
     const all = moves(), main = mainAttack(all), to = target(), why = blocked(main), odds = !why && to ? chance(main, to) : null, more = why ? bonusLeft(all) : null;
     const show = () => { tab = drawers(all).find((d) => d.moves.includes(more)).id; redraw(); root.querySelector(`[data-row="move-${CSS.escape(more.id)}"] .move-do`)?.focus(); };
     return h("div.turn-bar#turnEconomy", { key: "bar", data: { row: "turn" } },
-      G.phone.matches ? null : purse(),
-      more ? h("button.btn.quick#quickAttack", { data: { actionId: null }, onclick: show }, coin("bonus"), h("span.quick-words", h("strong", "Bonus action left"), G.phone.matches ? null : h("span", `For example ${nameOf(more)}`)))
+      small() ? null : purse(),
+      more ? h("button.btn.quick#quickAttack", { data: { actionId: null }, onclick: show }, coin("bonus"), h("span.quick-words", h("strong", "Bonus action left"), small() ? null : h("span", `For example ${nameOf(more)}`)))
         : h("button.btn.quick#quickAttack", { class: why ? "" : "is-lit", data: { actionId: main.id, targetId: to?.id }, aria: { disabled: why ? "true" : undefined }, onclick: () => use(main, to) }, icon(signOf(main)),
-          why ? h("span.quick-words", h("strong", why)) : h("span.quick-words", h("strong", `Attack ${called(to)}`), G.phone.matches ? srOnly(` with ${nameOf(main)}`) : h("span", nameOf(main))), odds !== null ? h("b.quick-odds", `${odds}%`, srOnly(" to hit")) : null),
+          why ? h("span.quick-words", h("strong", why)) : h("span.quick-words", h("strong", `Attack ${called(to)}`), small() ? srOnly(` with ${nameOf(main)}`) : h("span", nameOf(main))), odds !== null ? h("b.quick-odds", `${odds}%`, srOnly(" to hit")) : null),
       h("button.btn#fightEndTurn", { class: why && !more ? "is-lit" : "", data: { actionId: "end-turn" }, onclick: endTurn, title: "Your companions and the enemies act, then it is your turn again" }, icon("hourglass"), "End turn"));
   }
   // The hero is down: what that means, and the one thing to do about it.
@@ -627,7 +632,7 @@
     const saves = state.combat?.actors.find((a) => a.id === HERO)?.deathSaves || { successes: 0, failures: 0 }, roll = fight().actions.find((a) => a.id === "death-save");
     const three = (n, name) => h("p.death-saves", { class: name === "good" ? "good" : "bad" }, h("span.goal-steps", { aria: { hidden: true } }, [0, 1, 2].map((i) => h("i", { class: i < n ? "is-done" : "" }))), `${n} of 3 ${name === "good" ? "successes" : "failures"}`);
     const helper = friends().find((a) => a.id !== HERO && a.hp > 0);
-    return h("section.fallen#combatActions", { key: "fallen", data: { row: "fallen" } }, h("h3", saves.stable ? "You are out cold, but safe" : "You are down"),
+    return h("section.fallen#combatActions", { key: "fallen", data: { row: "fallen" } }, h("h2", saves.stable ? "You are out cold, but safe" : "You are down"),
       h("p", saves.stable ? "You will not die. You stay down until someone heals you or the fight ends." : "Roll a d20 every turn: 10 or more is a success. Three successes and you are safe, three failures and the fight is lost. A natural 20 puts you back on your feet."),
       helper ? h("p.soft", `${list(friends().filter((a) => a.id !== HERO && a.hp > 0).map(called))} ${friends().filter((a) => a.id !== HERO && a.hp > 0).length > 1 ? "fight" : "fights"} on. Any healing brings you back at once.`) : h("p.bad", "Nobody else is standing. This roll is all there is."),
       saves.stable ? null : h("div.line-up", three(saves.successes, "good"), three(saves.failures, "bad")),
@@ -682,13 +687,13 @@
     const now = log.at(-1);
     if (narrow.matches) {
       if (!now) return h("aside.fight-log#combatLog", { key: "log", aria: { label: "What just happened" } }, opening(true), h("button.link.small.whole", { key: "whole", onclick: openFight }, "How it began, and who acts when"));
-      const lines = now.lines.length, shown = G.phone.matches ? 3 : 5, inSight = now.intro || now.asked ? lines : !now.turn && throws(now) ? 1 : gist(now.lines, shown).length;
+      const lines = now.lines.length, shown = small() ? 3 : 5, inSight = now.intro || now.asked ? lines : !now.turn && throws(now) ? 1 : gist(now.lines, shown).length;
       return h("aside.fight-log#combatLog", { key: "log", aria: { label: "What just happened" } }, now.intro && !lines ? opening(true) : entryNode(now, { now: true, short: shown }),
         h("button.link.small.whole", { key: "whole", onclick: openFight }, lines > inSight ? `See all ${lines}` : "The whole fight so far"));
     }
     // Back to the last time the others acted: everything the player needs to choose the next move.
     const from = Math.max(0, log.map((e) => e.turn).lastIndexOf(true)), shown = log.slice(from).slice(-5).reverse();
-    return h("aside.fight-log#combatLog", { key: "log", aria: { label: "What just happened" } }, order(), h("h3", "What just happened"), shown.length ? shown.map((e) => entryNode(e, { now: e === now })) : opening(), log.length > shown.length ? h("button.link", { key: "whole", onclick: openFight }, "The whole fight so far") : null);
+    return h("aside.fight-log#combatLog", { key: "log", aria: { label: "What just happened" } }, order(), h("h2", "What just happened"), shown.length ? shown.map((e) => entryNode(e, { now: e === now })) : opening(), log.length > shown.length ? h("button.link", { key: "whole", onclick: openFight }, "The whole fight so far") : null);
   }
 
   // ---------------------------------------------------------------- the first fight
@@ -742,7 +747,7 @@
     G.art(picture, "wide");
     if (say) { G.announce(say); say = ""; }
   }
-  narrow.addEventListener?.("change", redraw);
+  narrow.addEventListener?.("change", redraw); sideways.addEventListener?.("change", redraw);
 
-  window.BriarwatchCombat = { draw, power };
+  window.BriarwatchCombat = { draw, power, effect, tell }; // effect and tell are read by tests/fight-numbers.test.js and tests/fight-sentences.test.js
 })();

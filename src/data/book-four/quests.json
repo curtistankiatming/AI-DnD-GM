@@ -196,7 +196,7 @@
     "objective": {
       "name": "Hold the upper gate",
       "label": "Keep the gate open, with Rue inside it, until the white has passed",
-      "description": "Four successful actions hold the shapes off the gateway, and keep Rue inside it, until the white has gone down past the watch-fires.",
+      "description": "Four good rolls hold the shapes off the gateway, and keep Rue inside it, until the white has gone down past the watch-fires.",
       "skill": "athletics",
       "alt": ["persuasion", "intimidation", "survival"],
       "target": 4,
@@ -433,7 +433,7 @@
     "objective": {
       "name": "Keep the account",
       "label": "Keep the founders' account out of the rope-men's hands",
-      "description": "Four successful actions hold the rope-men off the toll-house until the town is awake and the account is safe.",
+      "description": "Four good rolls hold the rope-men off the toll-house until the town is awake and the account is safe.",
       "skill": "athletics",
       "alt": ["persuasion", "intimidation", "insight"],
       "target": 4,
@@ -711,7 +711,7 @@
     "objective": {
       "name": "Ring the lanes",
       "label": "Keep the white out of the lanes until Briarwatch is ringing",
-      "description": "Four successful actions hold the white back in the lanes until every house is out and ringing.",
+      "description": "Four good rolls hold the white back in the lanes until every house is out and ringing.",
       "skill": "athletics",
       "alt": ["performance", "religion", "survival"],
       "target": 4,
@@ -983,7 +983,7 @@
     "objective": {
       "name": "Hold the head of the quay",
       "label": "Keep the lane open between the wagons and the families until the quay has heard",
-      "description": "Four successful actions hold the Hall's guards off the families until the north quay has heard who lives at the other end of the road.",
+      "description": "Four good rolls hold the Hall's guards off the families until the north quay has heard who lives at the other end of the road.",
       "skill": "athletics",
       "alt": ["intimidation", "persuasion", "performance"],
       "target": 4,
@@ -1246,7 +1246,7 @@
     "objective": {
       "name": "Hold the store roof",
       "label": "Keep the white off the store roof until everyone is across",
-      "description": "Four successful actions hold the shapes off the store roof until the six lamplighters and Davin are across the second plank.",
+      "description": "Four good rolls hold the shapes off the store roof until the six lamplighters and Davin are across the second plank.",
       "skill": "athletics",
       "alt": ["survival", "intimidation", "acrobatics"],
       "target": 4,
@@ -1508,7 +1508,7 @@
     "objective": {
       "name": "Hold the founders' gate",
       "label": "Keep the white out of the burning gatehouse until the book is out of the fire",
-      "description": "Four successful actions hold the shapes back at the burning gatehouse until the book is out of the fire and the gap is shut.",
+      "description": "Four good rolls hold the shapes back at the burning gatehouse until the book is out of the fire and the gap is shut.",
       "skill": "athletics",
       "alt": ["survival", "intimidation", "medicine"],
       "target": 4,
@@ -1791,7 +1791,7 @@
     "objective": {
       "name": "Hold the founders' hatch",
       "label": "Keep the deep's shapes off the rungs until the family is up",
-      "description": "Four successful actions hold the hatch against the shapes from the deep until the family from the Wold is up through it and it is shut.",
+      "description": "Four good rolls hold the hatch against the shapes from the deep until the family from the Wold is up through it and it is shut.",
       "skill": "athletics",
       "alt": ["survival", "intimidation", "religion"],
       "target": 4,
@@ -2091,7 +2091,7 @@
     "objective": {
       "name": "Hold the north edge",
       "label": "Keep the shapes off the clerks until every letter is back in its place",
-      "description": "Four successful actions hold the floor's shapes off Fennick's clerks until every lifted letter is back where it lay.",
+      "description": "Four good rolls hold the floor's shapes off Fennick's clerks until every lifted letter is back where it lay.",
       "skill": "religion",
       "alt": ["athletics", "sleightOfHand", "intimidation"],
       "target": 4,
@@ -2352,7 +2352,7 @@
     "objective": {
       "name": "Bring in the delegates",
       "label": "Get the two delegates up the rock to the watch's postern",
-      "description": "Four successful actions get the two delegates out of the coach and up the shepherds' track to the watch's postern before the men on the road can stop them.",
+      "description": "Four good rolls get the two delegates out of the coach and up the shepherds' track to the watch's postern before the men on the road can stop them.",
       "skill": "athletics",
       "alt": ["stealth", "intimidation", "persuasion"],
       "target": 4,
@@ -2595,7 +2595,7 @@
     "objective": {
       "name": "Cross the saddle",
       "label": "Get everyone along the rope to the north door",
-      "description": "Four successful actions get the party and Rue along the rope, through the storm, from the Hall's south door to its north door.",
+      "description": "Four good rolls get the party and Rue along the rope, through the storm, from the Hall's south door to its north door.",
       "skill": "survival",
       "alt": ["athletics", "perception", "persuasion"],
       "target": 4,
@@ -2835,7 +2835,7 @@
     "objective": {
       "name": "The way to the well",
       "label": "Get the people still in the street to the ring at the well",
-      "description": "Four successful actions get the last of Lantry up the street and into the ring at the well before the white reaches them.",
+      "description": "Four good rolls get the last of Lantry up the street and into the ring at the well before the white reaches them.",
       "skill": "athletics",
       "alt": ["persuasion", "survival", "perception"],
       "target": 4,
@@ -3144,7 +3144,7 @@
     "objective": {
       "name": "Through the white",
       "label": "Get the column through the white across the road, everyone on the rope",
-      "description": "Four successful actions get two hundred people, roped, through the arm of white across the Orme road without the column stopping or anyone untying.",
+      "description": "Four good rolls get two hundred people, roped, through the arm of white across the Orme road without the column stopping or anyone untying.",
       "skill": "athletics",
       "alt": ["survival", "persuasion", "perception"],
       "target": 4,
@@ -3534,7 +3534,7 @@
     "objective": {
       "name": "The doors of the Long Hall",
       "label": "Get to the Long Hall's doors without hurting anyone who keeps the tally",
-      "description": "Four successful actions get the party past the tally-guard to the doors of the Long Hall, without a clerk or a book harmed.",
+      "description": "Four good rolls get the party past the tally-guard to the doors of the Long Hall, without a clerk or a book harmed.",
       "skill": "acrobatics",
       "alt": ["athletics", "persuasion", "intimidation"],
       "target": 4,
@@ -3821,7 +3821,7 @@
     "objective": {
       "name": "Yarrow's door",
       "label": "Hold Yarrow's door until the surge passes, and keep the grieving inside",
-      "description": "Four successful actions hold the house's door against the white's shapes and keep the grieving from walking out into it.",
+      "description": "Four good rolls hold the house's door against the white's shapes and keep the grieving from walking out into it.",
       "skill": "athletics",
       "alt": ["religion", "medicine", "persuasion"],
       "target": 4,
@@ -4136,7 +4136,7 @@
     "objective": {
       "name": "Heath's step",
       "label": "Hold the lane at Heath's step until the white goes back",
-      "description": "Four successful actions keep the white's shapes off Heath's step, where Rue will not move.",
+      "description": "Four good rolls keep the white's shapes off Heath's step, where Rue will not move.",
       "skill": "athletics",
       "alt": ["survival", "persuasion", "intimidation"],
       "target": 4,
@@ -4491,7 +4491,7 @@
     "objective": {
       "name": "Burdock's desk",
       "label": "Get to Burdock's desk and have the vote written as it fell, before the guard close the Hall",
-      "description": "Four successful actions get the party through the tally-guard to Burdock's desk, so that the vote is written as it fell and nobody is held.",
+      "description": "Four good rolls get the party through the tally-guard to Burdock's desk, so that the vote is written as it fell and nobody is held.",
       "skill": "athletics",
       "alt": ["persuasion", "acrobatics", "intimidation"],
       "target": 4,
@@ -4725,7 +4725,7 @@
     "objective": {
       "name": "The boundary stones",
       "label": "Get Wem's people back up off the stones out of the white",
-      "description": "Four successful actions get Wem's people and their children back up the shelf, out of the white's line, before it takes anyone.",
+      "description": "Four good rolls get Wem's people and their children back up the shelf, out of the white's line, before it takes anyone.",
       "skill": "athletics",
       "alt": ["survival", "persuasion", "intimidation"],
       "target": 4,
@@ -4956,7 +4956,7 @@
     "objective": {
       "name": "The walkers' hollow",
       "label": "Get the walkers up out of the hollow before the white has them",
-      "description": "Four successful actions get the walkers up onto the lip of the hollow, out of the rising white, before it stands them up and walks them south.",
+      "description": "Four good rolls get the walkers up onto the lip of the hollow, out of the rising white, before it stands them up and walks them south.",
       "skill": "athletics",
       "alt": ["survival", "persuasion", "medicine"],
       "target": 4,
@@ -5191,7 +5191,7 @@
     "objective": {
       "name": "The sledges",
       "label": "Get the tail of the column and the sledges up out of the white",
-      "description": "Four successful actions get the last ropes and the sledges up the switchbacks, out of the white, before it takes the tail of the column.",
+      "description": "Four good rolls get the last ropes and the sledges up the switchbacks, out of the white, before it takes the tail of the column.",
       "skill": "athletics",
       "alt": ["survival", "persuasion", "intimidation"],
       "target": 4,
@@ -5268,7 +5268,7 @@
     "ledgeTitle": "The high turns under the overhang",
     "ledgeLabel": "Rest, then go on up",
     "ledgeBackLabel": "Go back down to Orme",
-    "climbText": "The party unropes and goes back down the switchbacks to Orme. The north door waits where you left it: depart again to go back up to the same encounter.",
+    "climbText": "The party unropes and goes back down the switchbacks to Orme. The north door waits where you left it: set out again to go back up to the same fight.",
     "ledge": [
       { "narrate": "You wake on the high turns under the overhang, roped to the column still, with the white lying in the gorge of switchbacks below and the north face going up into the cloud above you." },
       { "narrate": "Somebody has chalked the next mark on the rock beside your hand while you slept: a button." }
@@ -5418,7 +5418,7 @@
     "objective": {
       "name": "The north door",
       "label": "Get the column off the slope and into the lee of the Hall",
-      "description": "Four successful actions get the ropes up the last slope and into the lee of the Hall, out of the storm, before the white in it takes the slope.",
+      "description": "Four good rolls get the ropes up the last slope and into the lee of the Hall, out of the storm, before the white in it takes the slope.",
       "skill": "athletics",
       "alt": ["survival", "persuasion", "intimidation"],
       "target": 4,
@@ -5690,7 +5690,7 @@
     "objective": {
       "name": "The upper gate",
       "label": "Hold the gateway until the white has gone down the pass",
-      "description": "Four successful actions hold the shapes off the gateway, and keep the Wold inside the upper gate, until the white has gone down past the lower watch.",
+      "description": "Four good rolls hold the shapes off the gateway, and keep the Wold inside the upper gate, until the white has gone down past the lower watch.",
       "skill": "athletics",
       "alt": ["persuasion", "intimidation", "survival"],
       "target": 4,
@@ -5998,7 +5998,7 @@
     "objective": {
       "name": "The reading",
       "label": "Keep the hall door until the last winter is read",
-      "description": "Four successful actions keep the men with cudgels off the tally and away from the Wold's bench until the reading is finished.",
+      "description": "Four good rolls keep the men with cudgels off the tally and away from the Wold's bench until the reading is finished.",
       "skill": "athletics",
       "alt": ["persuasion", "intimidation", "performance"],
       "target": 4,
@@ -6316,7 +6316,7 @@
     "objective": {
       "name": "The watch line",
       "label": "Hold the watch line until dawn",
-      "description": "Four successful actions hold the shapes below the watch line, and bring the last house up, until the short night is over.",
+      "description": "Four good rolls hold the shapes below the watch line, and bring the last house up, until the short night is over.",
       "skill": "athletics",
       "alt": ["survival", "persuasion", "medicine"],
       "target": 4,
@@ -6641,7 +6641,7 @@
     "objective": {
       "name": "The yard gate",
       "label": "Hold the cart in the yard until the gate is shut",
-      "description": "Four successful actions hold the cart and the twelve in the gatehouse yard until the watch can get the yard gate shut and barred.",
+      "description": "Four good rolls hold the cart and the twelve in the gatehouse yard until the watch can get the yard gate shut and barred.",
       "skill": "athletics",
       "alt": ["persuasion", "intimidation", "survival"],
       "target": 4,
@@ -6943,7 +6943,7 @@
     "objective": {
       "name": "The ford",
       "label": "Get the column over the ford before the white closes it",
-      "description": "Four successful actions get the carts and the families on their ropes over the ford to the south bank while the watch keeps the white off them.",
+      "description": "Four good rolls get the carts and the families on their ropes over the ford to the south bank while the watch keeps the white off them.",
       "skill": "athletics",
       "alt": ["persuasion", "survival", "intimidation"],
       "target": 4,
@@ -7276,7 +7276,7 @@
     "objective": {
       "name": "The harbour steps",
       "label": "Keep the Hall's men off the bottom step until the council has heard her",
-      "description": "Four successful actions keep the Hall's men off Sloe and the bottom step until the harbour council has heard her out.",
+      "description": "Four good rolls keep the Hall's men off Sloe and the bottom step until the harbour council has heard her out.",
       "skill": "athletics",
       "alt": ["persuasion", "intimidation", "insight"],
       "target": 4,
@@ -7579,7 +7579,7 @@
     "objective": {
       "name": "The lamp-room",
       "label": "Hold the stair until the signal is lit",
-      "description": "Four successful actions hold the signal house stair against the rope-men until the lamp in the lamp-room is lit.",
+      "description": "Four good rolls hold the signal house stair against the rope-men until the lamp in the lamp-room is lit.",
       "skill": "athletics",
       "alt": ["stealth", "intimidation", "survival"],
       "target": 4,
@@ -7883,7 +7883,7 @@
     "objective": {
       "name": "The lid",
       "label": "Hold the lid's edge until the families put their ropes down",
-      "description": "Four successful actions hold the edge of the lid against the rope families' champions, without taking a rope from anybody, until the families put them down of their own will.",
+      "description": "Four good rolls hold the edge of the lid against the rope families' champions, without taking a rope from anybody, until the families put them down of their own will.",
       "skill": "athletics",
       "alt": ["persuasion", "intimidation", "history"],
       "target": 4,
@@ -7965,7 +7965,7 @@
     "ledgeTitle": "The Casting Hall",
     "ledgeLabel": "Rest, then go back to the lid",
     "ledgeBackLabel": "Go back out into Cinder Fold",
-    "climbText": "The party goes out of the casting hall into Cinder Fold. The lid waits where you left it: depart again to go back to the same encounter.",
+    "climbText": "The party goes out of the casting hall into Cinder Fold. The lid waits where you left it: set out again to go back to the same fight.",
     "ledge": [
       { "narrate": "You wake on the casting floor, by the committee's table that someone has carried in out of the snow, with a miner's coat over you and the warm of the first forge coming up through the iron." },
       { "narrate": "Above you the nine stand on the lid, and the Mother Bell hangs over them from its beam. Below, the hatch at the head of the founders' stair is open, and something under the lid is humming." }
@@ -8160,7 +8160,7 @@
     "objective": {
       "name": "The nine",
       "label": "Hold the vault until the nine are rung in time",
-      "description": "Four successful actions hold the Parting Bell and the vault against the two winters until the nine above are rung in time and the lid settles.",
+      "description": "Four good rolls hold the Parting Bell and the vault against the two winters until the nine above are rung in time and the lid settles.",
       "skill": "performance",
       "alt": ["athletics", "arcana", "religion"],
       "target": 4,
@@ -8235,7 +8235,7 @@
     "ledgeTitle": "The Head of the Stair",
     "ledgeLabel": "Rest, then go back to the bell",
     "ledgeBackLabel": "Go back out into Cinder Fold",
-    "climbText": "The party goes out of the casting hall into Cinder Fold. The Parting Bell waits where you left it: depart again to go back to the same encounter.",
+    "climbText": "The party goes out of the casting hall into Cinder Fold. The Parting Bell waits where you left it: set out again to go back to the same fight.",
     "ledge": [
       { "narrate": "You wake at the head of the founders' stair, on the casting floor, with somebody's coat under your head and the nine standing in time above you." },
       { "narrate": "The Parting Bell is on its frame under the Mother Bell, where it was set down, and somebody's hand is still on it. It is not quite midnight." }
@@ -8422,7 +8422,7 @@
     "objective": {
       "name": "The Parting Bell",
       "label": "Hold the Parting Bell until the nine are rung in time",
-      "description": "Four successful actions hold the Parting Bell on the casting floor against the Founders' Shade until the nine are rung in time.",
+      "description": "Four good rolls hold the Parting Bell on the casting floor against the Founders' Shade until the nine are rung in time.",
       "skill": "performance",
       "alt": ["religion", "athletics", "intimidation"],
       "target": 4,

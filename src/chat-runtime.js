@@ -209,7 +209,7 @@ function ruleAnswer(state){
 async function commissionAdventure(state,hint,provider,rng){
   const blocked=Director.availability(state);if(blocked)return rejected(state,blocked);
   let cfg=null;try{cfg=provider&&await provider.config();}catch(e){return rejected(state,e.message);}
-  if(!cfg?.enabled||!Profiles.isCloud(cfg))return rejected(state,'New adventures are written by the AI game master (Claude or OpenAI). Turn it on in Settings, under Game master. The expeditions already on the board stay available.');
+  if(!cfg?.enabled||!Profiles.isCloud(cfg))return rejected(state,'New adventures are written by the AI game master (Claude or OpenAI). Turn it on in Settings, under Game master. The chapters and jobs already on the notice board stay open.');
   let out;
   try{out=await provider.complete({system:Director.SYSTEM,prompt:Director.prompt(state,{hint,journal:Journal.forPrompt(state,1600),instructions:M.ensure(state).instructions}),schema:Director.schema(state),purpose:'director'});}
   catch(e){return rejected(state,e.message);}

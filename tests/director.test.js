@@ -176,5 +176,5 @@ test('an AI adventure\'s approach scene tells Claude\'s own approach text, and a
   const old=draft();delete old.approach;
   let t=commission(inTown(2),old).state;const id2=Object.keys(t.director.quests)[0];
   t=act(t,{type:'depart',questId:id2}).state;t=act(t,{type:'story-choice',choiceId:'advance'}).state;
-  assert.match(E.buildView(t).scene.opening,/The route ahead offers a careful approach/);
+  assert.match(E.buildView(t).scene.opening,/You can take the way ahead with care/);
 });

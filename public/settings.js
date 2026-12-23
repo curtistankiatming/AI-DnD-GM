@@ -388,7 +388,7 @@
 
   const part = (id, title, content) => (content ? h("section.part", { key: id, id: "settings-" + id, aria: { labelledby: `settings-${id}-title` } }, h("h3", { id: `settings-${id}-title`, tabindex: "-1" }, title), h("div.part-in", content)) : null);
   function draw() {
-    patch(root, h("header.screen-head", h("h2", "Settings")),
+    patch(root, h("h1.sr-only.page-name", { key: "page-name" }, "The game and its settings"), h("header.screen-head", { key: "head" }, h("h2", "Settings")),
       h("div.parts",
         part("game", "This game", thisGame()),
         part("reading", "Reading", reading()),

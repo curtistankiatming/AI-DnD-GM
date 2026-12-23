@@ -42,10 +42,10 @@ const REWARDS = {
   1:'Your base class, signature actions, starting gear and exploration skills.',
   2:'A new class technique and 2 Technique uses per short rest.',
   3:'Choose a talent: accuracy, protection or field expertise.',
-  4:'Choose +2 to an ability score (maximum 20), immediately improving its modifier.',
+  4:'Raise one ability by 2, to 20 at most.',
   5:'A signature refinement choice; stronger class attacks and 3 Technique uses.',
-  6:'Fieldcraft training: choose a skill and gain +2 with expedition tools.',
-  7:'Party combinations, unlocked by companion personal quests; 4 Technique uses.',
+  6:'Fieldcraft training: choose a skill, and +2 to rolls that a tool you carry helps with.',
+  7:'Moves shared with a companion whose own story you have finished; 4 Technique uses.',
   8:'Choose a second talent or improve an ability.',
   9:'Mastered technique: +2 on objective checks and one more Technique use.',
   10:'Complete the Oath of the Road trial to learn your class mastery skill.',
@@ -67,7 +67,7 @@ const REWARDS = {
 const LATE_REWARD='More health, a little more damage and healing, and stronger enemies to match.';
 const rewardText=level=>REWARDS[level]||(level===MAX_LEVEL?`The final level. ${LATE_REWARD} Renown ranks begin after this.`:LATE_REWARD);
 const TALENTS = {
-  precise:{id:'precise',name:'Measured Strikes',description:'+1 weapon and spell attack bonus. Does not increase save DCs.'},
+  precise:{id:'precise',name:'Measured Strikes',description:'+1 to hit with weapons and spells. Does not increase save DCs.'},
   bulwark:{id:'bulwark',name:'Stalwart',description:'+1 AC and 4 maximum HP. Works with any armor.'},
   explorer:{id:'explorer',name:'Field Expert',description:'+2 Investigation, Survival and Perception. Helps story and objective checks.'},
   resilient:{id:'resilient',name:'Steady Nerves',description:'+1 to all saving throws and 4 maximum HP.'},
@@ -109,14 +109,14 @@ const SPECIALIZATIONS = {
     {id:'deadeye',name:'Deadeye',kind:'precisionBurst',cost:'action',target:'enemy',description:'Twin Arrows: make two weapon attacks with advantage against one target; Hunter’s Mark applies. Two uses per long rest.'}
   ],
   bard:[
-    {id:'lorekeeper',name:'Lorekeeper',kind:'sabotage',cost:'action',target:'enemy',description:'Unravel: automatic 3d6 psychic damage and stun one action; or advance an objective twice without a roll (once per fight). Two uses per long rest.'},
+    {id:'lorekeeper',name:'Lorekeeper',kind:'sabotage',cost:'action',target:'enemy',description:'Unravel: automatic 3d6 psychic damage and stun one action; or move the task on two steps without a roll (once per fight). Two uses per long rest.'},
     {id:'battlecantor',name:'Battle Cantor',kind:'massHeal',cost:'action',target:'none',description:'Defiant Chorus: heal all party members for 2d6 + Charisma, reviving unconscious allies and curing poison. Two uses per long rest.'}
   ]
 };
 const ADVANCEMENTS = [
-  {level:10,name:'Class mastery',status:'Playable',requirement:'Resolve the regional crisis, reach level 10, then complete the Oath of the Road trial to learn your class mastery skill.'},
+  {level:10,name:'Class mastery',status:'Playable',requirement:'Finish Book One’s story and reach level 10, then pass the Oath of the Road trial to learn your class mastery skill.'},
   {level:20,name:'2nd job',status:'Playable',requirement:'Reach level 20 after the Oath of the Road trial, then choose one of three branches for your class.'},
-  {level:40,name:'3rd job',status:'Playable',requirement:'Reach level 40 with a 2nd job branch, then pass your branch\u2019s 3rd job trial from any town\u2019s expedition board.'},
+  {level:40,name:'3rd job',status:'Playable',requirement:'Reach level 40 with a 2nd job branch, then pass your branch\u2019s 3rd job trial from any town\u2019s notice board.'},
   {level:70,name:'4th job',status:'Playable',requirement:'Reach level 70 as a 3rd job, then pass your branch\u2019s legendary trial. The 4th job\u2019s last skill, its ultimate, is learnt at level 100.'}
 ];
 // The 2nd job's first skill: today's specializations for the original two

@@ -36,7 +36,7 @@ test('with Part One out, Book Four plays to chapter 10 and waits at "to be conti
   const c = Book.chapter(s);
   assert.equal(c.id, 'to-be-continued'); assert.equal(c.level, 50); assert.equal(Book.finished(s), false);
   assert.equal(Book.playable(s, 'b4-lantry'), false);
-  assert.equal(Book.bookEnd('b4-peaks', s), 'To be continued. You have finished The North Road, Part One of Book Four, The Long Tally. Part Two, The Wold, is being written; its chapters will appear on the expedition board when it comes out. Until then, bounties and side jobs stay open, and your hero, party and choices stay saved.');
+  assert.equal(Book.bookEnd('b4-peaks', s), 'To be continued. You have finished The North Road, Part One of Book Four, The Long Tally. Part Two, The Wold, is being written; its chapters will appear on the notice board when it comes out. Until then, bounties and side jobs stay open, and your hero, party and choices stay saved.');
 });
 
 test('the scripted player takes the 3rd job trial, plays Part One, and waits at the end of it', () => {

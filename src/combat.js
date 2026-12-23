@@ -203,7 +203,7 @@ function startCombat(state, encounterId, rng, events) {
     const checks=XP.underChecks(state.player.level,Director.quest(state,qid)?.level);
     if(state.combat.objective)state.combat.objective.dc+=checks;
     for(const e of enemies){if(e.attack)e.attack.bonus=Number(e.attack.bonus||0)+under;addCondition(e,{id:'outclassing',name:`Outclasses you: +${under} to hit, +${Math.round(under*XP.UNDER_DAMAGE*100)}% damage`,dealt:under*XP.UNDER_DAMAGE});}
-    events.push({type:'combat',tone:'warning',text:`You are ${XP.underBy(state.player.level,Director.quest(state,qid).level)} levels under this adventure: its enemies get +${under} to hit and ${Math.round(under*XP.UNDER_DAMAGE*100)}% more damage${state.combat.objective?`, and the objective's DC is ${checks} higher`:''}.`});
+    events.push({type:'combat',tone:'warning',text:`You are ${XP.underBy(state.player.level,Director.quest(state,qid).level)} levels under this adventure: its enemies get +${under} to hit and ${Math.round(under*XP.UNDER_DAMAGE*100)}% more damage${state.combat.objective?`, and the task needs ${checks} more on every roll`:''}.`});
   }
   grittyLate(state,encounter,enemies,events);
   whiteCold(state,encounter,allies,events);
@@ -350,7 +350,7 @@ function tellGuard(state, events, actors, actor, rounds = 1) {
 
 function tellWard(state, events, actors) {
   const less = condition(actors[0] || {conditions:[]}, "intercept")?.reduction;
-  if (less) tellAll(state, events, actors, `is warded: the next hit is ${less} weaker and the attacker is struck back`, `are warded: the next hit on each is ${less} weaker and the attacker is struck back`);
+  if (less) tellAll(state, events, actors, `is warded: the next blow is ${less} weaker and the attacker is struck back`, `are warded: the next blow on each is ${less} weaker and the attacker is struck back`);
 }
 
 function tellTemporaryHp(state, events, actors) {
@@ -552,7 +552,8 @@ function chained(state, attacker, target, damage, events) {
   const bonus = Power.chainHit(state.combat, attacker, target);
   if (!bonus) return damage;
   const extra = Math.round(damage * bonus);
-  events.push({ type: "feature", tone: "good", text: `${attacker.name} chains on ${target.name} (hit ${state.combat.chain.count} this round): +${extra} damage.` });
+  // A weak blow can chain and still gain nothing from it: then there is nothing to tell.
+  if (extra) events.push({ type: "feature", tone: "good", text: `${attacker.name} chains on ${target.name} (hit ${state.combat.chain.count} this round): +${extra} damage.` });
   return damage + extra;
 }
 
@@ -674,7 +675,7 @@ function resolveTacticalAction(state,actor,action,rng,events) {
   const id=normalizeId(action.actionId||action.id);
   if(id==='retreat'){
     finishCombat(state,'retreat',rng,events);
-    return {ok:true,kind:'combat',outcomeText:'The party withdraws from the encounter. Earlier discoveries remain; the expedition board allows a return.'};
+    return {ok:true,kind:'combat',outcomeText:'The party gets away from the fight. What you found out stays with you, and the notice board in town takes you back to it.'};
   }
   if(id.startsWith('order:')){
     const kind=id.slice(6);if(!['focus','protect','cover'].includes(kind))return invalidResult(state,events,'Unknown companion order.');
@@ -682,21 +683,21 @@ function resolveTacticalAction(state,actor,action,rng,events) {
     const target=kind==='focus'?validateCombatTarget(state,action.targetId,'enemy'):kind==='protect'?validateCombatTarget(state,action.targetId,'ally'):actor;
     if(!target)return invalidResult(state,events,'Choose a valid order target.');
     state.combat.order={kind,targetId:target.id,round:state.combat.round};state.combat.orderRound=state.combat.round;
-    const text=kind==='focus'?`Companions focus their attacks on ${target.name}.`:kind==='protect'?`Companions prioritize protection and healing for ${target.name}.`:'Companions help with the objective instead of attacking, giving your next objective check advantage.';
+    const text=kind==='focus'?`Companions focus their attacks on ${target.name}.`:kind==='protect'?`Companions guard and heal ${target.name} first.`:'Companions help with the task instead of attacking: your next roll for it has advantage.';
     events.push({type:'party',tone:'good',text});return {ok:true,kind:'combat',outcomeText:text};
   }
   if(id==='objective'||id==='spec-objective'){
-    const o=state.combat.objective;if(!o)return invalidResult(state,events,'There is no combat objective in this encounter.');
+    const o=state.combat.objective;if(!o)return invalidResult(state,events,'There is nothing but the fight itself here.');
     if(actor.actionUsed)return invalidResult(state,events,'Your action has already been used.');
     if(id==='spec-objective'){
       if(!['saboteur','lorekeeper'].includes(P.ensure(state.player).specialization)||actorResourceCurrent(actor,'advancement')<1)return invalidResult(state,events,'Only a Saboteur or a Lorekeeper with a job skill use left can do this.');
       // Once per fight: two uses would finish a four-step objective in two turns without a roll.
-      if(state.combat.specObjectiveUsed)return invalidResult(state,events,'You can unravel an objective only once per fight.');
+      if(state.combat.specObjectiveUsed)return invalidResult(state,events,'You can unravel a task only once per fight.');
       spendActorResource(actor,'advancement');actor.actionUsed=true;state.combat.specObjectiveUsed=true;o.progress=Math.min(o.target,o.progress+2);
       events.push({type:'objective',tone:'good',text:`${actor.name} unravels two steps of the task: ${o.progress}/${o.target}.`});
     }else{
       const plan=objectivePlan(state);const d20=rollD20(rng,{advantage:plan.mode==='advantage',disadvantage:plan.mode==='disadvantage'});let total=d20.natural+plan.bonus;
-      if(hasCondition(actor,'inspired')&&total<plan.dc){const n=rollFormula(rng,'1d6').total;total+=n;removeCondition(actor,'inspired');events.push({type:'feature',tone:'good',text:`Inspiration adds ${n} to the objective check.`});}
+      if(hasCondition(actor,'inspired')&&total<plan.dc){const n=rollFormula(rng,'1d6').total;total+=n;removeCondition(actor,'inspired');events.push({type:'feature',tone:'good',text:`Inspiration adds ${n} to the roll for the task.`});}
       const success=total>=plan.dc;actor.actionUsed=true;removeCondition(actor,'covered');
       if(success)o.progress+=1;
       events.push({type:'roll',tone:success?'good':'warning',text:`${o.label}: d20 ${d20.natural} ${formatSigned(plan.bonus)} = ${total} vs DC ${plan.dc} — ${success?'progress made':'no progress this turn'}. ${o.progress}/${o.target}.`,roll:{...d20,total,bonus:plan.bonus,dc:plan.dc,success}});
@@ -705,8 +706,8 @@ function resolveTacticalAction(state,actor,action,rng,events) {
   }
   if(id.startsWith('combo:')){
     const cid=id.slice(6),comp=state.combat.actors.find(a=>a.refId===cid&&a.kind==='companion'&&a.hp>0);
-    if(state.player.level<7||!state.world.personal[cid]?.rewarded||!comp)return invalidResult(state,events,'A conscious companion with a resolved personal quest is required at level 7 or above.');
-    if(actor.bonusUsed||state.combat.comboUsed||actorResourceCurrent(actor,'technique')<1)return invalidResult(state,events,'A combination requires your bonus action and one Technique use; only one combination per encounter.');
+    if(state.player.level<7||!state.world.personal[cid]?.rewarded||!comp)return invalidResult(state,events,'This needs level 7, and a companion on their feet whose own story you have finished.');
+    if(actor.bonusUsed||state.combat.comboUsed||actorResourceCurrent(actor,'technique')<1)return invalidResult(state,events,'A combination requires your bonus action and one Technique use; only one combination per fight.');
     const target=cid==='maren'?validateCombatTarget(state,action.targetId,'ally'):validateCombatTarget(state,action.targetId,'enemy');
     if(!target)return invalidResult(state,events,'Choose a valid combination target.');
     spendActorResource(actor,'technique');actor.bonusUsed=true;state.combat.comboUsed=true;
@@ -721,7 +722,7 @@ function resolveTacticalAction(state,actor,action,rng,events) {
       if(cid==='orin'){if(!state.combat.actors.some(a=>a.team==='party'&&a.conditions.some(c=>c.source==='hold-the-column'))){for(const a of livingActors(state,'party'))addCondition(a,{id:'guarded',name:'Shield Accord',source:'shield-accord',sourceId:actor.id,expiresRound:state.combat.round+1});tellGuard(state,events,livingActors(state,'party'),actor);}if(target.hp>0){addCondition(target,{id:'weakened',name:'Weakened by Shield Accord',sourceId:actor.id,expiresRound:state.combat.round+1});events.push({type:'condition',tone:'good',text:`${target.name} is Weakened: 25% less damage until your next turn.`});}}
       else if(target.hp>0){addCondition(target,{id:'guiding',name:'Exposed by Crossfire'});addCondition(target,{id:'vulnerable',name:'Vulnerable to Crossfire',sourceId:actor.id,expiresRound:state.combat.round+1});events.push({type:'condition',tone:'good',text:`${target.name} is Vulnerable: 25% more damage until your next turn.`});tellState(state,events,[target],'guiding');}
     }
-    events.push({type:'party',tone:'good',text:`${actor.name} and ${comp.name} execute their personal-quest combination.`});return {ok:true,kind:'combat',outcomeText:'The party turns a shared experience into coordinated action.'};
+    events.push({type:'party',tone:'good',text:`${actor.name} and ${comp.name} strike as one.`});return {ok:true,kind:'combat',outcomeText:'The party turns a shared experience into coordinated action.'};
   }
   return null;
 }
@@ -783,8 +784,8 @@ function resolveJobAction(state,actor,def,target,rng,events){
       // Each skill pushes an objective once per fight; a second use keeps its other effects.
       if(!Array.isArray(state.combat.objectiveSkills))state.combat.objectiveSkills=[];
       const pushed=state.combat.objectiveSkills,key=def.id||def.name;
-      if(o&&!o.failed&&o.progress<o.target&&!pushed.includes(key)){pushed.push(key);o.progress=Math.min(o.target,o.progress+(e.steps||1));events.push({type:'objective',tone:'good',text:`${def.name} advances the objective: ${o.progress}/${o.target}.`});}
-      else if(o&&!o.failed&&o.progress<o.target)events.push({type:'objective',tone:'info',text:`${def.name} has already moved the objective this fight.`});
+      if(o&&!o.failed&&o.progress<o.target&&!pushed.includes(key)){pushed.push(key);o.progress=Math.min(o.target,o.progress+(e.steps||1));events.push({type:'objective',tone:'good',text:`${def.name} moves the task on: ${o.progress}/${o.target}.`});}
+      else if(o&&!o.failed&&o.progress<o.target)events.push({type:'objective',tone:'info',text:`${def.name} has already helped with the task this fight.`});
     }
   }
   events.push({type:'feature',tone:'good',text:`${actor.name} uses ${def.name}. ${def.resource?`${actorResourceCurrent(actor,def.resource)} uses remain.`:''}`});
@@ -795,7 +796,7 @@ function resolveAdvancedAction(state,actor,def,target,rng,events) {
   if(def.kind==='job')return resolveJobAction(state,actor,def,target,rng,events);
   const kinds=['intercept','weaponControl','snare','sanctuary','rally','bastion','precisionBurst','shadow','sabotage','nova','timeWard','massHeal','banish','pack'];
   if(!kinds.includes(def.kind))return null;
-  if(def.kind==='snare'&&state.combat.usedActions[`snared:${target.id}`])return invalidResult(state,events,'That enemy has already been snared in this encounter. No Technique was consumed.');
+  if(def.kind==='snare'&&state.combat.usedActions[`snared:${target.id}`])return invalidResult(state,events,'That enemy will not be snared twice in one fight. No Technique use was spent.');
   if(def.resource&&!spendActorResource(actor,def.resource))return invalidResult(state,events,'No uses remain.');
   markActionCost(actor,def.cost);
   const primary=CLASSES[actor.classId].primaryAbility,mod=abilityModifier(actor.abilities[def.ability||primary]);
@@ -955,7 +956,7 @@ function combatUseItem(state, actor, itemId, targetId, rng, events) {
   if (item.usable.target === "ally" && target.team !== "party") return invalidResult(state, events, "Choose a party target.");
   if (item.usable.effect === "heal" && target.hp >= target.maxHp) return invalidResult(state, events, `${target.name} is already at full health.`);
   if (item.usable.effect === "cure" && !hasCondition(target, item.usable.condition) && hasCondition(target,"poisonWard")) return invalidResult(state, events, `${target.name} already has poison protection.`);
-  if(item.usable.effect === "healersKit" && (target.hp>0 || target.deathSaves.stable))return invalidResult(state,events,"A combat kit use only stabilizes an unconscious, unstable ally. Nothing was consumed.");
+  if(item.usable.effect === "healersKit" && (target.hp>0 || target.deathSaves.stable))return invalidResult(state,events,"In a fight the kit only steadies somebody who is down and still in danger. Nothing was used.");
   if (item.usable.effect === "holyWater" && !target.tags?.includes("undead")) return invalidResult(state, events, "Holy Water's combat damage only affects undead targets.");
   markActionCost(actor, cost);
   if (item.usable.effect === "heal") {
@@ -1194,10 +1195,10 @@ function processCompanionTurn(state, actor, rng, events) {
   if(ordered&&ordered.hp>0&&actor.tactic!=='aggressive'&&actor.aiRole!=='guardian'){addCondition(ordered,{id:'guarded',name:`Covered by ${actor.name}`,sourceId:actor.id,expiresRound:state.combat.round+1});events.push({type:'party',tone:'good',text:ordered.id===actor.id?`${actor.name} has +2 armour until the next turn.`:`${actor.name} covers ${ordered.name}: +2 armour until ${actor.name}'s next turn.`});}
   const hero=combatActor(state,'player');
   if(hero?.hp>0&&state.combat.objective&&(actor.tactic==='support'||state.combat.order?.kind==='cover')&&!hasCondition(hero,'covered')){
-    addCondition(hero,{id:'covered',name:`Objective help from ${actor.name}`});actor.actionUsed=true;events.push({type:'party',tone:'good',text:`${actor.name} covers the hero instead of attacking: advantage on the next objective check.`});return;
+    addCondition(hero,{id:'covered',name:`Help from ${actor.name}`});actor.actionUsed=true;events.push({type:'party',tone:'good',text:`${actor.name} covers the hero instead of attacking: advantage on the next roll for the task.`});return;
   }
   if(hero?.hp>0&&actor.tactic==='support'&&!hasCondition(hero,'inspired')){
-    addCondition(hero,{id:'inspired',name:`Tactical encouragement from ${actor.name}`});actor.actionUsed=true;events.push({type:'party',tone:'good',text:`${actor.name} supplies a d6 to the hero's next failed attack, objective check or save instead of attacking.`});return;
+    addCondition(hero,{id:'inspired',name:`Tactical encouragement from ${actor.name}`});actor.actionUsed=true;events.push({type:'party',tone:'good',text:`${actor.name} calls out to the hero instead of attacking: a d6 on top of the next attack, task roll or save that would fail.`});return;
   }
   const target=companionAttackTarget(state,actor);if(!target)return;
   if(actor.aiRole==='healer'&&actor.equippedFocus){
@@ -1269,7 +1270,7 @@ function combatResolutionStatus(state,events=[]){
   if(!livingActors(state,'enemy').length)return 'victory';
   if(o&&state.combat.round>o.deadline&&!o.failed){
     o.failed=true;(state.world.progress[o.questId]||={}).setback=true;state.world.setbacks++;
-    events.push({type:'objective',tone:'warning',text:`The objective deadline passes. ${o.failText} Complete the objective or defeat the opposition to finish; retreat remains available.`});
+    events.push({type:'objective',tone:'warning',text:`Too late to stop it. ${o.failText} You can still finish the task, win the fight, or get away.`});
   }
   if(state.combat.round>40)return 'retreat';
   return null;
@@ -1311,7 +1312,7 @@ function finishCombat(state,result,rng,events){
     const qid=encounter.questId;
     state.story.flags[`method:${qid}`]=result==='objective'?'objective':'force';
     if(result==='setback'){(state.world.progress[qid]||={}).setback=true;state.world.setbacks++;}
-    const text=c.objective.failed&&result==='objective'?`${c.objective.name}: done, after the deadline. What the missed deadline cost still stands.`:c.objective.failed?`${c.objective.failText} The remaining opposition has now been resolved.`:result==='objective'?c.objective.successText:result==='setback'?c.objective.failText:`The opposition is defeated, and with nobody left to stop you the job is finished. ${c.objective.name}: done.`;
+    const text=c.objective.failed&&result==='objective'?`${c.objective.name}: done, but late. What the delay cost still stands.`:c.objective.failed?`${c.objective.failText} The fight itself is over.`:result==='objective'?c.objective.successText:result==='setback'?c.objective.failText:`The fight is won, and with nobody left to stop you the job is finished. ${c.objective.name}: done.`;
     events.push({type:'objective',tone:result==='setback'?'warning':'good',text});
     if(!state.story.flags[`won:${encounter.id}`]){W.awardBattleXp(state,qid,events,{awardXp});W.awardChapterBattleXp(state,qid,events,{awardXp},flagScale(state,encounter));}
     state.story.lastOutcome={kind:'combatVictory',title:name,text};
@@ -1440,12 +1441,12 @@ function combatActionView(state) {
   for(const [kind,name,targetKind]of [['focus','Order: Focus fire','enemy'],['protect','Order: Protect ally','ally'],['cover','Order: Cover objective','none']]){
     if(kind==='cover'&&!state.combat.objective)continue;
     // What each order makes the companions do, in the player's words. Orders are free and last until changed.
-    const what={focus:'Your companions all attack the enemy you pick, until you give a new order.',protect:'Your companions guard and heal the ally you pick first, until you give a new order.',cover:'Your companions help with the objective instead of attacking, so your next objective check has advantage.'}[kind];
+    const what={focus:'Your companions all attack the enemy you pick, until you give a new order.',protect:'Your companions guard and heal the ally you pick first, until you give a new order.',cover:'Your companions help with the task instead of attacking, so your next roll for it has advantage.'}[kind];
     actions.push({id:`order:${kind}`,name,cost:'free',targetKind,targets:actionTargetOptions(state,targetKind),description:`${what} Free: it does not use your action, and you can give one order a round. Without an order, each companion fights by their own tactic (set on the Party sheet).`,disabled:state.combat.orderRound===state.combat.round,disabledReason:'An order was already issued this round.'});
   }
   if(state.player.level>=7)for(const member of state.party.filter(m=>state.world.personal[m.id]?.rewarded)){
     const targetKind=member.id==='maren'?'ally':'enemy';const disabled=actor.bonusUsed||state.combat.comboUsed||actorResourceCurrent(actor,'technique')<1||combatActor(state,`companion:${member.id}`)?.hp<=0;
-    actions.push({id:`combo:${member.id}`,name:`Combine: ${member.name.replace(/^Sister /,'').split(' ')[0]}`,cost:'bonus',targetKind,targets:actionTargetOptions(state,targetKind),description:member.id==='maren'?'Heal 2d6 + level and cure poison. One Technique; one combination per encounter.':member.id==='orin'?'Orin attacks immediately with advantage; the party gains +2 AC for one round. One Technique; one combination per encounter.':'Nessa attacks immediately with advantage and exposes the target. One Technique; one combination per encounter.',disabled,disabledReason:'Requires a conscious companion, a bonus action, one Technique, and an unused encounter combination.'});
+    actions.push({id:`combo:${member.id}`,name:`Combine: ${member.name.replace(/^Sister /,'').split(' ')[0]}`,cost:'bonus',targetKind,targets:actionTargetOptions(state,targetKind),description:member.id==='maren'?'Heal 2d6 + level and cure poison. One Technique; one combination per fight.':member.id==='orin'?'Orin attacks immediately with advantage; the party gains +2 AC for one round. One Technique; one combination per fight.':'Nessa attacks immediately with advantage and exposes the target. One Technique; one combination per fight.',disabled,disabledReason:'Requires a conscious companion, a bonus action, one Technique, and an unused encounter combination.'});
   }
   if(state.combat.objective&&['saboteur','lorekeeper'].includes(P.ensure(state.player).specialization))actions.push({id:'spec-objective',name:'Unravel the task',cost:'action',targetKind:'none',targets:[],description:'Moves the task on two steps without a roll; one job skill use, once per fight.',disabled:actor.actionUsed||Boolean(state.combat.specObjectiveUsed)||actorResourceCurrent(actor,'advancement')<1,disabledReason:state.combat.specObjectiveUsed?'Already used this fight.':undefined});
   // Below the stair (Book Three) there is no town: a retreat falls back to the last safe ledge (src/world.js recover).

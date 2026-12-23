@@ -174,7 +174,7 @@ async function openPage({ game = null, saves = {}, routes = {}, phone = false, o
   const ctx = vm.createContext({ document, Node, Element, Event, CustomEvent: Event, URL, Blob, performance, crypto: globalThis.crypto, console: { ...console, warn() {}, error: (...x) => problems.push(x.join(' ')) },
     localStorage: local, navigator: { userAgent: 'node' }, location: { hostname: 'localhost', reload() { sent.push({ path: 'reload' }); } }, CSS: { escape: s => s }, innerWidth: phone ? 390 : 1440, innerHeight: phone ? 844 : 900, scrollY: 0,
     scrollTo: (x, y) => { ctx.scrollY = typeof x === 'object' ? x.top : y; scrolls.push(ctx.scrollY); }, scrollBy() {}, getComputedStyle: () => ({ paddingTop: '0' }),
-    matchMedia: q => ({ matches: /reduced-motion/.test(q) || (phone && /max-width/.test(q)), addEventListener() {} }), requestAnimationFrame: fn => setImmediate(() => fn(performance.now())),
+    matchMedia: q => ({ matches: /reduced-motion/.test(q) || (phone && /max-width/.test(q) && !/max-height/.test(q)), addEventListener() {} }), requestAnimationFrame: fn => setImmediate(() => fn(performance.now())),
     setTimeout: later, clearTimeout, setInterval: (fn, ms) => { const t = setInterval(fn, ms); t.unref?.(); return t; }, clearInterval,
     addEventListener: (...x) => window.addEventListener(...x), removeEventListener: (...x) => window.removeEventListener(...x),
     async fetch(route, options = {}) {

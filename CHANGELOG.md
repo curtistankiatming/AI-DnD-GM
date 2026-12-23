@@ -36,6 +36,13 @@ the pull requests that made them.
   wrong decision when two answers shared a mark; a failed AI reply showed its
   technical reason inside the story; the browser edition could not bring its first
   tips back; both side stories spoke in rules language.
+- After an independent review the same day: the last rules language is gone from
+  the story's own sentences. "Quest XP is capped" is now "No more XP for now", and
+  "Start the same encounter without committing to a method" is "Start the fight".
+  A phone held sideways has a fight page of its own: the fighters stay on the left,
+  the moves run past them on the right. No name offered to a new hero belongs to
+  somebody in the story. A bonus for hits in a row is only announced when it adds
+  something. On small phones the party's names and health are no longer cut.
 - Report, with what was wrong, the design and how it was tested:
   `docs/reviews/claude-ui-ux-redesign-2026-12-23.md`.
 
