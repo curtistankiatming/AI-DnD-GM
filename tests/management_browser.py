@@ -303,7 +303,7 @@ def exercise_branch(page, output, offline):
     become = guardian.get_by_role('button', name='Become a Guardian')
     become.click()
     expect(page.locator('#sessionDecisionTitle')).to_contain_text('Guardian')
-    expect(page.locator('#sessionDecisionMessage')).to_contain_text('permanent')
+    expect(page.locator('#sessionDecisionMessage')).to_contain_text('You cannot change it later')
     expect(page.locator('#sessionDecision button[value=cancel]')).to_be_focused()
     page.screenshot(path=str(output / 'job-question.png'))
     page.keyboard.press('Escape')

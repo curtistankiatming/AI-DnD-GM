@@ -325,7 +325,7 @@ async function resolveChat(raw,request={},provider=null,rng=Math.random){
   let proposed,model=null,responseType=null;
   const inferred=mode==='action'?Road.infer(text,state,roadApi):null;
   if(mode==='question'&&c.road&&/promise|letter|trust|bandit|rumor|axle|what.*(doing|happen)|remember/i.test(text))return (cfg?.enabled?payload:aside)(state,Road.answer(state,text));
-  if(!exact&&inferred?.clarify)return payload(state,inferred.clarify,[],{ok:true,kind:'clarify'});
+  if(!exact&&inferred?.clarify)return {...aside(state,inferred.clarify),result:{ok:true,kind:'clarify'}};
   if(!exact&&inferred?.optionId)proposed={kind:'action',optionId:inferred.optionId,reply:''};
   else if(exact&&mode==='action')proposed={kind:'action',optionId:exact.id,reply:''};
   else if(!cfg?.enabled){
@@ -333,7 +333,7 @@ async function resolveChat(raw,request={},provider=null,rng=Math.random){
     const asked=mode==='question'||/\?\s*$/.test(text);
     return aside(state,asked?(Glossary.answer(text)||Journal.answer(state,text)||Road.answer(state,text)||ruleAnswer(state)):'Without the AI game master the story only knows the choices on the page. Pick one of them, or turn on the AI game master in Settings to try anything you can think of.');
   }else{
-    if(mode==='action'&&state.combat?.active)return rejected(state,'Use combat buttons and explicit targets during initiative. Dialogue, questions and campaign preferences do not spend combat actions.');
+    if(mode==='action'&&state.combat?.active)return rejected(state,'In a fight, pick your move from the ones on the page. Asking and talking are free.');
     try{
       const claude=Profiles.isCloud(cfg);
       const out=await provider.complete({system:claude?CLAUDE_SYSTEM:SYSTEM,prompt:context(state,cfg,text,mode,list),schema:claude?CLAUDE_SCHEMA:SCHEMA,purpose:'plan'});
@@ -341,7 +341,7 @@ async function resolveChat(raw,request={},provider=null,rng=Math.random){
       // Talking or improvising instead of taking a written choice: the detour grows and the AI steers back sooner.
       if(claude&&mode!=='question'&&['improvise','dialogue'].includes(proposed.kind))Book.countDetour(c,state.story.nodeId);
       if(!claude&&proposed.kind==='improvise')proposed={kind:'clarify',optionId:'',reply:'Choose one of the listed approaches, or enable the Claude or OpenAI provider for improvised actions.'};
-      if(mode!=='action'&&proposed.kind==='action')return rejected(state,'Dialogue and questions cannot spend an action. Switch to Action mode to attempt something.');
+      if(mode!=='action'&&proposed.kind==='action')return rejected(state,'Asking and talking never do anything by themselves. Switch to Do to try it.');
       if(mode==='question'||mode==='dialogue'){
         // Presentation routing only. Keep the raw decoder/scorer strict and do
         // not claim that re-labelling verifies the answer's factual correctness.
@@ -357,7 +357,7 @@ async function resolveChat(raw,request={},provider=null,rng=Math.random){
     }
   }
   if(proposed.kind==='improvise'){
-    if(mode!=='action')return rejected(state,'Dialogue and questions cannot spend an action. Switch to Action mode to attempt something.');
+    if(mode!=='action')return rejected(state,'Asking and talking never do anything by themselves. Switch to Do to try it.');
     const preview=E.previewImprovised(state,proposed.improvise);
     if(!preview.ok)return rejected(state,preview.error);
     c.pending={kind:'improvise',proposal:preview.proposal,optionId:'improvise',turn:state.turnCount,sceneId:state.story.nodeId,label:preview.proposal.intent,input:text};

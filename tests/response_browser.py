@@ -78,7 +78,7 @@ def exercise_response_policy(page, output):
                 page.screenshot(path=str(output / f'{mode}-routing.png'))
             else:
                 assert response.status == 422
-                expect(page.locator('#workspace-adventure, #toastRegion').get_by_text('cannot spend an action').first).to_be_visible()
+                expect(page.locator('#workspace-adventure, #toastRegion').get_by_text('never do anything by themselves').first).to_be_visible()
                 expect(page.locator('#storyProse')).to_have_text(page_before, use_inner_text=True)
                 expect(page.locator('#actionInput')).to_have_value(text)
                 assert page.evaluate('state.lastNarration') == told

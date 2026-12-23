@@ -165,25 +165,26 @@ function infer(text,state,api){
   const repairMention=/\b(repair|fix|mend)\b[\s\S]*\b(wagon|wheel|axle)\b/.test(input);
   // Keep new repair-specific caution from changing other approaches (for example,
   // negotiating ferry passage without paying remains a separate supported action).
-  if(/\b(and|then|while)\b/.test(input)||repairMention&&/\b(also|or)\b|[;\r\n]|[.!]\s+\S/.test(input))return {clarify:'Describe one step first. A distraction, repair and departure are separate actions.'};
+  if(/\b(and|then|while)\b/.test(input)||repairMention&&/\b(also|or)\b|[;\r\n]|[.!]\s+\S/.test(input))return {clarify:'That is more than one thing. Say the first one, and the next can follow.'};
   if(NONPAYMENT_REPAIR.test(input))return options(state,api).some(o=>o.id==='repair')
     ?{optionId:'road:repair'}
-    :{clarify:'That repair is no longer available. Choose a currently offered approach. Nothing has happened yet.'};
+    :{clarify:'You have already had your try at that repair. Nothing has happened yet.'};
   if(/\b(not|never|don't|cannot|can't)\b/.test(input)||/^(can|could|should|would|what|how)\b/.test(input)||input.endsWith('?')||
-      repairMention&&(/\b(no|won't|wouldn't|couldn't|shouldn't|refuse|decline|without|if|unless|maybe|perhaps|might|would|could|should)\b|\b(instead of|rather than)\b/.test(input)||input.includes('?')))return {clarify:'Is this a question, or an action you want to attempt? Choose a visible approach or use Question mode. Nothing has happened yet.'};
+      repairMention&&(/\b(no|won't|wouldn't|couldn't|shouldn't|refuse|decline|without|if|unless|maybe|perhaps|might|would|could|should)\b|\b(instead of|rather than)\b/.test(input)||input.includes('?')))return {clarify:'It is not clear whether you mean to do that. Say what you do, or switch to Ask for a question. Nothing has happened yet.'};
   const matches=[];const offered=options(state,api);
   const rules={repair:/\b(repair|fix|mend)\b.*\b(wagon|wheel|axle)\b/,inspect:/\b(inspect|examine|investigate)\b.*\b(axle|wheel|wagon)\b/,promise:/\b(promise|agree)\b.*\b(letter|sealed|unopened)\b/,rope:/\b(rope)\b.*\b(cross|anchor|rig|medicine)\b|\b(rig|cross|anchor)\b.*\brope\b/,ferry:/\b(negotiate|persuade|bargain)\b.*\b(ferry|ferryman|passage)\b/,deliver:/\b(deliver|hand over)\b.*\b(medicine|supplies)\b/,scout:/\b(study|inspect|scout)\b.*\b(current|river|posts)\b/};
   for(const [id,re]of Object.entries(rules))if(re.test(input)&&offered.some(o=>o.id===id))matches.push(id);
   if(matches.length===1)return {optionId:'road:'+matches[0]};
-  if(matches.length>1)return {clarify:'That could mean more than one approach. Choose the single step you want to confirm.'};
+  if(matches.length>1)return {clarify:'That could mean more than one of the steps on the page. Say which one, or pick it there.'};
   return null;
 }
 function answer(state,text){
   const r=current(state);if(!r)return null;
   const q=String(text).toLowerCase();
-  if(/promise|letter|trust|bandit|rumor|axle|happen|remember/.test(q))return facts(state).join(' ');
-  if(present(state))return `${NODES[r.phase].objective} ${r.delay} delay accumulated; 3 or more means reduced delivery payment, not a blocked quest. All visible approaches show their actual costs before confirmation.`;
-  return r.phase==='complete'?`Lantern Road is complete. ${facts(state).join(' ')}`:null;
+  const told=known(state).join(' ');
+  if(/promise|letter|trust|bandit|rumor|axle|happen|remember/.test(q))return told||(r.phase==='complete'?'The medicine reached the old mill infirmary. Lantern Road is behind you.':'You do not know more about that yet. Asking and looking around on the page will tell you.');
+  if(present(state))return `${NODES[r.phase].objective} ${told}`.trim();
+  return r.phase==='complete'?`The medicine reached the old mill infirmary. Lantern Road is behind you. ${told}`.trim():null;
 }
 function view(state,api){const r=current(state);return r?{...r,title:TITLE,facts:facts(state),known:known(state),present:present(state),options:options(state,api).map(shown)}:null;}
 module.exports={TITLE,NODES,register,home,present,facts,options,apply,infer,answer,view};

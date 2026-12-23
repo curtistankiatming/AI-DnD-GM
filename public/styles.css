@@ -236,6 +236,12 @@ input::placeholder, textarea::placeholder { color: var(--soft); opacity: 1; }
   .sheet-inner { padding: 20px 18px calc(20px + env(safe-area-inset-bottom, 0px)); }
   .sheet-actions > .btn { flex: 1 1 auto; }
 }
+/* A short phone: a lower picture and the party beside their medallions, so that the first words of a new page are seen. */
+@media (max-width: 899px) and (max-height: 720px) {
+  .poster-art { height: clamp(72px, 24vw, 200px); } .poster-text { gap: 6px; padding-top: 16px; } .poster-title { font-size: clamp(1.75rem, 8.4vw, 3rem); }
+  .faces { margin-top: 0; padding-block: 5px; } .face { grid-template-columns: auto minmax(0, 1fr); column-gap: 7px; justify-items: start; align-content: center; text-align: left; } .face .medallion { grid-row: span 2; width: 34px; height: 34px; align-self: center; } .face strong { margin-top: 0; }
+  .screens { padding-top: 14px; }
+}
 @media (max-width: 359px) { .tab { font-size: .75rem; } .screens { padding-inline: 14px; } .face small { font-size: .8125rem; } }
 
 @media (prefers-reduced-motion: no-preference) { :root, .on-dark { transition: --page .7s, --raised .7s, --sunk .7s; } }

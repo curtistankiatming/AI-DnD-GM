@@ -143,7 +143,8 @@ function createClient(storage, build = {}, rng = Math.random) {
     // Preferences are not saves. Unavailable preference storage must not stop play.
     storage: {
       getItem(key) { try { return storage.getItem(`${PREFIX}preference:${key}`); } catch { return null; } },
-      setItem(key, value) { try { storage.setItem(`${PREFIX}preference:${key}`, value); } catch {} }
+      setItem(key, value) { try { storage.setItem(`${PREFIX}preference:${key}`, value); } catch {} },
+      removeItem(key) { try { storage.removeItem(`${PREFIX}preference:${key}`); } catch {} }
     },
     scenarios: Object.values(QUESTS).map(q => ({ id: q.id, name: q.name, level: q.level }))
   };

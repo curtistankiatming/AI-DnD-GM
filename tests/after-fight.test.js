@@ -86,3 +86,14 @@ test('the song, the journal and the storyteller read a decision the same way',()
   assert.deepEqual(Decisions.taken({story:{flags:{f:true},completedChoices:{'q-x-after':['b']}}},quest).map(d=>d.id),['b']);
   assert.deepEqual(Decisions.taken({story:{flags:{f:true}}},quest).map(d=>d.id),['a'],'an older save kept only the flag: one answer for it');
 });
+test('an unclear message on the Lantern Road is answered beside the box, in plain words',async()=>{
+  const s=E.resolveAction(newGame(),{type:'road',optionId:'start'},()=>.5).state;s.lastNarration='Tamsin waits.';
+  for(const text of ['I do not repair the wagon','I repair the wagon and then depart','Could I repair the wheel?']){
+    const out=await Chat.resolveChat(s,{mode:'action',text});assert.equal(out.narration.receipt,true,text);assert.equal(out.state.lastNarration,'Tamsin waits.');assert.equal(out.state.chat.pending,null);assert.doesNotMatch(out.narration.text,/approach|mode|proposal/i);
+  }
+  const known=(await Chat.resolveChat(s,{mode:'question',text:'What about the axle?'})).narration.text;assert.doesNotMatch(known,/Verified|trust: |delay/i);
+});
+test('a preference can be forgotten again in the browser edition',()=>{
+  const kept=new Map(),c=require('../src/public-preview').createClient({get length(){return kept.size;},key:i=>[...kept.keys()][i],getItem:k=>kept.get(k)??null,setItem:(k,v)=>kept.set(k,v),removeItem:k=>kept.delete(k)});
+  c.storage.setItem('tip','seen');assert.equal(c.storage.getItem('tip'),'seen');c.storage.removeItem('tip');assert.equal(c.storage.getItem('tip'),null);
+});

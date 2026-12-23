@@ -181,6 +181,8 @@ def exercise_road(page, output: Path, offline: bool) -> None:
         idle(page)
 
     def send(text):
+        if not page.locator('#actionInput').is_visible():
+            compose(page)  # the box closes once a message has been taken
         page.locator('#actionInput').fill(text)
         page.locator('#actionSubmitBtn').click()
         idle(page)
@@ -193,13 +195,13 @@ def exercise_road(page, output: Path, offline: bool) -> None:
     compose(page, 'question')
     before = page.evaluate('JSON.stringify([state.player,state.story,state.world,state.chat.road])')
     send('What did we promise?')
-    expect(page.locator('#storyProse')).to_contain_text('promise is still outstanding')
+    expect(page.locator('#adventureComposer .receipt')).to_contain_text('promise is still outstanding')  # beside the box; the page stays
     assert page.evaluate('JSON.stringify([state.player,state.story,state.world,state.chat.road])') == before
     page.locator('#mode-action').click()
     # Declining an action, or naming two at once, proposes neither.
     for text in ('I do not repair the wagon, not a payment.', 'I repair the wagon and then depart immediately.'):
         send(text)
-        expect(page.locator('#storyDid')).to_contain_text(text)
+        expect(page.locator('#adventureComposer .receipt')).to_contain_text(text)
         expect(pending).to_have_count(0)
         assert page.evaluate(stage) == 'wagon'
     # This declines payment, not the repair. It is proposed, and nothing has happened yet.

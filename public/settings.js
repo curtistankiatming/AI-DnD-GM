@@ -359,7 +359,7 @@
   const FIRST_TIPS = ["briarwatch.howToPlay.v1", "briarwatch.firstFight.v1"];
   function explain() {
     const entry = (title, text) => h("section", h("h3", title), h("p", text));
-    const again = (sheet) => { FIRST_TIPS.forEach((tip) => store.remove(tip)); sheet.draw(); byId("firstTips").focus(); };
+    const again = (sheet) => { FIRST_TIPS.forEach((tip) => store.remove(tip)); G.render(); sheet.draw(); byId("firstTips").focus(); };
     G.sheet({ id: "howItWorks", title: "How the game works", body: (sheet) => [
       entry("Choices", "When a choice can go wrong, a twenty-sided die decides. The ring beside the choice shows the chance that it works. The roll adds what that person is good at. A choice that goes wrong still moves the story on."),
       entry("Fights", "You and your enemies act in turn. Pick what to do, then who it is for. Your companions fight for themselves unless you give them an order. A 20 on the die always hits, and hits hard; a 1 always misses. Losing a fight is not the end of the story."),
