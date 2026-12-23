@@ -748,8 +748,8 @@ function prepareInspiration(state, events) {
   if (state.player.inspiration <= 0) return invalidResult(state, events, "No Inspiration remains.");
   state.player.inspirationPrepared = !state.player.inspirationPrepared;
   const message = state.player.inspirationPrepared
-    ? "Inspiration is prepared: it will only be spent when it improves a player-led check; redundant advantage does not consume it."
-    : "Inspiration preparation cancelled.";
+    ? "Inspiration is ready for your next check: you roll two dice and keep the better one. It is spent only when it helps."
+    : "You keep your Inspiration for later.";
   events.push({ type: "resource", tone: "neutral", text: message });
   return { ok: true, kind: "resource", outcomeText: message };
 }
@@ -1014,7 +1014,7 @@ function setupCatalog() {
     pointBuy: { budget: 27, min: 8, max: 15 },
     difficulties: [
       { id: "story", name: "Story", description: "Lower incoming damage and slightly weaker enemies. Decisions and checks remain consequential." },
-      { id: "standard", name: "Standard", description: "Balanced for the player plus active companions, with meaningful resource pressure." },
+      { id: "standard", name: "Standard", description: "Fair fights for a full party. Health, potions and rests matter." },
       { id: "gritty", name: "Gritty", description: "Stronger enemies and higher incoming damage. Saving before major fights is recommended." }
     ]
   };

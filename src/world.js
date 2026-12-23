@@ -46,7 +46,7 @@ function town(state){const id=STORY_NODES[state.story.nodeId]?.townId;return !st
 function emptied(state,id){return Boolean(townPage(state,id)?.emptied);}
 // A town as this save sees it now: its page for a flag that is set ("pages"
 // and "emptied" in towns.json, src/expansion.js townPage), or as written.
-const asNow=(state,t)=>{const page=t&&townPage(state,t.id);if(!page)return t;
+const asNow=(state,town)=>{if(!town)return town;const {emptied:later,...t}=town,page=townPage(state,t.id);if(!page)return t;
   return {...t,subtitle:page.subtitle||t.subtitle,description:page.description||t.description,...(Array.isArray(page.services)?{services:[...page.services]}:{}),...(page.emptied?{stock:[],emptied:true}:{})};};
 function maxStock(id){const item=ITEMS[id];if(item.category==='consumable')return 5;if(item.category==='material')return 4;if(item.charges)return 3;return 2;}
 // What a town sells now: its stock, plus each stockByLevel list (towns.json)
@@ -162,10 +162,12 @@ function completeQuest(state,id,events,api){
   const progress=state.world.progress[id]||{};
   if(q?.requiresAdvancement&&!P.ensure(state.player).mastery)return false;
   if(!jobReady(state,q))return false;
-  const quality=progress.setback?'costly':state.story.flags[`method:${id}`]==='peace'?'peaceful':state.story.flags[`method:${id}`]==='objective'?'objective':'force';
+  // Book One ends without the final fight when Sable's own followers give him up.
+  const method=state.story.flags[`method:${id}`]||(id==='bell'&&state.story.flags.cultDefects?'peace':'force');
+  const quality=progress.setback?'costly':method==='peace'?'peaceful':method==='objective'?'objective':'force';
   const xp=id==='bell'?300:q.xp;
   const gold=id==='bell'?60:Math.floor(q.gold*(progress.setback?0.8:1));
-  state.world.completed[id]={day:state.world.day,quality,method:state.story.flags[`method:${id}`]||'force',xp,gold,...(q?.generated?{name:q.name}:{})};
+  state.world.completed[id]={day:state.world.day,quality,method,xp,gold,...(q?.generated?{name:q.name}:{})};
   state.player.gold+=gold;
   state.world.cycle+=1;state.world.day+=1;
   state.world.activeQuest=null;state.world.onExpedition=false;state.world.resumeNode=null;state.world.pendingBattle=null;
@@ -394,7 +396,7 @@ function handle(state,action,rng,events,api){
     const defaults=P.resources(CLASSES[state.player.classId],state.player.level,state.player);
     for(const [id,r]of Object.entries(defaults))r.current=Math.min(r.max,(before[id]?.current??r.max)+Math.max(0,r.max-(before[id]?.max??r.max)));
     state.player.resources=defaults;G.derive(state.player);
-    return emit(events,`Level ${action.level} reward chosen: ${result.name}. The character sheet and available actions now reflect it.`,'level','good');
+    return emit(events,`Learned at level ${action.level}: ${result.name}.`,'level','good');
   }
   if(action.type==='choose-boon'){
     const result=P.chooseBoon(state.player,String(action.boonId||''));
@@ -582,7 +584,7 @@ function view(state){
   const empty=Boolean(t&&emptied(state,t.id));
   const services=t?[
     {id:'civic-rest',name:'Civic lodging',cost:0,description:'Full HP and class abilities. Poison still needs the shrine.'},
-    {id:'inn',name:'Inn: expedition lodging',cost:10+state.player.level,description:`Full recovery, ${4+state.player.level} temporary HP each and +1 Inspiration. Once after each expedition.`,disabled:Boolean(w.servicesUsed[`inn:${w.cycle}`])},
+    {id:'inn',name:'Inn: expedition lodging',cost:10+state.player.level,description:`Full recovery, ${4+P.accuracyLevel(state.player.level)} temporary HP each and +1 Inspiration. Once after each expedition.`,disabled:Boolean(w.servicesUsed[`inn:${w.cycle}`])},
     {id:'treatment',name:'Shrine: treat conditions',cost:8+state.player.level,description:'Clear poison, bleeding, fear and deafness for the party.',disabled:!G.actors(state).some(a=>a.conditions.some(c=>['poisoned','bleeding','frightened','deafened'].includes(c.id)))},
     {id:'blessing',name:'Shrine: bless the hero',cost:12,description:'+1d4 to the hero’s next saving throw, then consumed.',disabled:state.player.conditions.some(c=>c.id==='blessed')}
   ].filter(x=>!empty||x.id==='civic-rest'):[];

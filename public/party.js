@@ -449,7 +449,7 @@
     G.sheet({ id: "gearSheet", onclose: () => G.receipt(""), title: () => `${nameOf(person() || { name: "" })}: ${slotLabel(slot).toLowerCase()}`, body: (sheet) => {
       const a = person(); if (!a) return null;
       const all = fits(slot).sort((x, y) => (order.indexOf(x.id) + 1 || 999) - (order.indexOf(y.id) + 1 || 999)).map((i) => ({ i, w: B.who(i).find((w) => w.member.id === a.id) })).filter((x) => x.w), able = all.filter((x) => x.w.can || x.w.worn), rest = all.filter((x) => !x.w.can && !x.w.worn);
-      const shop = inTown() && !G.view.world.town.emptied ? button("See what the shop has", () => { sheet.close(); G.go("prepare", { part: "outfitter", top: true }); }) : null;
+      const shop = inTown() && G.view.world.town.emptied !== true ? button("See what the shop has", () => { sheet.close(); G.go("prepare", { part: "outfitter", top: true }); }) : null;
       return [
         fighting() ? h("p.warn", { key: "locked" }, "Gear stays as it is until the fight is over.") : null,
         able.length ? h("ul.choices-gear", { key: "able" }, able.map(({ i, w }) => h("li", { key: "wear-" + i.id }, B.row(i, { key: "wear-" + i.id, note: w.worn ? h("p.thing-note", h("strong", B.hasNow(i, a.hero ? "You" : ""))) : h("p.thing-note", B.changes(w.lines), i.available < 1 ? h("span.soft", `. ${names(M.owners(G.view, i.id).map((o) => firstName(o.name)))} ${M.owners(G.view, i.id).length > 1 ? "have" : "has"} the only ${i.quantity > 1 ? "ones" : "one"}`) : null), doing: wearButton(i, w) })))) : h("p.empty", { key: "none" }, `Nothing in the pack goes here for ${a.hero ? "you" : nameOf(a)} yet.`),

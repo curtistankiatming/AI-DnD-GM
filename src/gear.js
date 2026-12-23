@@ -186,7 +186,7 @@ function setCard(item, actor) {
 }
 function setText(set) {
   const names = set.pieces.map((id) => ITEMS[id]?.name || id);
-  return `Part of the ${set.name} set (${set.pieces.length} pieces: ${orList(names).replace(/ or ([^,]*)$/, ' and $1')}). ${set.bonuses.map((b) => `${b.pieces} pieces: ${bonusText(b)}`).join('. ')}`;
+  return `Part of the ${set.name.replace(/^The /, '')} set (${set.pieces.length} pieces: ${orList(names).replace(/ or ([^,]*)$/, ' and $1')}). ${set.bonuses.map((b) => `${b.pieces} pieces: ${bonusText(b)}`).join('. ')}`;
 }
 
 // Where an exclusive item comes from, in plain words.

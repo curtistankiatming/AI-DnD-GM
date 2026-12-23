@@ -3,12 +3,20 @@
 // narration or the short chat transcript. Notes are kept separately and cannot
 // authorize mechanics. This is save continuity, not anti-cheat for edited saves.
 const {CLUES,STORY_NODES}=require('./content');
-const {PERSONAL,standing}=require('./expansion');
+const {PERSONAL,standing,storyLine,liveLines,dialogueText}=require('./expansion');
 const RoadState=require('./road-state');
 const Improvise=require('./improvise');
 const Director=require('./director');
 const Chronicle=require('./chronicle');
 const Telling=require('./telling');
+// How a finished adventure was settled, in words for the player.
+const SETTLED={peaceful:'Settled without a fight.',objective:'Won by getting the job done in the middle of the fight.',force:'Won by fighting.',costly:'Settled, at a cost.'};
+// What a decision led to: plain text, or a written list told only where it applies to this save.
+function consequence(state,text){
+  if(!Array.isArray(text))return {text:String(text||'')};
+  const lines=liveLines(state,text.map(storyLine));
+  return {text:dialogueText(lines),lines:lines.map(l=>l.narration?{narration:l.narration}:{speaker:l.speaker,speakerId:l.speakerId||'',text:l.text})};
+}
 const MAX_NOTES=12,MAX_NOTE_LENGTH=400;
 const safeText=(value,limit)=>typeof value==='string'?value.slice(0,limit):'';
 function normalizeNotes(raw){
@@ -45,11 +53,11 @@ function sync(state){
     if(r.promise==='kept')reasons.push('You kept the promise by delivering the letter unopened.');
     if(r.promise==='broken')reasons.push('Opening the seal broke that commitment and lowered trust.');
     if(r.care==='aided')reasons.push('You helped sort the medical supplies.');
-    j.relationships.push({id:'tamsin',title:'Tamsin Reed',value:r.trust,status:r.trust>0?'trusting':r.trust<0?'wary':'neutral',text:reasons.join(' ')||'No trust-changing outcome has been recorded yet.',source:'Confirmed wagon, letter and medical-help outcomes'});
+    j.relationships.push({id:'tamsin',title:'Tamsin Reed',value:r.trust,status:r.trust>0?'trusting':r.trust<0?'wary':'neutral',text:reasons.join(' ')||'She has not made up her mind about you yet.',source:'Confirmed wagon, letter and medical-help outcomes'});
     if(r.phase!=='complete'){
-      j.leads.push({id:'lantern-road',title:'Medicine for the old mill infirmary',status:r.active?'active':'paused',text:r.active?'Continue the '+r.phase+' stage; free alternatives remain available.':'Resume Lantern Road from Briarwatch. Its attempts, delays and promises are retained.'});
+      j.leads.push({id:'lantern-road',title:'Medicine for the old mill infirmary',status:r.active?'active':'paused',text:r.active?'Continue the '+r.phase+' stage; free alternatives remain available.':'The notice board in Briarwatch takes you back to it.'});
     }else{
-      j.completed.push({id:'lantern-road',title:'Lantern Road medicine delivery',status:r.quality,text:'Delivery '+r.quality+'. The objective reward was recorded once; repeating dialogue does not earn it again.'});
+      j.completed.push({id:'lantern-road',title:'Lantern Road medicine delivery',status:r.quality,text:r.quality==='timely'?'The medicine arrived in time.':'The medicine arrived late, but it arrived.'});
       if(r.trust>0&&!r.cacheClaimed)j.leads.push({id:'herbs',title:'Tamsin’s follow-up gift',status:'available',text:'Collect the promised medicinal herbs in Briarwatch. This is a one-time gift, not another XP reward.'});
       if(r.cacheClaimed)j.facts.push({id:'herbs-collected',title:'Medicinal herbs collected',status:'verified',text:'Tamsin’s one-time follow-up gift was collected.',source:'Confirmed collection'});
     }
@@ -57,15 +65,15 @@ function sync(state){
   const courier=state.chat?.courier;
   if(courier?.clue)j.facts.push({id:'courier-ledger',title:'Duplicate ferry toll',status:'verified',text:'The inspected ledger charged the courier twice for the same crossing.',source:'Confirmed ledger inspection'});
   if(courier?.rapport)j.facts.push({id:'courier-witness',title:'The ferryman’s testimony',status:'verified',text:'The ferryman agreed to testify that the courier already paid.',source:'Confirmed witness agreement; not an invented confession'});
-  if(courier?.resolved)j.completed.push({id:'courier',title:'Ferry courier released',status:'completed',text:'The courier was helped. Its objective reward has already been recorded.'});
-  else if(courier)j.leads.push({id:'courier',title:'The detained ferry courier',status:courier.active?'active':'paused',text:'Continue or resume the courier scenario in Briarwatch; its confirmed discoveries persist.'});
+  if(courier?.resolved)j.completed.push({id:'courier',title:'Ferry courier released',status:'completed',text:'You helped the courier go free.'});
+  else if(courier)j.leads.push({id:'courier',title:'The detained ferry courier',status:courier.active?'active':'paused',text:'The notice board in Briarwatch takes you back to it.'});
   // A companion away for a chapter (src/away.js) keeps their place in the journal.
   for(const [id,a] of Object.entries(state.world?.away||{})){const m=a?.member;if(!m)continue;
     j.relationships.push({id:'companion:'+id,title:safeText(m.name,60),value:Number(m.bond)||0,status:'away',text:'Left the party for a while after a chapter of choices they could not stand behind. Back once the next chapter is done.',source:'Companion walked out'});}
   for(const member of state.party||[]){
     const bond=Number.isFinite(Number(member.bond))?Number(member.bond):0;
     const personal=state.world?.personal?.[member.id],def=PERSONAL[member.id];
-    j.relationships.push({id:'companion:'+member.id,title:safeText(member.name,60),value:bond,status:bond>0?'friendly':bond<0?'strained':'neutral',text:[...standing(state,member.id),personal?.rewarded?'Personal request completed; '+(personal.style==='watchful'?'Watchful':'Decisive')+' development was chosen.':'Companion bond reflects confirmed adventure choices; dialogue alone does not grant equipment or abilities.'].join(' '),source:'Companion bond and resolved personal request'});
+    j.relationships.push({id:'companion:'+member.id,title:safeText(member.name,60),value:bond,status:bond>0?'friendly':bond<0?'strained':'neutral',text:[...standing(state,member.id),personal?.rewarded?'You settled what they asked of you. '+(personal.style==='watchful'?'They chose to be watchful.':'They chose to be decisive.'):'What they think of you comes from what you do.'].join(' '),source:'Companion bond and resolved personal request'});
     if(def&&personal?.started){
       if(personal.rewarded)j.completed.push({id:'personal:'+member.id,title:def.name,status:'completed',text:'Discussed and resolved with '+safeText(member.name,60)+'.'});
       else j.leads.push({id:'personal:'+member.id,title:def.name,status:state.world?.completed?.[def.quest]?'ready-to-discuss':'active',text:state.world?.completed?.[def.quest]?'Return to town and discuss the outcome with '+safeText(member.name,60)+'.':def.goal});
@@ -75,9 +83,9 @@ function sync(state){
     const def=Director.quest(state,id);
     if(id!=='bell'&&!def&&!record?.name)continue;
     const title=def?.name||record?.name||'The Bell Beneath Briarwatch';
-    j.completed.push({id:'quest:'+id,title,status:'completed',text:'Resolved '+(['peaceful','objective','force','costly'].includes(record?.quality)?record.quality:'as recorded')+'. Rewards are already accounted for.'});
+    j.completed.push({id:'quest:'+id,title,status:'completed',text:SETTLED[record?.quality]||'Done.'});
     for(const decision of def?.decisions||[]){
-      if(state.story?.flags?.[decision.flag])j.facts.push({id:'decision:'+id+':'+decision.id,title:decision.label,status:'verified',text:decision.text,source:'Chosen consequence of the completed '+title+' adventure'});
+      if(state.story?.flags?.[decision.flag])j.facts.push({id:'decision:'+id+':'+decision.id,title:decision.label,status:'verified',...consequence(state,decision.text),source:'Your choice at the end of '+title});
     }
 
   }
@@ -104,15 +112,15 @@ function sync(state){
 function addNote(state,value){
   if(typeof value!=='string'||!value.trim()||value.length>MAX_NOTE_LENGTH)return {ok:false,error:`A note must contain 1–${MAX_NOTE_LENGTH} characters. Existing notes were not changed.`};
   const j=sync(state),text=value.trim();
-  if(j.notes.some(n=>n.text===text))return {ok:true,text:'That player note is already saved. It is not verified game evidence.'};
-  if(j.notes.length>=MAX_NOTES)return {ok:false,error:`Your ${MAX_NOTES} note slots are full. Remove an old note before adding another; none were deleted.`};
+  if(j.notes.some(n=>n.text===text))return {ok:true,text:'That note is already in the journal.'};
+  if(j.notes.length>=MAX_NOTES)return {ok:false,error:`The journal holds ${MAX_NOTES} notes, and it is full. Cross one out first.`};
   let n=1;while(j.notes.some(x=>x.id==='note-'+n))n++;
-  j.notes.push({id:'note-'+n,text,status:'player-note'});return {ok:true,text:'Player note saved. It does not create a fact, promise, item, or quest.'};
+  j.notes.push({id:'note-'+n,text,status:'player-note'});return {ok:true,text:'Written in your notes.'};
 }
 function removeNote(state,id){
   const j=sync(state),i=j.notes.findIndex(x=>x.id===id);
-  if(i<0)return {ok:false,error:'That player note was not found. Nothing was removed.'};
-  j.notes.splice(i,1);return {ok:true,text:'Player note removed. Verified game records are unchanged.'};
+  if(i<0)return {ok:false,error:'That note is not in the journal any more.'};
+  j.notes.splice(i,1);return {ok:true,text:'Note crossed out.'};
 }
 function recap(state){
   const j=sync(state),out=[`Current: ${j.current.scene}. ${j.current.objective}`];

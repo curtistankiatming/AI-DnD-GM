@@ -29,29 +29,15 @@
   const bookOf = (id) => (/^b(\d)-/.exec(id) || [])[1] || (id.startsWith("ai-") ? "own" : FIRST.has(id) ? "1" : "2");
   const HOW = { peaceful: "Settled without a fight.", objective: "Done in the thick of a fight.", force: "Won by force.", costly: "Won, at a cost." };
 
-  // What came of a decision arrives as story lines, some of them meant only for certain parties and earlier choices.
-  function applies(when) {
-    if (!when) return true;
-    const flags = G.state.story?.flags || {}, here = (id) => G.view.party.some((m) => m.id === id);
-    const rule = { is: () => true, flag: (f) => (when.is === undefined ? Boolean(flags[f]) : flags[f] === when.is), notFlag: (f) => !flags[f], anyFlag: (all) => all.some((f) => flags[f]), noneFlag: (all) => !all.some((f) => flags[f]), party: here, absent: (id) => !here(id) };
-    return Object.entries(when).every(([k, x]) => rule[k]?.(x));
-  }
   const companion = (id) => (book().relationships || []).find((r) => r.id === "companion:" + id)?.title;
-  function lineOf(raw) {
-    if (!applies(raw.when)) return null;
-    if (raw.oneOf) { for (const other of raw.oneOf) { const line = lineOf(other); if (line) return line; } return null; }
-    if (!raw.say) return { narration: raw.narrate || raw.text || "" };
-    if (!/^[a-z]/.test(raw.say)) return { speaker: raw.say, text: raw.text };
-    const name = companion(raw.say); // a companion who was never there said nothing
-    return name ? { speaker: name, speakerId: raw.say, text: raw.text } : null;
-  }
-  const linesOf = (text) => (Array.isArray(text) ? text.map(lineOf).filter(Boolean) : String(text || "").split(/\n+/).filter((p) => p.trim()).map(P.line));
+  // What came of a decision: told lines (src/journal.js), or plain text.
+  const linesOf = (text, lines) => lines || String(text || "").split(/\n+/).filter((p) => p.trim()).map(P.line);
 
   // Every finished chapter, first to last, with what was found out, what was decided and how it is told.
   function chapters() {
     const j = book(), facts = new Map((j.facts || []).map((f) => [f.id, f])), songs = new Map((j.telling || []).map((t) => [t.id.replace(/^told:/, ""), t])), own = new Map((G.state.chronicle?.chapters || []).map((c) => [c.id, c]));
     return (G.view.world?.completed || []).map((q) => {
-      const written = own.get(q.id), made = (j.facts || []).filter((f) => f.id.startsWith(`decision:${q.id}:`)).map((f) => ({ id: f.id, label: f.title, lines: linesOf(f.text) }));
+      const written = own.get(q.id), made = (j.facts || []).filter((f) => f.id.startsWith(`decision:${q.id}:`)).map((f) => ({ id: f.id, label: f.title, lines: linesOf(f.text, f.lines) }));
       if (!made.length && written?.choice) made.push({ id: "own:" + q.id, label: written.choice, lines: linesOf(written.consequence) });
       return { id: q.id, name: title(q.name), book: bookOf(q.id), day: q.quality ? q.day : 0, how: HOW[q.quality] || "", learned: written?.brief || facts.get(`clue:${q.id}-evidence`)?.text || "", choices: made, song: songs.get(q.id) };
     });
@@ -157,7 +143,7 @@
   function clue(f) {
     const id = (/^clue:(.+)-evidence$/.exec(f.id) || [])[1], quest = id && [...(G.view.world.completed || []), ...(G.view.world.quests || [])].find((q) => q.id === id);
     const name = title(quest?.name || String(f.title).replace(/^A lead on (the )?/, (m, the) => (the ? "The " : "")));
-    return { id: f.id, name, text: typeof f.text === "string" ? f.text : linesOf(f.text).map((l) => l.narration || `${l.speaker}: ${l.text}`).join(" "), now: Boolean(id && id === G.view.world.activeQuest) };
+    return { id: f.id, name, text: f.text, now: Boolean(id && id === G.view.world.activeQuest) };
   }
   const known = () => (book().facts || []).filter((f) => !f.id.startsWith("decision:")).map(clue).reverse();
   const HEARD = { disproved: "It turned out not to be true. ", unverified: "Nobody has checked it. " };

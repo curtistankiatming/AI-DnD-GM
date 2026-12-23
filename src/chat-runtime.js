@@ -200,7 +200,7 @@ const NO_ITEM=/^Name an item shown/;
 async function aiOn(provider){try{return Boolean(provider&&(await provider.config())?.enabled);}catch{return false;}}
 function fromResolved(resolved){return payload(resolved.state,resolved.result.outcomeText||resolved.result.error||resolved.events.map(e=>e.text).join(' '),resolved.events,resolved.result);}
 function ruleAnswer(state){
-  return `You are level ${state.player.level}, with ${state.player.hp}/${state.player.maxHp} HP and ${state.player.gold} gold. Dice, item use, XP and rewards are resolved by the game, not the model. Story checks show their difficulty before confirmation. Campaign instructions change style, not rules. During combat use the explicit targeting controls. “Start courier scenario” opens the ferry story; “Start Lantern Road” opens a connected optional medicine-delivery adventure in Briarwatch.`;
+  return `You are level ${state.player.level}, with ${state.player.hp}/${state.player.maxHp} HP and ${state.player.gold} gold. The dice, items, XP and rewards are always the game’s own, whoever tells the story. Every choice with a roll shows its chance first. In a fight, pick an enemy and then a move. Two short side stories, the ferry courier and Lantern Road, wait on the notice board in Briarwatch. For what has happened so far, look in the Journal.`;
 }
 // The story director: Claude writes the next adventure; the engine bounds it.
 async function commissionAdventure(state,hint,provider,rng){

@@ -179,6 +179,7 @@ async function listSaves(dir = SAVE_DIR) {
         savedAt: raw.savedAt || stat.mtime.toISOString(),
         playerName: state.player?.name || "Unknown",
         level: state.player?.level || 1,
+        classId: state.player?.classId || null,
         scene: currentNode(normalizeIncomingState(state)).title
       });
     } catch (error) {

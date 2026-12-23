@@ -122,7 +122,7 @@ function createClient(storage, build = {}, rng = Math.random) {
           try {
             const raw = JSON.parse(storage.getItem(key));
             const state = checkedState(raw.state);
-            saves.push({ slot, savedAt: raw.savedAt, playerName: state.player.name, level: state.player.level, scene: E.currentNode(state).title });
+            saves.push({ slot, savedAt: raw.savedAt, playerName: state.player.name, level: state.player.level, classId: state.player.classId, scene: E.currentNode(state).title });
           } catch { saves.push({ slot, corrupted: true }); }
         }
         result = { saves: saves.sort((a, b) => String(b.savedAt || '').localeCompare(String(a.savedAt || ''))) };

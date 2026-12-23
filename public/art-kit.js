@@ -33,16 +33,16 @@
 
   function canvas(W, H, k, ink, r) {
     const out = [], add = s => { out.push(s); };
-    const marks = (d, fill, op = 1) => add(`<path fill="${fill}"${op < 1 ? ` opacity="${op}"` : ''} d="${d.join('')}"/>`);
+    const marks = (d, fill, op = 1, cls = '') => add(`<path${cls ? ` class="${cls}"` : ''} fill="${fill}"${op < 1 ? ` opacity="${Math.round(op * 100) / 100}"` : ''} d="${d.join('')}"/>`);
     const g = {
       W, H, k, ink, r, add, out, marks,
       sky(horizon = .62) {
         add(`<rect width="${W}" height="${H}" fill="${ink.sky}"/>`);
         // Haze rises from the horizon in torn bands.
         for (const [t, y] of [[.28, .30], [.58, .16], [1, .05]]) {
-          const top = (horizon - y) * H, pts = [[0, H], [0, top]];
-          for (let x = 0; x <= W + 40; x += 40 * k + r() * 60 * k) pts.push([x, top + (r() - .5) * 22 * k]);
-          pts.push([W, H]); add(poly(pts, mix(ink.sky, ink.haze, t)));
+          const top = (horizon - y) * H, pts = [[0, H], [0, top]]; let last = top;
+          for (let x = 0; x <= W + 40; x += 40 * k + r() * 60 * k) { last = top + (r() - .5) * 22 * k; pts.push([x, last]); }
+          pts.push([W + 60, last], [W + 60, H]); add(poly(pts, mix(ink.sky, ink.haze, t)));
         }
       },
       // The ring of a ward-bell: broken arcs spreading from it across the sky.
@@ -53,7 +53,7 @@
             if (x > -50 && x < W + 50 && y > -50 && y < H) { const bow = rad * (1 - Math.cos(da / 2)); const x1 = cx + Math.cos(a) * rad, y1 = cy + Math.sin(a) * rad, x2 = cx + Math.cos(a + da) * rad, y2 = cy + Math.sin(a + da) * rad, ox = Math.cos(m), oy = Math.sin(m);
               d.push(`M${n(x1)} ${n(y1)}Q${n(x + ox * (bow + w))} ${n(y + oy * (bow + w))} ${n(x2)} ${n(y2)}Q${n(x + ox * (bow - w))} ${n(y + oy * (bow - w))} ${n(x1)} ${n(y1)}Z`); }
             a += da + (10 + r() * 22) * k / rad; }
-          marks(d, color, op * (1 - (rad - r0) / (r1 - r0) * .75));
+          marks(d, color, op * (1 - (rad - r0) / (r1 - r0) * .75), 'art-ring'); // the title page sets these moving
         }
       },
       // Still air: level cuts across the sky.
@@ -129,7 +129,7 @@
       const { W, H, k, ink, r } = g, tall = H > W, tx = W * (tall ? .64 : .7), ground = H * (tall ? .7 : .8);
       g.sky(tall ? .66 : .74);
       const top = ground - (tall ? 420 : 330) * k;
-      if (o.silent) g.drift(0, H * .5, mix(ink.sky, ink.haze, .55), .7); else g.rings(tx, top + 40 * k, 70 * k, Math.max(W, H) * .95, 25 * k, mix(ink.haze, ink.light, .55), .85);
+      if (o.silent) g.drift(0, H * .5, mix(ink.sky, ink.haze, .55), .7); else g.rings(tx, top + 40 * k, 70 * k, Math.max(W, H) * .95, (W > H * 2 ? 32 : 25) * k, mix(ink.haze, ink.light, .55), .85);
       const far = g.hills(H * (tall ? .62 : .7), 26 * k, ink.far); g.forest(far, 26, 60, 120, ink.far); g.forest(x => far(x) + 34 * k, 18, 80, 150, mix(ink.far, ink.mid, .55), mix(ink.far, ink.haze, .3));
       const hill = g.hills(ground - 10 * k, 16 * k, ink.mid, 1.4);
       g.tower(tx, ground + 10 * k, 86 * k, (tall ? 400 : 310) * k, ink.mid, { cut: mix(ink.mid, ink.far, .7), lit: 1, open: o.silent ? mix(ink.sky, ink.haze, .7) : ink.light, trim: ink.near, roofInk: ink.near, bellInk: ink.near });

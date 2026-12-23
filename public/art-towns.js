@@ -185,8 +185,8 @@
     const t = kit(g), { W, H, k, r, ink, f, v, put } = t;
     const shore = H * v(.6, .665, .65), near = H * v(.715, .815, .81), tx = W * v(.63, .62, .6), th = v(292, 206, 236), ty = H * v(.648, .725, .71), cx = W * v(.56, .52, .5), rows = v(7, 6, 6);
     t.sky(v(.5, .5, .48), [[.22, .32], [.48, .2], [.8, .08]]);
-    const star = []; for (let i = 0; i < v(40, 30, 60); i++) { const x = r() * W, y = r() * H * .34, q = (4 + r() * 6) * k; star.push(cut(x, y, q, 1.3 * k, .78), cut(x, y, q, 1.1 * k, -.78)); } put(star, mix(ink.haze, ink.light, .3), .8);
-    g.rings(tx, ty - th * .78, 78 * k, W * v(.72, .38, .27), v(27, 30, 32) * k, mix(ink.haze, ink.light, .5), .85);
+    const star = []; for (let i = 0; i < v(40, 30, 34); i++) { const x = r() * W, y = r() * H * .34, q = (4 + r() * 6) * k; star.push(cut(x, y, q, 1.3 * k, .78), cut(x, y, q, 1.1 * k, -.78)); } put(star, mix(ink.haze, ink.light, .3), .8);
+    g.rings(tx, ty - th * .78, 78 * k, W * v(.72, .38, .27), v(27, 30, 42) * k, mix(ink.haze, ink.light, .5), .85);
     // The city: rows of houses curved round the bay like seats, and a lamp to every seat.
     const lift = v(21, 17, 18), sweep = v(32, 33, 39), u = x => (x - cx) / (W * .5), seat = (i, x) => { const z = u(x); return shore - i * lift - (i + .6) * sweep * Math.pow(Math.abs(z), 1.9) * (z < 0 ? 1.18 : .8); }, lamps = [];
     for (let i = rows - 1; i >= 0; i--) {

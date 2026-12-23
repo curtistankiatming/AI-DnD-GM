@@ -278,11 +278,12 @@ function maxHp(player){
   const full=Math.min(player.level,BOUNDED_LEVEL),late=Math.max(0,player.level-BOUNDED_LEVEL);
   return cls.hitDie+con+(full-1)*Math.max(1,Math.floor(cls.hitDie/2)+1+con)+late*2+stats(player).hp;
 }
+const ABILITY_NAME={str:'Strength',dex:'Dexterity',con:'Constitution',int:'Intelligence',wis:'Wisdom',cha:'Charisma'};
 function abilityOptions(player){
   return ['str','dex','con','int','wis','cha'].filter(id=>player.abilities[id]<20).map(id=>{
     const before=player.abilities[id],after=Math.min(20,before+2);
     const bonusBefore=abilityModifier(before),bonusAfter=abilityModifier(after);
-    return {id:`ability:${id}`,name:`+${after-before} ${id.toUpperCase()}`,description:`${id.toUpperCase()} ${before} → ${after}; modifier ${bonusBefore>=0?'+':''}${bonusBefore} → ${bonusAfter>=0?'+':''}${bonusAfter}.${id==='con'?` Also gain ${(bonusAfter-bonusBefore)*player.level} maximum HP, including earlier levels.`:' Related skills and attacks update immediately.'}`};
+    return {id:`ability:${id}`,name:`+${after-before} ${ABILITY_NAME[id]}`,description:`${ABILITY_NAME[id]} goes from ${before} to ${after}, so its bonus goes from ${bonusBefore>=0?'+':''}${bonusBefore} to ${bonusAfter>=0?'+':''}${bonusAfter}.${id==='con'?` You also gain ${(bonusAfter-bonusBefore)*player.level} maximum health.`:''}`};
   });
 }
 function options(player,level){

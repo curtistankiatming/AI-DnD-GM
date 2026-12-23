@@ -38,7 +38,7 @@
   function morph(a, b) {
     if (a === b) return;
     if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
-    for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && !(name === 'open' && a.nodeName === 'DETAILS' && !('open' in (b._set || {})))) a.removeAttribute(name);
+    for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && !(a._keep && b._keep) && !(name === 'open' && a.nodeName === 'DETAILS' && !('open' in (b._set || {})))) a.removeAttribute(name);
     for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
     const on = b._on || {}; for (const k of new Set([...Object.keys(a._on || {}), ...Object.keys(on)])) a[k] = on[k] || null; a._on = on;
     if (!a._keep && !b._keep) patch(a, [...b.childNodes]);

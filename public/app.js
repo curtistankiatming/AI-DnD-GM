@@ -81,7 +81,7 @@ function toast(message, tone = "neutral") {
 
 // The answer to a press appears beside what was pressed. A row that can hold it carries data-row.
 let pressed = null; // { node, key, row }
-let receipt = null; // { text, tone, key, row }
+let receipt = null; // { text, tone, row, shown }
 document.addEventListener("click", (event) => {
   const node = event.target.closest?.("button, summary, select");
   if (node) pressed = { node, key: node.dataset.key || node.id || "", row: node.closest("[data-row]")?.dataset.row || "" };
@@ -97,13 +97,18 @@ function placeReceipt() {
   const open = document.querySelector("dialog[open]"), scope = open || byId("workspace-" + current);
   const row = receipt.row && [...scope.querySelectorAll("[data-row]")].find((n) => n.dataset.row === receipt.row && n.getClientRects().length);
   const { text, tone } = receipt;
-  if (row) { row.append(h("p.receipt", { data: { tone } }, icon(tone === "good" ? "check-mark" : "info"), h("span", window.BriarwatchPassage.plain(text) + (/[.!?”"]$/.test(text) ? "." : "")))); announce(text); }
-  else { receipt = null; toast(text, tone); }
+  if (row) {
+    const words = window.BriarwatchPassage.plain(text);
+    row.append(h("p.receipt", { data: { tone } }, icon(tone === "good" ? "check-mark" : "info"), h("span", words + (/[.!?…]["”’]?$/.test(words) ? "" : "."))));
+    if (!receipt.shown) announce(text);
+    receipt.shown = true;
+  } else { const late = receipt.shown; receipt = null; if (!late) toast(text, tone); } // its row has gone since: it was read there
 }
 
 // ---------------------------------------------------------------- dialogs
 // Native dialogs give the keyboard behaviour; Escape always means the safe answer.
 function askSessionDecision({ title, message, choices, primary }) {
+  const asked = pressed; // the answer still belongs beside what was pressed before the question
   return new Promise((resolve) => {
     const previous = document.activeElement;
     const lit = primary || choices.find(([value]) => value !== "cancel")?.[0];
@@ -116,7 +121,7 @@ function askSessionDecision({ title, message, choices, primary }) {
         }))));
     document.body.append(dialog);
     dialog.addEventListener("close", () => {
-      const result = dialog.returnValue || "cancel"; dialog.remove();
+      const result = dialog.returnValue || "cancel"; dialog.remove(); pressed = asked;
       if (previous?.isConnected) previous.focus();
       resolve(result);
     }, { once: true });
@@ -361,11 +366,11 @@ const autosaves = () => Boolean(state) && state.publicTest?.mode !== "sandbox";
 
 let saveInfo = { saves: [], continueSave: null, activeSlot: null, dirty: false };
 const sessionUI = window.BriarwatchSession.create({
+  autosaved: () => autosaves() && !browserKeeps,
   state: () => state,
   draft: () => byId("actionInput")?.value || "",
   clearDraft: () => { const box = byId("actionInput"); if (box) box.value = ""; },
   slot: (value) => (value === undefined ? saveSlot : (saveSlot = value)),
-  unique: () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2),
   storage: () => localStorage,
   busy: () => busy, setBusy, api, ask: askSessionDecision, notify: (message, tone) => (/^Loaded /.test(message) ? announce(message) : toast(message, { warning: "warn" }[tone] || tone)),
   activate: (payload) => {
@@ -384,7 +389,7 @@ async function loadGame(slot) { return sessionUI.load(slot); }
 async function deleteGame(slot) { return sessionUI.delete(slot); }
 async function refreshSaves() {
   try { await sessionUI.list(); return true; }
-  catch (error) { toast(`Could not list saves: ${error.message}. No save was changed.`, "warn"); return false; }
+  catch { toast("Your saved games could not be listed just now. None of them was changed.", "warn"); return false; }
 }
 window.addEventListener("beforeunload", (event) => {
   if (busy || sessionUI.hasDraft() || (sessionUI.dirty() && !autosaves())) { event.preventDefault(); event.returnValue = ""; }

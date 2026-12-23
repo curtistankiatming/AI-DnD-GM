@@ -125,8 +125,8 @@ function isReceipt(action) { return RECEIPT_ACTIONS.has(action?.type); }
 function pageText(state, action, text) { return isReceipt(action) && state.lastNarration ? state.lastNarration : text; }
 
 function deterministicFallback(state, view, action, events) {
-  // Changing who rolls is a setting: the scene being read stays on screen.
-  if (action?.type === "check-roller" && state.lastNarration) return state.lastNarration;
+  // Changing who rolls is a setting: the scene being read stays on screen (pageText), and this only says what changed.
+  if (action?.type === "check-roller") return state.story.heroRolls ? "You roll every story check yourself." : "Whoever is best at a story check rolls it.";
   let outcome = resolvedOutcome(state, action, events);
   // Arriving in a town shows the town, not only that you travelled.
   if (action?.type === "travel-town" && events.every((event) => event.type !== "warning")) outcome = `${outcome} ${liveOpening(state)}`;

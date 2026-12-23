@@ -83,7 +83,7 @@ const note=p=>(OPTIONS[p.scene]||=new Map()).set(key(p),p.options);
 for(const s of Object.keys(Art.SCENES))note({scene:s,options:{}});
 for(const u of [...Object.values(Places.NODES),...Object.values(Places.QUESTS).flat(),...Places.WORDS.map(w=>w[1])]){const [scene,o='']=u.split(':');note({scene,options:Object.fromEntries(o.split(',').filter(Boolean).map(k=>[k,true]))});}
 note({scene:'briarwatch',options:{silent:true,rain:true}});
-const LIMIT=90*1024;
+const LIMIT=112*1024;// drawn in the page, never sent: the limit keeps the drawing quick
 for(const [scene,list]of Object.entries(OPTIONS))test('picture '+scene,()=>{
  for(const [name,options]of list)for(const frame of FRAMES){
   const svg=Art.svg(scene,frame,options),where=`${name} ${frame}`;

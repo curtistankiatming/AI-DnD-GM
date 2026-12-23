@@ -257,12 +257,8 @@
   const who = (save) => `${save.playerName}, level ${save.level} ${calling(save.classId)}`.trim();
 
   // Saves are files, so a name can only hold plain letters, numbers, spaces and dashes. The rest is dropped quietly.
-  const fileName = (text) => String(text || "").normalize("NFD").replace(/[\u0300-\u036f'’]/g, "").replace(/[^a-z0-9_-]+/gi, " ").replace(/^[\s_-]+/, "").slice(0, 40).trim();
-  // "Rowan", then "Rowan 2": a name that is free and does not go stale as the story moves on.
-  function freeName() {
-    const mark = state.publicTest?.mode === "sandbox" ? "sandbox-" : "", taken = new Set(G.saves.saves.map((s) => s.slot.toLowerCase())), name = fileName(G.view.player.name) || "My story";
-    for (let n = 1; ; n++) { const next = n === 1 ? name : `${name} ${n}`; if (!taken.has((mark + next).toLowerCase())) return next; }
-  }
+  const { fileName, freeSlot } = window.BriarwatchSession;
+  const freeName = () => freeSlot(state, G.saves.saves);
   const saveNow = () => void saveGame(G.saves.activeSlot || freeName());
   async function saveCopy(event) {
     event.preventDefault(); if (busy) return;

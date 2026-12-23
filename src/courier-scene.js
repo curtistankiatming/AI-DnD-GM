@@ -34,7 +34,7 @@ function apply(state,id,rng,events,api){
   }
   if(id==='pause'){
     if(memory.courier)memory.courier.active=false;
-    memory.pending=null;return {ok:true,kind:'chat',outcomeText:'Courier side story paused. Its discoveries are retained; use Start courier scenario in Briarwatch to resume.'};
+    memory.pending=null;return {ok:true,kind:'chat',outcomeText:'You leave the courier for now. What you found out is not lost, and the notice board in Briarwatch takes you back.'};
   }
   const choice=options(state,api).find(o=>o.id===id);
   if(!choice)return {ok:false,error:'That courier approach is unavailable or already attempted. Nothing was spent.'};

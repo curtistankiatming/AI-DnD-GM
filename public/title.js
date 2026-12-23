@@ -13,7 +13,7 @@
   let scrolled = 0; // where a running game was left
 
   // ---------------------------------------------------------------- the picture
-  const isArc = (() => { const ink = window.BriarwatchArt.INKS.briarwatch, colour = window.BriarwatchArt.mix(ink.haze, ink.light, 0.55); return (node) => node.getAttribute("fill") === colour; })();
+  const isArc = (node) => node.classList.contains("art-ring");
   // art() keeps its own note on the holder of what is drawn there; patch must not wipe it.
   const pictureNode = (id, cls) => h("div#" + id, { class: cls, keep: true, data: { art: byId(id)?.dataset.art }, aria: { hidden: true } });
   function paint(id, format) {
@@ -246,7 +246,7 @@
       : { title: `Keep ${save.playerName}’s story too?`, message: `The autosave holds one story at a time. Now it is ${who(save)}, ${where(save)}. The new story will take its place.`, choices: [["cancel", "Cancel"], ["replace", "Let it go"], ["keep", "Keep a copy and begin"]], primary: "keep" });
     if (answer === "keep") {
       const { payload } = await api("/api/session/load?slot=autosave");
-      await api("/api/session/save", { method: "POST", body: JSON.stringify({ slot: window.BriarwatchSession.suggestedSlot(payload.state, Date.now().toString(36)), state: payload.state }) });
+      await api("/api/session/save", { method: "POST", body: JSON.stringify({ slot: window.BriarwatchSession.freeSlot(payload.state, info?.saves), state: payload.state }) });
     }
     return answer !== "cancel";
   }
