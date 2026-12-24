@@ -25,6 +25,8 @@ state of the repository.
 
 ![Five pages on a phone: the story, a fight, a victory, the outfitter and the people in the journal](docs/images/phone.jpg)
 
+![A fight on a phone held sideways: the fighters stay on the left, the moves run past them on the right](docs/images/fight-sideways.jpg)
+
 ## Choose how to play
 
 | Edition | Start | AI |
@@ -121,19 +123,20 @@ deals damage, and older skills scale with level. Clerics remain the strongest
 class. See [the balance report](docs/BALANCE-2026-11-11.md) and
 [its follow-up](docs/BALANCE-2026-11-11-FOLLOWUP.md).
 
-**The look (redesigned December 2026).** Every place is a cut-paper travel
-poster, and its inks colour the page you are on. The game has five pages: Story,
-Party, Journal, Town and Settings. A choice shows its chance before you take it,
-and the die lands on the page where the story goes on. A fight fits on one
-screen, on a phone too. Town is a street of doors, so a purchase takes three
-presses. The page can be light or dark, the text comes in three sizes, and
-everything can be done by keyboard. What changed and why: [the redesign report](docs/reviews/claude-ui-ux-redesign-2026-12-23.md).
+**The look (redesigned December 2026).** Every place is a cut-paper travel poster,
+and its inks colour the page you are on. The game has five pages: Story, Party,
+Journal, Town and Settings. A choice shows its chance before you take it, and the
+die lands on the page where the story goes on. A fight fits on one screen, on a
+phone too, held upright or sideways. Town is a street of doors, so a purchase
+takes three presses. The page can be light or dark, the text comes in three sizes,
+and everything can be done by keyboard. What changed and why: [the redesign
+report](docs/reviews/claude-ui-ux-redesign-2026-12-23.md).
 
-**The world.** Three towns with shops, services, crafting and storage; travelling
+**The world.** Five towns with shops, services, crafting and storage; travelling
 merchants; active companions who level with you and share equipment; Lantern Road,
 a connected side journey; a campaign journal of verified facts, rumours, promises
-and leads; save export/import, separate normal and sandbox autosaves, and
-older-save conversion.
+and leads; an autosave after every move, saves under your own names, backup files
+and practice heroes in the browser download, and older-save conversion.
 
 Rules and written content decide mechanics. AI narration may still get details
 wrong, but it never grants items or changes a result the game has worked out.
@@ -163,12 +166,13 @@ under **More settings**.
 
 ## Saves and updates
 
-Export a JSON save before updating, moving files, or changing browsers. Extract a
-new source build into a separate folder; do not overwrite an old installation.
-Older saves, including heroes from before the level 100 update, are converted when
-loaded; keep the original as a backup. Browser data belongs to its profile, not an
-online account, so clearing site data can remove it. Never publish personal saves,
-`.env` or `.local-ai.json`.
+Before updating, moving files or changing browsers, keep a copy of your saves. The
+full source keeps them as files in `saves/`; the browser download has **Settings →
+This game → Save a backup file**. Extract a new source build into a separate
+folder; do not overwrite an old installation. Older saves, including heroes from
+before the level 100 update, are converted when loaded; keep the original as a
+backup. Browser data belongs to its profile, not an online account, so clearing
+site data can remove it. Never publish personal saves, `.env` or `.local-ai.json`.
 
 ## Development
 

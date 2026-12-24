@@ -21,7 +21,7 @@ test('normal autosave retains final narration while a separate sandbox is used',
   for(const request of [{text:'/scenario'},{text:'courier:aid'},{confirm:true}])out=await call(c,'/api/chat',{state:out.state,request});
   const before=copy(out);await call(c,'/api/test/start',{classId:'wizard',level:10,questId:'trial'});
   const normal=await call(c,'/api/session/load?slot=autosave');assert.equal(normal.narration.text,before.narration.text);assert.deepEqual(mechanics(normal.state),mechanics(before.state));
-  const sandbox=await call(c,'/api/session/load?slot=sandbox-autosave');assert.match(sandbox.narration.text,/SANDBOX/);assert.equal(sandbox.state.player.level,10);
+  const sandbox=await call(c,'/api/session/load?slot=sandbox-autosave');assert.match(sandbox.narration.text,/practice hero at level 10/);assert.equal(sandbox.state.player.level,10);
 });
 test('saved AI prose is labelled saved, not as a fresh live model answer',async()=>{
   const s=await courier(),c=createClient(storage());s.lastNarration='The ferry drifts free.\nThe party waits on the pier.';

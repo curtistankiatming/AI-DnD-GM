@@ -3,7 +3,8 @@
 Step 5 of the gameplay review plan. The equipment rules are in
 [EQUIPMENT.md](EQUIPMENT.md); this is what uses them.
 
-The game now has 185 pieces of equipment (204 items with potions and tools).
+The game now has 308 pieces of equipment (327 items with potions and tools), not
+counting the smith's Fine versions; counted on 24 December 2026.
 Step 5 and the items review took it from 30 to 80 (twelve came from the items review, [report](reviews/claude-items-2026-11-21.md)); Book Three's gear for levels 20 to 40 adds 105
 more (see [Book Three gear](#book-three-gear-levels-20-to-40) below). All of
 them are in `src/data/gear.json`.

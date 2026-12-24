@@ -5,13 +5,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for testing this unfinished game. Use **Export bug report** for the build ID.
+        Thank you for testing this unfinished game. **Settings → Testing tools → Save a test report** has the build ID.
         Issues are public: never paste credentials or personal information. Save files are optional and may contain names and dialogue.
   - type: input
     id: build
     attributes:
       label: Build version and source ID
-      placeholder: 4.0.2-preview.1 / ID displayed in the public playtest banner
+      placeholder: 4.0.2-preview.1 / the build shown under Settings, Testing tools
     validations:
       required: true
   - type: dropdown
@@ -20,7 +20,7 @@ body:
       label: Test mode
       options:
         - Normal campaign
-        - Sandbox checkpoint (granted XP/items)
+        - Practice hero (level and items were given)
         - Local Node server
     validations:
       required: true
@@ -35,7 +35,7 @@ body:
     id: reproduce
     attributes:
       label: Steps and what happened
-      description: Include class, level, location, action, expected outcome, and actual outcome. Do not claim a sandbox run is natural progression.
+      description: Include class, level, location, action, expected outcome, and actual outcome. Do not claim a practice hero is natural progression.
     validations:
       required: true
   - type: textarea

@@ -9,6 +9,7 @@ const { CLASSES } = require('../src/content');
 const { QUESTS } = require('../src/expansion');
 const { createSeededRng } = require('../src/rules');
 const { createClient, makeSandbox, PREFIX } = require('../src/public-preview');
+const Book = require('../src/book');
 const { buildPublic } = require('../scripts/build-public');
 const { chooseAction } = require('./player-policy');
 function storage() {
@@ -87,7 +88,7 @@ test('storage failure does not block gameplay or falsely report a successful sav
 });
 
 test('all class/scenario fixtures render without claiming natural progression', () => {
-  for (const classId of Object.keys(CLASSES)) for (const questId of ['town', ...Object.keys(QUESTS)]) {
+  for (const classId of Object.keys(CLASSES)) for (const questId of ['town', ...createClient(storage()).scenarios.map(s => s.id)]) {
     const state = makeSandbox({ classId, questId, level: 1 });
     const view = E.buildView(state);
     assert.equal(state.publicTest.mode, 'sandbox');
@@ -97,6 +98,19 @@ test('all class/scenario fixtures render without claiming natural progression', 
       assert.ok(state.world.completed[QUESTS[questId].unlock]);
       assert.ok(!state.world.completed[questId]);
     }
+  }
+});
+
+test('a practice hero can start every chapter on offer, and hidden books are not named', () => {
+  const { scenarios } = createClient(storage()), offered = scenarios.map(s => s.id);
+  assert.deepEqual(offered, Object.keys(QUESTS).filter(id => Book.playable({}, id)));
+  assert.ok(offered.includes('oath'), 'Book Two is offered to its last chapter.');
+  if (!process.env.BRIARWATCH_PREVIEW_BOOKS) assert.ok(!offered.some(id => /^b[34]-/.test(id)));
+  // Book Four, once switched on, waits for the 3rd job trial: a practice hero takes that first.
+  for (const questId of offered.filter(id => !id.startsWith('b4-'))) {
+    const out = E.resolveAction(makeSandbox({ questId, level: 1 }), { type: 'depart', questId }, createSeededRng(7));
+    assert.notEqual(out.result.ok, false, `${questId}: ${out.result.error}`);
+    assert.equal(out.state.world.activeQuest, questId);
   }
 });
 

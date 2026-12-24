@@ -2,7 +2,7 @@
 
 A local, single-player, story-led d20 adventure with an optional Claude AI game master. See the [changelog](CHANGELOG.md) for recent changes and [Current status](docs/CURRENT-STATUS.md) for the dated state of the repository. This is the V4 continuation of Story Engine V3 / The Bell Beneath Briarwatch, not the separate Bellfire Echoes build.
 
-**Playable scope: authored levels 1–10, a class mastery trial at level 10, a post-advancement expedition, AI-directed adventures up to level 100, the 2nd job at level 20, the 3rd job at level 40, the 4th job at level 70 with an ultimate at level 100, and endless renown ranks once the 4th job is learnt at level 100.** This is a custom D&D-style RPG, not a complete official Dungeons & Dragons rules implementation.
+**Playable scope: a written story for levels 1–20 in two books, a class mastery trial at level 10, AI-directed adventures up to level 100, the 2nd job at level 20, the 3rd job at level 40, the 4th job at level 70 with an ultimate at level 100, and endless renown ranks once the 4th job is learnt at level 100.** This is a custom D&D-style RPG, not a complete official Dungeons & Dragons rules implementation.
 
 ## Earlier reliability fixes (V4.0.1)
 
@@ -73,8 +73,7 @@ Offline play needs no `npm install`. Claude AI play needs `npm install` once; `r
 5. Open `http://localhost:4173`; use Ctrl+C in the console to stop the server.
 
 `run-local.bat` installs the Claude library on first run; offline play works without it. Verify `/api/health` reports `4.1.0-alpha.3` and check
-the release commit; the interface's generic "AI Dungeon Master V4" title does not
-identify a patch. If a port is occupied, stop the other server or set a different
+the release commit; the version number alone does not identify a patch. If a port is occupied, stop the other server or set a different
 `PORT` before launching. The actual user's interactive Windows launcher remains
 untested; hosted Windows browser/Node tests are documented separately.
 
@@ -86,15 +85,17 @@ Node or a model. Source downloads do not promise a `browser-preview` directory;
 
 ### Campaign, towns, and preparation
 
-The original Briarwatch mystery now leads into ten authored regional expeditions, including the advancement trial and its follow-on mission. Eight expeditions carry the party from the opening chapter toward level 10; the trial and final mission make that level usable rather than ending at its unlock.
+The written story has two books. In Book One, The Bell Beneath Briarwatch (levels 1 to 10), the opening mystery leads into ten expeditions, including the Oath of the Road trial and what comes after it. Book Two, The Council of Small Voices (levels 10 to 20), has ten more chapters and ends with the 2nd job. Books Three and Four are written but not switched on yet.
 
-The earlier V4.0.1 catalog contained **57 scene definitions and 134 choice definitions**; those historical counts exclude the later chat side-adventure modules. These include towns, transitional scenes and endings; they are not 57 separate towns or 134 mutually exclusive campaign branches. The regional adventures have a deliberately structured investigation → approach → crisis → consequence rhythm. No endless procedural world is claimed.
+The earlier V4.0.1 catalog contained **57 scene definitions and 134 choice definitions**; those historical counts exclude the later chat side-adventure modules. These include towns, transitional scenes and endings; they are not 57 separate towns or 134 mutually exclusive campaign branches. The regional adventures have a deliberately structured investigation → approach → crisis → consequence rhythm. The written world is finite; once the books are done, an AI game master can go on with adventures of its own.
 
-Three settlements provide preparation hubs:
+Books One and Two open five towns:
 
 - **Briarwatch:** the home town, opening investigation, ordinary supplies and recovery.
 - **Ashford Crossing:** trade, better equipment, the bridge and archive contracts.
-- **Highpass Watch:** later expeditions, the regional crisis, advancement trial and aftermath.
+- **Highpass Watch:** later expeditions, the regional crisis, the Oath of the Road and its aftermath.
+- **Merrowgate:** the harbour town of Book Two, from level 13.
+- **Cinder Fold:** the town of the first forge, from level 16.
 
 Services are functional: free civic recovery; paid inn benefits; condition treatment; a one-use saving-throw blessing; a practice arena; shop purchases and sales; equipment upgrades; two crafting recipes; shared storage; briefings; companion conversations and personal rewards; faction reputation and price effects; and a notice board. Basic recovery remains free so an empty purse cannot trap a campaign. Supplies and equipment are shared across the party.
 
@@ -166,7 +167,7 @@ ultimate, no skill moves a battle objective more than two steps. The original
 specialization skills (first written for level 10) multiply their dice and
 amounts with level: twice from level 20 and three times from level 80.
 
-**The 3rd job trial.** At level 40, with a 2nd job branch, any town's expedition
+**The 3rd job trial.** At level 40, with a 2nd job branch, any town's notice
 board offers your branch's trial (for example, a Guardian's trial makes them a
 Bulwark Knight). With the Claude AI game master on, Claude writes the trial
 around your branch and your story; with the AI off, or if its draft can't be
@@ -189,7 +190,7 @@ Orin and Maren start with the hero; Nessa can join through the original story or
 
 Each companion has a personal request tied to a regional expedition. Resolve the follow-up conversation in town for a mechanical choice: Watchful defense or Decisive attack/casting support. At level 7, completed personal quests unlock a once-per-encounter party combination that consumes the hero's bonus action and a Technique use. Bonds also affect relevant exploration assistance.
 
-Main-hand, off-hand, armor and accessory slots exist for **every party member**. A copy cannot be equipped by two people at once. Equip opens a party-member comparison, including AC, attacks, damage, casting bonuses and incompatible two-handed/shield combinations. The smith offers one capped quality improvement for appropriate gear; this is not an infinite upgrade staircase. There are **42 base item definitions plus 18 quality variants**. Some items are materials or quest objects rather than combat equipment.
+Main-hand, off-hand, armor and accessory slots exist for **every party member**. A copy cannot be equipped by two people at once. Equip opens a party-member comparison, including AC, attacks, damage, casting bonuses and incompatible two-handed/shield combinations. The smith offers one capped quality improvement for appropriate gear; this is not an infinite upgrade staircase. There are **327 base item definitions, plus a Fine version of 274 of them** (the gear of Books Three and Four included). Some items are materials or quest objects rather than combat equipment.
 
 Consumables show their purpose, context and charges. A healer's kit has three actual uses. Invalid uses are rejected without consumption. A partially used kit retains its remaining uses in storage; it cannot be sold as a full kit. Quest objects and assigned equipment are not ordinary spare stock.
 
@@ -227,7 +228,8 @@ to happen and the chance. Each turn you have one action and, if you have a move 
 it, one bonus action. You can also give your companions one order a round. Then end
 your turn: companions and enemies act by themselves. Press a condition on anyone to
 read what it does and how long it lasts. Afterwards one strip says what you won and
-who is hurt.
+who is hurt. On a phone held sideways the fighters stay on the left and the moves
+run past them on the right.
 
 **Town.** The notice board says what to do before you set out, for example when
 somebody is hurt or a companion wants a word. The outfitter lists what is better
@@ -298,10 +300,10 @@ file. A local server's optional token comes from `LOCAL_AI_TOKEN`, never chat,
 saves, a public repository or a screenshot. Listing models does not download or
 load them; inference may trigger the local server's just-in-time loading.
 
-### Improvised actions (Claude only)
+### Improvised actions (Claude or OpenAI)
 
 With **Do** picked, describe anything sensible your hero tries. If no listed approach
-fits, Claude proposes how to resolve it: a skill (or ability), a difficulty, what
+fits, the game master proposes how to resolve it: a skill (or ability), a difficulty, what
 happens on success and failure, a reward and a risk. Before anything happens you
 see the roll you need and your chance. The engine enforces the limits:
 
@@ -316,25 +318,27 @@ risks are a story setback, ⌈level/3⌉d6 damage, or losing up to 3 gold per le
 Repeating the same attempt in a scene is refused. Improvising is paused in combat.
 Successful discoveries appear in the journal as *established* facts.
 
-### Story director: new adventures (Claude only)
+### Story director: new adventures (Claude or OpenAI)
 
 After the bell chapter, every town's notice board has a place to ask the game master
 for a new adventure, with room for a wish. You can also type
-`/adventure <wish>` in chat. Claude writes a complete expedition in the same
-shape as the authored ones: a briefing, an investigation, an approach, a crisis
+`/adventure <wish>` in chat. While the written books last, it writes a small side
+quest tied to your chapter, which never takes you past the chapter's level. Once
+the books are done, it writes a complete expedition in the same shape as the
+authored ones: a briefing, an investigation, an approach, a crisis
 with a peaceful resolution and a fight-side objective, an opponent, and two or
 three permanent decisions. It also updates a short *story so far* arc, shown on
 the board, that the next adventure continues.
 
-Claude writes the story and chooses which skills, tools and factions matter. The
+The game master writes the story and chooses which skills, tools and factions matter. The
 engine sets every number with the authored formulas:
 
 | Part | Set by the engine |
 | --- | --- |
-| Level | your current level (max 10) |
-| Checks | DC 11/12/14 + ½ level for investigate/approach/resolve |
+| Level | your current level |
+| Checks | DC 11/12/14 + ½ level for investigate/approach/resolve, 2 more up to level 10; the level part stops growing at level 20 |
 | Opponent | same health, armour and attacks as an authored expedition of that level |
-| Reward | 30% of your current level's XP band, 20 + 20 × level gold |
+| Reward | 25% of your current level's XP, 20 + 20 × level gold; a side quest 12% and 10 + 10 × level |
 | Decisions | +2 to the favoured faction, +1 to an optional second |
 
 One generated adventure can wait on the board at a time; dismiss it if you would
@@ -358,9 +362,9 @@ level needs, so each level takes about the same effort from start to finish.
 | Hard battle | 10% |
 | Deadly battle | 15% |
 | Battle far below your level | 0 (10 or more levels below), easy at best (5 or more) |
-| Mission (a companion's personal quest) | 12% |
+| Mission (a companion's personal quest) or AI side quest | 12% |
 | Quest or AI adventure, on completion | 25%, plus its battle |
-| Improvised action | 2 to 8% by difficulty, capped per scene |
+| Improvised action | 5 to 12% by difficulty, once per scene |
 | 3rd job trial, on completion | 50%, plus its battle (always Hard) |
 | Legendary (4th job) trial, on completion | 50%, plus its battle (always Heroic) |
 
@@ -447,4 +451,4 @@ The default host is `127.0.0.1`. This is a trusted single-player local applicati
 
 `src/data/*.json`: all authored content (story scenes, classes, items, enemies, towns, merchants, expeditions), checked by `tests/content-data.test.js`; `src/content.js`: loads the base tables; `src/expansion.js`: adds the regional tables and builds expedition scenes from each quest; `src/progression.js`: levels and class development; `src/equipment.js`: shared ownership and derived statistics; `src/world.js`: town/economy/travel state; `src/engine.js`: authoritative action resolution, story scenes, items and saves (public API); `src/combat.js`: tactical combat; `src/engine-view.js`: the view the browser renders; `src/engine-core.js`: shared inventory, log and XP helpers; `src/improvise.js` and `src/director.js`: bounds for Claude-authored actions and adventures; `src/narrator.js`: optional prose; `public/`: browser interface; `server.js`: local HTTP and atomic saves; `tests/`: reproducible validation.
 
-Not included: multiplayer, a tactical movement grid, the complete official spell/ancestry/subclass catalog, endless generated campaigns, routine hunger/durability, player housing, or playable level-30/70 content. These limits are intentional rather than hidden behind decorative controls.
+Not included: multiplayer, a tactical movement grid, the complete official spell/ancestry/subclass catalog, routine hunger/durability, or player housing. These limits are intentional rather than hidden behind decorative controls.
