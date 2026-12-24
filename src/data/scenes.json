@@ -676,7 +676,7 @@
             "requires": { "companion": "nessa" },
             "next": "letters"
           },
-          { "id": "fire", "label": "Sit by Dera's fire a while", "next": "end" }
+          { "id": "fire", "label": "Sit by Dera's fire a while", "next": "account" }
         ]
       },
       "letters": {
@@ -745,7 +745,62 @@
           { "say": "nessa", "text": "She'll be furious first. She always reads the end first.", "when": { "flag": "nessa_keeper", "is": "declined", "party": "maren" } }
         ],
         "choices": [
-          { "id": "supper", "label": "Go and find supper", "next": "end" }
+          { "id": "supper", "label": "Go and find supper", "next": "account" }
+        ]
+      },
+      "account": {
+        "title": "Aveline's Account",
+        "location": "The reeve's hall, Briarwatch",
+        "objective": "Hear what she has written down.",
+        "lines": [
+          { "narrate": "When Aveline has finished sleeping she sends a boy to fetch you. She is at the long table in the reeve's hall, with a new book in front of her and the old wax tablets stacked up as high as her elbow. She is writing it all down, she says, while there are still people about who can tell her when she has it wrong." },
+          { "say": "Aveline", "text": "Sit there. Stop me if it isn't true. Nobody ever stops me." },
+          { "oneOf": [
+            { "say": "Aveline", "text": "Item. The ward-bell. Aster Vey let out of it, and back in it now because she likes it. Nobody had thought of asking her.", "when": { "flag": "spiritFreed" } },
+            { "say": "Aveline", "text": "Item. The ward-bell. Broken away from Sable by force. It was a long time getting over that. So were we." }
+          ] },
+          { "oneOf": [
+            { "say": "Aveline", "text": "Item. The toll on the Ashford road. Counted back into the drivers' hands. Jory Tanner told three villages about it, and he is still telling them.", "when": { "flag": "road_restitution" } },
+            { "say": "Aveline", "text": "Item. The Ashford road. The toll money spent on an escort. I've had eleven people complain to me about the escort, and nobody complain about robbers.", "when": { "flag": "road_escort" } }
+          ] },
+          { "oneOf": [
+            { "say": "Aveline", "text": "Item. The bridge at Ashford. The crew that came to cut the cables hung them again instead, because you asked for that and not a rope.", "when": { "flag": "bridge_amnesty" } },
+            { "say": "Aveline", "text": "Item. The bridge at Ashford. A tribunal, out of doors, with the orders read aloud. Slow. Nobody has had to ask since whose orders they were.", "when": { "flag": "bridge_tribunal" } }
+          ] },
+          { "say": "orin", "text": "They're good cables.", "when": { "flag": "bridge_amnesty" } },
+          { "oneOf": [
+            { "say": "Aveline", "text": "Item. The council's first debt. Paid by the party out of its own fee, because nobody else would go first. I've written 'out of its own fee' twice, so that they see it.", "when": { "flag": "b2_cost_party" } },
+            { "say": "Aveline", "text": "Item. The council's first debt. Borrowed from Merrowgate. We are still paying for it, and I have put down the day we finish.", "when": { "flag": "b2_cost_loan" } },
+            { "say": "Aveline", "text": "Item. The council's first debt. Each town by what it had to lose. Brannagh's sum. It has been argued with ever since, and it has been paid.", "when": { "flag": "b2_cost_shared" } }
+          ] },
+          { "oneOf": [
+            { "say": "Aveline", "text": "Item. Fenmere. Built again on the rise. Brannagh says that her new house has a draught.", "when": { "flag": "fen_build_above" } },
+            { "say": "Aveline", "text": "Item. Fenmere. A promise that the lower village will be taken back. That one isn't finished, so I have left a line under it.", "when": { "flag": "fen_promise" } }
+          ] },
+          { "oneOf": [
+            { "say": "Aveline", "text": "Item. The Mother Bell. Any town may ask, and all of them may answer.", "when": { "flag": "mother_chorus" } },
+            { "say": "Aveline", "text": "Item. The Mother Bell. The rope taken down. I'm told that it's very quiet in Cinder Fold.", "when": { "flag": "mother_silenced" } }
+          ] },
+          { "oneOf": [
+            { "say": "Aveline", "text": "Item. Elske Marrow. A seat on the council, and no more than a seat. She is early every time.", "when": { "flag": "elske_seat" } },
+            { "say": "Aveline", "text": "Item. Elske Marrow. Five years at the Sallows. She reads to them.", "when": { "flag": "elske_judged" } },
+            { "say": "Aveline", "text": "Item. Elske Marrow. Gone home. She writes to me about things we have added up wrong, and she is right, and I don't tell the others who it was.", "when": { "flag": "elske_free" } }
+          ] },
+          { "narrate": "There is a heap of letters by the inkwell, and she goes through those as well. Captain Sorrel sends her compliments, and would like her blankets back. Bek would like it known that he is eighteen now." },
+          { "say": "nessa", "text": "Is Biscuit in it?" },
+          { "say": "Aveline", "text": "Page nine.", "when": { "party": "nessa" } },
+          { "say": "maren", "text": "You have put 'the party persuaded them'. I was there. I would say 'asked'." },
+          { "narrate": "Aveline looks at Maren over the pen. Then she crosses it out, and writes 'asked'.", "when": { "party": "maren" } },
+          { "oneOf": [
+            { "say": "Aveline", "text": "And you. 'Answers to the council. Can be recalled by two-thirds.' I've left some room, in case.", "when": { "flag": "second_oath", "is": "council" } },
+            { "say": "Aveline", "text": "And you. 'Answers to Briarwatch.' I had two people witness that one.", "when": { "flag": "second_oath", "is": "town" } },
+            { "say": "Aveline", "text": "And you. 'Answers to the people who walk with them.' I asked the people. They say that's right.", "when": { "flag": "second_oath", "is": "companions" } },
+            { "say": "Aveline", "text": "And you. 'Answers to nobody.' I've done that one in pencil.", "when": { "flag": "second_oath", "is": "none" } }
+          ] },
+          { "narrate": "She blots the page. Then she turns over to a clean one, and writes tomorrow's date at the top of it, and leaves it there." }
+        ],
+        "choices": [
+          { "id": "leave", "label": "Leave her to it, and go outside", "next": "end" }
         ]
       },
       "end": {
@@ -753,6 +808,8 @@
         "objective": "Book Two is complete. Choose your 2nd job when you reach level 20.",
         "lines": [
           { "narrate": "The bell sounds once across the wet roofs of Briarwatch, as it did at the end of the first story: not an alarm. An answer. And from far off, too faint to be sure of, other bells answer it, each in its own voice." },
+          { "narrate": "In the morning there is nobody at the door of the inn with a hat in their hands. You eat your breakfast, and nobody interrupts it. By the time it is finished you have all, one after another, found a reason to go out and look at the notice board.", "when": { "notAccess": 3 } },
+          { "say": "orin", "text": "There's always something on it.", "when": { "notAccess": 3 } },
           { "narrate": "This is the end of the written story of Briarwatch. The roads go on.", "when": { "notAccess": 3 } },
           { "narrate": "This is the end of Book Two, The Council of Small Voices. The roads go on, and somewhere down them, the old bells are waiting.", "when": { "access": 3 } }
         ],

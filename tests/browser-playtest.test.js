@@ -8,6 +8,7 @@ const fs = require('node:fs/promises'), os = require('node:os'), path = require(
 const { spawn } = require('node:child_process');
 const E = require('../src/engine'), P = require('../src/progression'), W = require('../src/world'), Hosted = require('../src/hosted');
 const { createSeededRng } = require('../src/rules');
+const { QUESTS } = require('../src/expansion');
 
 const ROOT = path.join(__dirname, '..');
 const SECRET = 'browser-playtest-secret-'.padEnd(48, 'x');
@@ -19,7 +20,7 @@ function myTurn(s) {
   return me;
 }
 
-test('a chapter fight won by defeating everyone tells the objective as done, in a real sentence', () => {
+test('a chapter fight won by defeating everyone tells how that chapter ends, in its own words', () => {
   const s = hero('fighter', 4); E.startCombat(s, 'quest:road', createSeededRng(5), []);
   s.world.activeQuest = 'road'; s.world.progress.road = {};
   myTurn(s);
@@ -30,7 +31,7 @@ test('a chapter fight won by defeating everyone tells the objective as done, in 
   const r = E.resolveAction(s, { type: 'combat', actionId: 'weapon-attack', targetId: target }, high);
   assert.equal(r.result.ok, true, r.result.error);
   const told = r.events.map((e) => e.text || '').join(' ');
-  assert.match(told, /The fight is won, and with nobody left to stop you the job is finished\. Release the wagon drivers: done\./);
+  assert.ok(told.includes(QUESTS.road.fought), 'the chapter has its own last line for a fight won');
   assert.doesNotMatch(told, /secures release/);
 });
 

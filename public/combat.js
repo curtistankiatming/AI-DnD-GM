@@ -476,6 +476,14 @@
     if (!fight()?.active) return;
     try { const kept = JSON.parse(store.get(KEPT) || "null"); if (kept?.key === fightKey() && kept.turn === state.turnCount) log = kept.log; } catch { /* start with an empty log */ }
   });
+  // What led to the fight: the roll that did not come off, and what the story says about it. A chapter's own opening
+  // was on the page a moment ago, so it is not told again after them; it stays under "The whole fight so far".
+  function leadUp(events) {
+    const P = window.BriarwatchPassage, rolls = events.filter((e) => e.type === "roll").map((e) => P.roll(e, [])).filter(Boolean);
+    const last = G.view.scene?.lastOutcome, told = last?.text && events.some((e) => e.type === "story" && P.flat(e.text) === P.flat(last.text));
+    const lines = !told ? [] : last.dialogue?.length ? last.dialogue.map((l) => (l.narration ? { narration: l.narration } : { speaker: l.speaker, text: String(l.text || "") })) : String(last.text).split(/\n+/).filter((p) => p.trim()).map((p) => ({ narration: p }));
+    return rolls.length || lines.length ? { rolls, lines } : null;
+  }
   document.addEventListener("briarwatch:payload", ({ detail: payload }) => {
     const c = fight(), before = last?.key === fightKey() ? last : null;
     if (!c?.active) { last = null; log = []; return; }
@@ -485,10 +493,11 @@
       const from = events.findIndex((e) => /^Combat started/.test(e.text)), did = move;
       const lines = tell(before ? events : events.slice(from + 1), before, c, did);
       for (const l of lines) if (l.kind === "use" && did) Object.assign(l, { what: did.name, effect: did.effect });
-      log.push({ n: (log.at(-1)?.n || 0) + 1, round: before ? before.round : c.round, turn: did?.id === "end-turn" || !before, intro: before ? "" : state.combat.intro || "", lines });
+      const lead = before ? null : leadUp(events.slice(0, Math.max(0, from))), told = lead?.lines.length && /^quest:/.test(state.combat.encounterId);
+      log.push({ n: (log.at(-1)?.n || 0) + 1, round: before ? before.round : c.round, turn: did?.id === "end-turn" || !before, lead, intro: before || told ? "" : state.combat.intro || "", lines });
       if (log.length > 60) log = log.slice(-60);
       const again = c.round !== before?.round && before;
-      say = [...weightiest(lines, 7).map(spoken), lines.length > 7 ? `And ${lines.length - 7} more.` : "", again ? `Round ${c.round}, ${actor(HERO).hp > 0 ? "your turn" : "you are down"}.` : ""].filter(Boolean).join(" ");
+      say = [...(lead ? [...lead.rolls.map((r) => `${r.hero ? "You" : r.who} rolled ${r.what}: ${r.total}${r.needs !== null ? `, needed ${r.needs}` : ""}. ${r.word}.`), ...lead.lines.map((l) => (l.speaker ? `${l.speaker}: ${l.text}` : l.narration))] : []), ...weightiest(lines, 7).map(spoken), lines.length > 7 ? `And ${lines.length - 7} more.` : "", again ? `Round ${c.round}, ${actor(HERO).hp > 0 ? "your turn" : "you are down"}.` : ""].filter(Boolean).join(" ");
     }
     last = { key: fightKey(), round: c.round, actors: c.actors };
     store.set(KEPT, JSON.stringify({ key: fightKey(), turn: state.turnCount, log: log.slice(-30) }));
@@ -500,6 +509,7 @@
     const words = page.lines.filter((l) => l.narration || l.text);
     if (!words.length || /^You pick your story up again/.test(words[0].narration)) return;
     if (["question", "dialogue", "action"].includes(page.mode)) log.push({ n: (log.at(-1)?.n || 0) + 1, round: fight().round, asked: page.did, mode: page.mode, prose: words, lines: [] });
+    else if (log.at(-1)?.lead?.lines.length && page.source !== "deterministic") log.at(-1).lead.lines = words; // the same moment, told by the game master
     else if (log.length && !log.at(-1).prose && page.source !== "deterministic" && !log.at(-1).intro) log.at(-1).prose = words;
   }
 
@@ -671,6 +681,7 @@
   function entryNode(entry, { now = false, short = 0 } = {}) {
     const big = !entry.turn && throws(entry), rest = entry.lines.filter((l) => l !== big), shown = short ? (big ? [] : gist(rest, short)) : rest;
     return h("article.entry", { key: "e" + entry.n, class: now ? "is-now" : "is-old" },
+      entry.lead ? h("div.lead-up", entry.lead.rolls.map(window.BriarwatchStory.rollStrip), entry.lead.lines.length ? prose(entry.lead.lines) : null) : null,
       entry.intro && !short ? prose(voices(entry.intro)) : null, entry.asked ? h("p", h("span.soft", entry.mode === "question" ? "You asked " : entry.mode === "dialogue" ? "You said " : ""), h("strong", entry.asked)) : null,
       big ? rollNode(big, Boolean(short)) : null, shown.length ? h("ul", shown.map((l, i) => lineNode(l, i, { short: Boolean(short) }))) : null,
       entry.prose ? prose(entry.prose) : null);
@@ -688,7 +699,7 @@
     if (narrow.matches) {
       if (!now) return h("aside.fight-log#combatLog", { key: "log", aria: { label: "What just happened" } }, opening(true), h("button.link.small.whole", { key: "whole", onclick: openFight }, "How it began, and who acts when"));
       const lines = now.lines.length, shown = small() ? 3 : 5, inSight = now.intro || now.asked ? lines : !now.turn && throws(now) ? 1 : gist(now.lines, shown).length;
-      return h("aside.fight-log#combatLog", { key: "log", aria: { label: "What just happened" } }, now.intro && !lines ? opening(true) : entryNode(now, { now: true, short: shown }),
+      return h("aside.fight-log#combatLog", { key: "log", aria: { label: "What just happened" } }, now.intro && !now.lead && !lines ? opening(true) : entryNode(now, { now: true, short: shown }),
         h("button.link.small.whole", { key: "whole", onclick: openFight }, lines > inSight ? `See all ${lines}` : "The whole fight so far"));
     }
     // Back to the last time the others acted: everything the player needs to choose the next move.

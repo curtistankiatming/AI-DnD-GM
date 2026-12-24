@@ -4,6 +4,7 @@
     "quest": "bridge",
     "name": "The People Behind the Shield",
     "prompt": "Orin recognizes a refugee’s old company badge. “We left civilians behind once. Not again. Help me secure a route for them before we charge the gate.”",
+    "promptAfter": "Orin has an old company badge in his hand. One of the people from the bridge gave it to him, and he has been carrying it about ever since. “We left civilians behind once,” he says. “We didn’t this time. I wanted to say that to somebody.”",
     "goal": "Now that you have talked with Orin, get the people across the bridge at Ashford. Fighting for it and talking your way over will both do.",
     "reward": "At level 7, Shield-and-Strike becomes available: protect the whole party and grant Orin an immediate attack.",
     "resolution": "Lieutenant Hal finds Orin at the bridge rail after the last cart is across. She doesn’t salute. She shakes his hand, which from Hal is a speech. Orin stays at the rail a while afterwards, watching carts nobody had to leave behind.",
@@ -23,6 +24,7 @@
     "quest": "archive",
     "name": "Names Worth Remembering",
     "prompt": "Maren carries a list of vanished shrine keepers. “The archive may have their last letters. Even if we cannot save them, their families deserve the truth.”",
+    "promptAfter": "Maren has her list of vanished shrine keepers out on the table, and beside it a letter from the archive with its seal still whole. “I know who this was,” she says. “I know who it was for. I would like not to go on my own.”",
     "goal": "Now that you have talked with Maren, go down into the drowned archive and bring what you find back to the living.",
     "reward": "At level 7, Shared Resolve becomes available: Maren and the hero heal together and clear a harmful condition.",
     "resolution": "At the dyers’ yard in Highpass, Hesper Moss reads her brother’s letter standing up, blue to the elbows. Then she reads it again, sitting down. Maren stays until the second reading is finished, and a little longer. On the walk back she finds Edric’s name on her list and writes one word beside it: delivered.",
@@ -38,6 +40,7 @@
     "quest": "signal",
     "name": "A Signal for Home",
     "prompt": "Nessa knows the signal tower’s keeper. “She taught me to leave a light for the lost. Let’s make sure her last signal reaches someone.”",
+    "promptAfter": "Nessa has the map from the signal tower open on her knees. “She taught me to leave a light for the lost,” she says. “And then it was her. You know? It was her that was... Anyway. We got there. I just want to sit here with it a minute.”",
     "goal": "Now that you have talked with Nessa, go up to the signal tower at Highpass and settle what is wrong there.",
     "reward": "At level 7, Crossfire becomes available: Nessa fires an immediate attack and exposes the target.",
     "resolution": "Wren’s map is creased in the same places Nessa folds her own. Nessa traces the road home with one finger, then tucks the map into the pocket she keeps for later. She stops, takes it out again, and moves it to the other pocket."

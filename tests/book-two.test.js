@@ -214,8 +214,20 @@ test('the last chapter ends the books, then the epilogue records the Second Oath
   s = act(s, { type: 'story-choice', choiceId: 'yes' }).state;
   assert.equal(s.story.flags.nessa_keeper, 'later');
   s = act(s, { type: 'story-choice', choiceId: 'supper' }).state;
+  // The closing page: what was decided, in Aveline's words (a new player's comment, 24 December 2026).
+  assert.equal(s.story.nodeId, 'scene-oath-epilogue-account');
+  const account = E.buildView(s).scene.opening;
+  assert.match(account, /Elske Marrow\. A seat on the council/); assert.match(account, /Can be recalled by two-thirds/);
+  assert.doesNotMatch(account, /Five years at the Sallows|in pencil/, 'only what this save decided');
+  s = act(s, { type: 'story-choice', choiceId: 'leave' }).state;
+  assert.match(E.buildView(s).scene.opening, /the end of the written story of Briarwatch/);
+  assert.doesNotMatch(account + E.buildView(s).scene.opening, /Vell|the Wold|Book Three/, 'nothing hints at a book this player cannot open');
   const home = act(s, { type: 'story-choice', choiceId: 'home' });
-  assert.ok(home.events.some((e) => e.text === Book.ENDING), 'Told once the hero is home.');
+  const notice = home.events.find((e) => e.text === Book.ENDING);
+  assert.ok(notice, 'Told once the hero is home.');
+  // On the page the words about the AI game master come last, and small.
+  const page = require('../public/passage').compose({ text: require('../src/narrator').deterministicFallback(home.state, E.buildView(home.state), { type: 'story-choice' }, home.events), events: home.events, lastOutcome: E.buildView(home.state).scene.lastOutcome });
+  assert.deepEqual(page.aside, [Book.ENDING]); assert.doesNotMatch(JSON.stringify(page.lines), /AI storyteller/);
   s = home.state;
   assert.equal(s.story.nodeId, 'town-briarwatch');
   assert.equal(s.story.flags['books:ending-due'], undefined);
@@ -565,6 +577,7 @@ test('the epilogue answer reads right without Maren, and the hand-over still wai
   s.party = s.party.filter((m) => m.id !== 'maren');
   const r = answer(s, 'stay');
   assert.doesNotMatch(r.text, /Maren|furious first/);
-  const end = act(r.s, { type: 'story-choice', choiceId: 'supper' }).state;
-  assert.equal(end.story.nodeId, 'scene-oath-epilogue-end');
+  const account = act(r.s, { type: 'story-choice', choiceId: 'supper' }).state;
+  assert.equal(account.story.nodeId, 'scene-oath-epilogue-account');
+  assert.equal(act(account, { type: 'story-choice', choiceId: 'leave' }).state.story.nodeId, 'scene-oath-epilogue-end');
 });

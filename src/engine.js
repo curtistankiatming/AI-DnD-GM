@@ -472,6 +472,18 @@ function companionHelper(state, skillId, leadId) {
   return candidates[0]?.member || null;
 }
 
+// A peaceful way that only the hero may roll (a job trial, an oath) has nobody
+// better placed to take it on, so it is never out of reach (24 December 2026:
+// for some classes it stood at 0%). A hero who arrives knowing nothing has at least a
+// 1 in 10 chance, and what they find out and how they come there still help on
+// top of that. A hero who is good at it keeps their better chance.
+const FAIR_CHANCE = 0.095, NO_LEAD = 2;
+function fairEase(dc, bonus, mode) {
+  let ease = 0;
+  while (successProbability(dc + NO_LEAD - ease, bonus, mode) < FAIR_CHANCE) ease += 1;
+  return ease;
+}
+
 const planChance = (plan) => successProbability(plan.dc, plan.bonus, plan.advantage ? "advantage" : plan.disadvantage ? "disadvantage" : "normal");
 
 // The party member best suited to a check rolls it (Curtis, 21 November 2026):
@@ -538,6 +550,7 @@ function checkPlan(state, choice, forced = null) {
   if(state.story.flags.siteConsecrated && ['religion','arcana'].includes(skillId) && /shrine|vault/.test(currentNode(state).id)){dc-=2;reasons.push('Holy water consecration lowers ritual DC by 2');}
   const effectiveAdvantage = advantage && !disadvantage;
   const effectiveDisadvantage = disadvantage && !advantage;
+  if(check.fair){const ease=fairEase(Number(check.dc||10),bonus,effectiveAdvantage?'advantage':effectiveDisadvantage?'disadvantage':'normal');if(ease){dc-=ease;reasons.push(`This one is yours alone: DC lowered by ${ease}`);}}
   return { actor, skillId, abilityId, bonus, helper, advantage: effectiveAdvantage, disadvantage: effectiveDisadvantage, dc, reasons, usesInspiration, usesCloak, storyItemId: story?.id || null };
 }
 
@@ -646,7 +659,7 @@ function applyOutcome(state, written = {}, rng, events) {
   // storyteller is told when the hero is back in town.
   if (booksOpen && state.story.flags[Book.FINISHED]) {
     if (outcome.nextNode && STORY_NODES[outcome.nextNode]?.scene) state.story.flags["books:ending-due"] = true;
-    else events.push({ type: "story", tone: "good", text: Book.ending(state) });
+    else events.push({ type: "story", tone: "good", text: Book.ending(state), aside: true });
   }
   // A book still being written whose last written chapter leads into a scene
   // (Book Three's end of Part One) says "to be continued" after the scene, back
@@ -683,7 +696,7 @@ function applyOutcome(state, written = {}, rng, events) {
   }
   if (state.story.flags["books:ending-due"] && STORY_NODES[state.story.nodeId]?.townId) {
     delete state.story.flags["books:ending-due"];
-    events.push({ type: "story", tone: "good", text: Book.ending(state) });
+    events.push({ type: "story", tone: "good", text: Book.ending(state), aside: true });
   }
   if (outcome.combat && startCombat(state, outcome.combat, rng, events) && state.combat?.active && outcome.text && !outcome.nextNode) {
     // Keep what the choice led to (a failed parley, a rescue) ahead of the fight's opening.

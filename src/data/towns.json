@@ -4,6 +4,69 @@
     "name": "Briarwatch",
     "subtitle": "The Bell & Bramble",
     "description": "Rain taps the inn’s copper awning. Smith Dera keeps a place for your party beside the forge, and Reeve Aveline pins reports from the wider roads to a public board.",
+    "arrivals": [
+      {
+        "narrate": "It is early spring, and the snow is going off the fields in strips. Everything that broke in the winter has been brought to Dera on the same morning. Reeve Aveline is writing down who came first, because it is going to matter.",
+        "when": {
+          "done": "b4-parting"
+        }
+      },
+      {
+        "narrate": "There is a slate on the tower door now, in Tovin's writing, that says which nights the bell will ring and which nights it won't. People stop to read it on their way to the well, and then look over at the Briarwood, and then go on.",
+        "when": {
+          "done": "b4-quietnight",
+          "notFlag": "b4_voice_rings"
+        }
+      },
+      {
+        "narrate": "Strangers come in off the Ashford road these days to look at the well, and the tower, and the forge, in that order, because of a song. Dera has begun to charge them for the forge. She says that it keeps the numbers down.",
+        "when": {
+          "done": "b4-ballad"
+        }
+      },
+      {
+        "narrate": "The snow is off the fields. Every door in Briarwatch is open, and the whole village is outside doing something it has put off since the autumn. Aveline is counting roof tiles from the ground, with one hand up against the sun.",
+        "when": {
+          "done": "b3-firstbell"
+        }
+      },
+      {
+        "narrate": "The snow is a foot deep in the square, and trodden flat between every door and the forge. At dusk the night watch goes out along the Briarwood edge with lanterns and hand-bells, and at dawn it comes back with its eyebrows white. Somebody always has soup on.",
+        "when": {
+          "done": "b3-seal"
+        }
+      },
+      {
+        "narrate": "There are tents in the river meadow, and they have been there long enough to have washing lines. The square is hot and dusty and full. There are two queues at the well, and lately people have stopped noticing which of them they are standing in.",
+        "when": {
+          "done": "b3-home"
+        }
+      },
+      {
+        "narrate": "Spring has got into Briarwatch. The mud is over your ankles, the forge door is propped open with an anvil, and the bell rings every hour twice: once for Tovin, and once, a breath behind him, for Pim. Half the notices on Aveline's board come from other towns now.",
+        "when": {
+          "done": "oath"
+        }
+      },
+      {
+        "narrate": "There is snow on the bell tower and snow on the inn's copper awning, and a path dug from every door in Briarwatch to Dera's forge, which is the warmest place in the village. Dera has put a bench out for the people who say that they are only passing.",
+        "when": {
+          "done": "cinderfold"
+        }
+      },
+      {
+        "narrate": "There are new houses on the Ashford road, put up by people who came with nothing after the beacon and liked the look of the place. The bell rings the hours. Smith Dera keeps a bench clear for your party beside the forge, and Reeve Aveline has had the public board made wider.",
+        "when": {
+          "done": "beacon"
+        }
+      },
+      {
+        "narrate": "The seed wagons are home. There is a line of people outside the tithe barn with sacks over their arms, and the bell rings the hours with Tovin on the end of the rope. Smith Dera keeps a place for your party beside the forge, and Reeve Aveline is pinning up reports from the wider roads, one on top of another.",
+        "when": {
+          "done": "road"
+        }
+      }
+    ],
     "faction": "wardens",
     "services": [
       "inn",
@@ -141,6 +204,20 @@
     "name": "Ashford Crossing",
     "subtitle": "The Three Roads Market",
     "description": "River barges unload beneath a bridge crowded with petitioners. Quartermaster Iona offers contracts, while merchants argue over who should pay to repair the region’s wards.",
+    "arrivals": [
+      {
+        "narrate": "Ashford's answer is painted on a board at the end of the bridge, in plain black: WE WILL NOT BE A MARKET AND WE WILL NOT BE A SACRIFICE. Every cart slows down to read it, so there is always a line of carts on the bridge.",
+        "when": {
+          "done": "b3-ashford"
+        }
+      },
+      {
+        "narrate": "River barges unload under the bridge, and carts go over it from first light. There is a young clerk at Quartermaster Iona's desk. He says that she is away at the council, and that she has left him a list of what to say.",
+        "when": {
+          "done": "chairs"
+        }
+      }
+    ],
     "faction": "trade",
     "services": [
       "inn",
@@ -193,6 +270,83 @@
     "name": "Highpass Watch",
     "subtitle": "The Last Warm Hearth",
     "description": "The outpost’s lamps swing in the mountain wind. Captain Sorrel has room for refugees but not another failed expedition. Beyond the parapet, stormlight threads the old signal towers.",
+    "arrivals": [
+      {
+        "narrate": "The snow on the pass is wet and grey, and going. There are door-boards from the Wold leaning along the gatehouse wall, chalked all over with names and debts and somebody's hen, and the watch stop on their way past to read them.",
+        "when": {
+          "done": "b4-northdoor"
+        }
+      },
+      {
+        "narrate": "The old north road is open above the upper gate, for the first time that anybody at Highpass remembers. The watch walk up it in pairs, and come back, and say that there is nothing there. They have started to take their dinner.",
+        "when": {
+          "done": "b4-walker"
+        }
+      },
+      {
+        "narrate": "The whole pass is running with snow-melt, and the council's benches have been carried out into the yard to dry. Above the upper gate the old north road goes on up towards the peaks, past a watch-fire that nobody has ever been told to put out.",
+        "when": {
+          "done": "b3-firstbell"
+        }
+      },
+      {
+        "narrate": "The pass is white and quiet, and it is only snow. The gate guards put a pike into every drift all the same, before they will let a cart through it.",
+        "when": {
+          "done": "b3-seal"
+        }
+      },
+      {
+        "narrate": "Highpass has six hundred more people in it than it has room for. They sleep in the armoury and on the stairs and in the hall under the gatehouse, and Captain Sorrel has had a white line painted along the floor, so that the watch can find its way to the walls in the dark.",
+        "when": {
+          "done": "b3-pass",
+          "flag": "b3_pass_all"
+        }
+      },
+      {
+        "narrate": "The children from the pass road are inside the walls, and have the run of the yard, and the watch have given up shouting at them. Below the lower gate the camp has been there long enough to have streets. Captain Sorrel goes round it every evening, and counts.",
+        "when": {
+          "done": "b3-pass",
+          "flag": "b3_pass_some"
+        }
+      },
+      {
+        "narrate": "The pass road is quiet again. The six hundred have gone on to Fenmere, and they swept the yard before they went. Captain Sorrel has her stairs back, which she says is all that she ever asked for.",
+        "when": {
+          "done": "b3-pass",
+          "flag": "b3_pass_fenmere"
+        }
+      },
+      {
+        "narrate": "The wind has gone round to the south, and all of Highpass drips. Half of the palisade is new wood and still yellow, and there is hammering from the other half. Captain Sorrel has the winter's sums pinned up on the guardroom door, crossed out.",
+        "when": {
+          "done": "oath"
+        }
+      },
+      {
+        "narrate": "The snow has filled the pass as high as the second gate, and every morning a gang goes out to dig up the road again. Captain Sorrel has put the refugees in the officers' mess and the officers in the stable. She says that both of them are warmer.",
+        "when": {
+          "done": "cinderfold"
+        }
+      },
+      {
+        "narrate": "The palisade has gone grey along the bottom, where the mist came up against it, and nobody leans on it now. The council has moved on, and left its chairs behind. There is woodsmoke, and washing, and a long line for the bread.",
+        "when": {
+          "done": "fenmere"
+        }
+      },
+      {
+        "narrate": "The yard at Highpass is full of other towns' horses. The council of the free wards is sitting in the officers' mess, because it is the only room in the fort with chairs, and there is a brown goat tied up outside it. Captain Sorrel would like the stairs kept clear.",
+        "when": {
+          "done": "aftermath"
+        }
+      },
+      {
+        "narrate": "The signal above the fort is lit again. It turns all night, and the people in the camp have already stopped looking up at it. Captain Sorrel has more refugees than beds, and she has done the sum twice.",
+        "when": {
+          "done": "signal"
+        }
+      }
+    ],
     "faction": "wilds",
     "services": [
       "inn",

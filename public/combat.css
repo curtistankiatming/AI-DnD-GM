@@ -138,6 +138,9 @@ body.in-combat .poster { display: none; }
 .order { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; color: var(--soft); } .order > span:first-child { margin-right: 4px; }
 .order-one { display: grid; place-items: center; width: 30px; height: 30px; background: var(--raised); color: var(--text); border-radius: 50%; } .order-one .icon { width: 19px; height: 19px; vertical-align: 0; } .order-one.is-foe { background: var(--bad-wash); color: var(--bad); }
 .entry { display: grid; gap: 9px; } .entry.is-old { color: var(--soft); } .entry ul { display: grid; gap: 9px; }
+/* What led to the fight: the roll as it looks on the story page, then what the story says about it. */
+.lead-up { display: grid; gap: 9px; margin-bottom: 4px; }
+.lead-up .roll { flex-wrap: wrap; gap: 2px 12px; padding: 10px 14px 10px 10px; } .lead-up .die { width: 48px; height: 48px; } .lead-up .die.is-spare { width: 34px; height: 34px; } .lead-up .roll-words { flex: 1 1 9.5rem; } .lead-up .roll-outcome { font-size: 1.5rem; }
 .entry-prose { display: grid; gap: .5em; font: 400 1.125rem/1.42 var(--serif); } .entry-prose strong { font: 700 .92em/1 var(--sans); color: var(--place); margin-right: .2em; }
 .blow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 0 10px; line-height: 1.28; } .is-now .blow { animation: settle .3s ease-out both; animation-delay: var(--at); }
 .blow > .icon { width: 22px; height: 22px; margin-top: 1px; color: var(--soft); }
