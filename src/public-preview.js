@@ -5,6 +5,7 @@ const E = require('./engine');
 const Chat = require('./chat-runtime');
 const N = require('./narrator');
 const P = require('./progression');
+const Book = require('./book');
 const { CLASSES, STORY_NODES, CAMPAIGN } = require('./content');
 const { QUESTS } = require('./expansion');
 const { sanitizeSaveName, validSaveName } = require('./save-slots');
@@ -23,10 +24,13 @@ function checkedState(raw) {
   return state;
 }
 
+// The chapters a practice hero can start: those of the books that are switched on.
+const offered = id => Object.hasOwn(QUESTS, id) && Book.playable({}, id);
+
 function makeSandbox({ classId = 'fighter', level = 5, questId = 'town' } = {}) {
   if (!CLASSES[classId] || !Number.isInteger(Number(level)) || level < 1 || level > 10)
     throw new Error('Select a class and a level from 1 to 10.');
-  const quest = QUESTS[questId];
+  const quest = offered(questId) ? QUESTS[questId] : null;
   if (questId !== 'town' && !quest) throw new Error('Choose an available test scenario.');
   level = Math.max(Number(level), quest?.level || 1);
   let state = E.createNewGame({ name: 'Test Adventurer', classId, difficulty: 'standard' });
@@ -39,12 +43,15 @@ function makeSandbox({ classId = 'fighter', level = 5, questId = 'town' } = {}) 
     if (!id || seen.has(id)) return;
     seen.add(id);
     if (QUESTS[id]) markPrerequisites(QUESTS[id].unlock, seen);
+    // A finished chapter opens the road to the next town, as in an ordinary game.
+    const next = QUESTS[id]?.nextTown;
+    if (next && !state.world.unlockedTowns.includes(next)) state.world.unlockedTowns.push(next);
     state.world.completed[id] = { day: 1, quality: 'test-fixture', method: 'test-fixture', xp: 0, gold: 0 };
   };
   markPrerequisites(quest?.unlock || 'bell');
   state.world.townId = quest?.town || 'briarwatch';
   state.story.nodeId = `town-${state.world.townId}`;
-  state.story.lastOutcome = { text: `SANDBOX: level ${level}, 400 gold, supplies and prerequisite flags were granted for testing. Choose development rewards, prepare, then depart from the expedition board. This is not earned campaign progress.` };
+  state.story.lastOutcome = { text: `This is a practice hero at level ${level}, with 400 gold and supplies. Choose what is waiting under Party, then set out when you are ready. Your own saved games are not touched.` };
   state.story.history = [{ summary: state.story.lastOutcome.text }];
   state.logs = [];
   return E.normalizeIncomingState(state);
@@ -146,7 +153,7 @@ function createClient(storage, build = {}, rng = Math.random) {
       setItem(key, value) { try { storage.setItem(`${PREFIX}preference:${key}`, value); } catch {} },
       removeItem(key) { try { storage.removeItem(`${PREFIX}preference:${key}`); } catch {} }
     },
-    scenarios: Object.values(QUESTS).map(q => ({ id: q.id, name: q.name, level: q.level }))
+    scenarios: Object.values(QUESTS).filter(q => offered(q.id)).map(q => ({ id: q.id, name: q.name, level: q.level }))
   };
 }
 module.exports = { createClient, makeSandbox, checkedState, PREFIX, MAX_IMPORT };
