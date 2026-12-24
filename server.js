@@ -162,7 +162,42 @@ function savePath(slot, dir = SAVE_DIR) {
   return path.join(dir, `${slot}.json`);
 }
 
+// Saves of one folder are written one after another, so an earlier autosave can never replace a
+// later one. Whoever reads the folder waits for what is still being written: the reply to a move
+// goes out before its autosave, and a page reloaded in between must not open the move before it.
+const writing = new Map();
+const written = (dir) => writing.get(dir) || Promise.resolve();
+function inTurn(dir, work) {
+  const done = written(dir).then(work), settled = done.catch(() => {});
+  writing.set(dir, settled);
+  settled.then(() => { if (writing.get(dir) === settled) writing.delete(dir); });
+  return done;
+}
+// Windows refuses to replace a file while a virus scanner or a backup program reads it. That lasts
+// a moment, so try again for a little under a second before giving up.
+const LOCKED = new Set(["EPERM", "EACCES", "EBUSY"]), TRIES = 8;
+async function replaceFile(from, to) {
+  for (let tries = 1; ; tries++) {
+    try { return await fsPromises.rename(from, to); }
+    catch (error) {
+      if (!LOCKED.has(error.code) || tries >= TRIES) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 25 * tries));
+    }
+  }
+}
+function writeSave(slot, dir, text) {
+  return inTurn(dir, async () => {
+    const temporary = savePath(slot, dir) + `.${require("crypto").randomUUID()}.tmp`;
+    try {
+      await fsPromises.mkdir(dir, { recursive: true });
+      await fsPromises.writeFile(temporary, text, "utf8");
+      await replaceFile(temporary, savePath(slot, dir));
+    } finally { await fsPromises.unlink(temporary).catch(() => {}); }
+  });
+}
+
 async function listSaves(dir = SAVE_DIR) {
+  await written(dir);
   let filenames;
   try { filenames = await fsPromises.readdir(dir); }
   catch (error) { if (error.code === "ENOENT") return []; throw error; }
@@ -216,14 +251,8 @@ const AUTOSAVE = "autosave";
 async function autosave(req, state) {
   const dir = saveDir(req);
   if (!dir || !state?.player || state.publicTest?.mode === "sandbox") return;
-  const temporary = savePath(AUTOSAVE, dir) + `.${require("crypto").randomUUID()}.tmp`;
-  try {
-    await fsPromises.mkdir(dir, { recursive: true });
-    await fsPromises.writeFile(temporary, JSON.stringify({ slot: AUTOSAVE, savedAt: new Date().toISOString(), state }), "utf8");
-    await fsPromises.rename(temporary, savePath(AUTOSAVE, dir));
-  } catch (error) {
-    console.warn(`Autosave failed: ${error.message}`);
-  } finally { await fsPromises.unlink(temporary).catch(() => {}); }
+  try { await writeSave(AUTOSAVE, dir, JSON.stringify({ slot: AUTOSAVE, savedAt: new Date().toISOString(), state })); }
+  catch (error) { console.warn(`Autosave failed: ${error.message}`); }
 }
 
 async function sessionPayload(state, action, events = [], result = null, ai = localAI) {
@@ -360,12 +389,7 @@ async function handleApi(req, res, url) {
     }
     const state = normalizeIncomingState(body.state);
     const payload = { slot, savedAt: new Date().toISOString(), state };
-    await fsPromises.mkdir(dir, { recursive: true });
-    const temporary = savePath(slot, dir)+`.${require("crypto").randomUUID()}.tmp`;
-    try {
-      await fsPromises.writeFile(temporary, JSON.stringify(payload, null, 2), "utf8");
-      await fsPromises.rename(temporary, savePath(slot, dir));
-    } finally { await fsPromises.unlink(temporary).catch(() => {}); }
+    await writeSave(slot, dir, JSON.stringify(payload, null, 2));
     sendJson(res, 200, { status: "saved", slot, savedAt: payload.savedAt });
     return;
   }
@@ -379,6 +403,7 @@ async function handleApi(req, res, url) {
     const dir = saveDir(req);
     if (!dir) { sendJson(res, 404, { error: "Save slot not found." }); return; }
     try {
+      await written(dir);
       const raw = JSON.parse(await fsPromises.readFile(savePath(slot, dir), "utf8"));
       const state = normalizeIncomingState(withAccess(req, raw.state || raw));
       const view = buildView(state);
@@ -404,7 +429,7 @@ async function handleApi(req, res, url) {
     const dir = saveDir(req);
     if (!dir) { sendJson(res, 404, { error: "Save slot not found." }); return; }
     try {
-      await fsPromises.unlink(savePath(slot, dir));
+      await inTurn(dir, () => fsPromises.unlink(savePath(slot, dir)));
       sendJson(res, 200, { status: "deleted", slot });
     } catch (error) {
       if (error.code === "ENOENT") sendJson(res, 404, { error: "Save slot not found." });

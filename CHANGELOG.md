@@ -4,6 +4,17 @@ The game version is still **4.1.0-alpha.3**; each playtest release is tagged by
 its commit (`playtest-<commit>`). Entries are grouped by date, newest first, with
 the pull requests that made them.
 
+## The last move is never missing from the autosave (24 December 2026)
+
+- The full version of the game answers a move first and writes the autosave just
+  after. On a slow or busy disk, a page reloaded at that moment could open the game
+  as it was one move earlier; a slow autosave could also replace a newer one, and a
+  file that Windows had locked for a moment (a virus scanner reading it) was not
+  written at all. Saves are now written in order, opening a game waits for the one
+  being written, and a locked file is tried again. The browser download never had
+  this: it saves before it answers.
+- Found by a Windows check on GitHub that opened an older fight after a reload.
+
 ## Guides brought up to date, and the practice list (24 December 2026)
 
 - After the redesign the README, the game guide, START-HERE, the status page and the
