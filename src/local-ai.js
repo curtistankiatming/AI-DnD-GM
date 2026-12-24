@@ -110,7 +110,7 @@ function createLocalAI({ configPath = path.join(__dirname, '../.local-ai.json'),
   // maxReplyTokens / maxContextChars only ever lower the saved settings (hosted ceilings).
   async function complete(request) {
     const saved = await config();
-    if (!saved.enabled) throw new Error('AI is off. Enable a provider in AI settings to use it.');
+    if (!saved.enabled) throw new Error('The AI game master is off. Turn it on in Settings, under Game master.');
     const lower = (value, cap) => Number.isInteger(cap) && cap > 0 && (value === -1 || value > cap) ? cap : value;
     const c = { ...saved, replyTokens: lower(saved.replyTokens, request.maxReplyTokens), contextChars: lower(saved.contextChars, request.maxContextChars) };
     const { system, prompt } = request;

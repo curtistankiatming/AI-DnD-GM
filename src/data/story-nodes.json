@@ -2033,7 +2033,7 @@
       {
         "id": "attack-final",
         "label": "Break the ritual by force",
-        "description": "Enter combat before the next toll. Prior preparations still affect the encounter.",
+        "description": "Fight before the next toll. What you did on the way here still helps.",
         "keywords": [
           "attack",
           "fight sable",

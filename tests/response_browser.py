@@ -1,15 +1,18 @@
-"""Synthetic local-model integration through actual browser controls, never real inference."""
+"""What a game master may do, through the actual browser controls: a synthetic local model, never real inference.
+
+Asking and saying are read-only. When the model answers in another manner the player is told; when it tries to spend
+an action the answer is refused, and the typed words come back.
+"""
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.request import Request, urlopen
 from playwright.sync_api import expect
-from workspace_browser import go, mode as choose_mode, model_settings
+from browser_begin import close_sheet, compose, go, idle, model_settings, words
 
 
 def exercise_response_policy(page, output):
-    calls = []
-    errors = []
+    calls, errors = [], []
+
     class Model(BaseHTTPRequestHandler):
         def log_message(self, *_args):
             pass
@@ -26,8 +29,7 @@ def exercise_response_policy(page, output):
                 if request['playerInput'] == 'Check the action boundary.':
                     reply = {'kind': 'action', 'optionId': 'courier:aid', 'reply': ''}
                 else:
-                    reply = {'kind': 'dialogue' if request['mode'] == 'question' else 'question',
-                             'optionId': '', 'reply': 'Synthetic read-only description.'}
+                    reply = {'kind': 'dialogue' if request['mode'] == 'question' else 'question', 'optionId': '', 'reply': 'Synthetic read-only description.'}
                 data = json.dumps({'choices': [{'finish_reason': 'stop', 'message': {'content': json.dumps(reply)}}]}).encode()
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
@@ -35,69 +37,59 @@ def exercise_response_policy(page, output):
                 self.end_headers()
                 self.wfile.write(data)
             except Exception as exc:
-                errors.append(str(exc))
+                errors.append(repr(exc))
                 self.send_error(400)
 
-    base = page.url.rstrip('/')
-    with urlopen(base + '/api/ai/settings', timeout=5) as response:
-        original = json.load(response)['config']
     model = ThreadingHTTPServer(('127.0.0.1', 0), Model)
     threading.Thread(target=model.serve_forever, daemon=True).start()
     try:
-        page.locator('#aiProvider').select_option('local')
+        model_settings(page)
         page.locator('#localAIBase').fill(f'http://127.0.0.1:{model.server_port}/v1')
         page.locator('#localAIModel').fill('synthetic-browser-only')
         page.locator('#localAIEnabled').check()
         page.locator('#localAIUncapped').check()
         with page.expect_response(lambda r: r.url.endswith('/api/ai/settings') and r.request.method == 'POST') as saved:
-            page.get_by_role('button', name='Save AI settings', exact=True).click()
+            page.locator('#aiSettingsSave').click()
         assert saved.value.json()['config']['enabled'] is True
-        expect(page.locator('#saveQuickBtn')).to_be_enabled()
+        expect(page.locator('#aiSettingsStatus')).to_contain_text('Settings saved')
+        close_sheet(page)
         results = []
-        for mode, text, good in [('question', 'Describe this place.', True),
-                                 ('dialogue', 'I greet the people nearby.', True),
-                                 ('question', 'Check the action boundary.', False)]:
-            choose_mode(page,mode)
+        for mode, text, good in (('question', 'Describe this place.', True), ('dialogue', 'I greet the people nearby.', True), ('question', 'Check the action boundary.', False)):
+            compose(page, mode)
             page.locator('#actionInput').fill(text)
-            prior_narration = page.locator('#narrationText').inner_text()
+            told, page_before = page.evaluate('state.lastNarration'), page.locator('#storyProse').inner_text()
             with page.expect_response(lambda r: r.url.endswith('/api/chat')) as event:
-                page.locator('#actionForm button[type=submit]').click()
+                page.locator('#actionSubmitBtn').click()
             response = event.value
-            payload = response.json()
-            before = json.loads(response.request.post_data)['state']
-            after = payload['state']
-            for key in ['player', 'party', 'story', 'world', 'combat', 'turnCount']:
-                assert before.get(key) == after.get(key), key
-            assert not after['chat']['pending']
-            expect(page.locator('#chatPending')).to_be_empty()
-            expect(page.locator('#saveQuickBtn')).to_be_enabled()
+            payload, before = response.json(), json.loads(response.request.post_data)['state']
+            idle(page)
+            for key in ('player', 'party', 'story', 'world', 'combat', 'turnCount'):
+                assert before.get(key) == payload['state'].get(key), key
+            assert not payload['state']['chat']['pending']
+            expect(page.locator('#chatPending')).to_have_count(0)
             if good:
                 assert response.status == 200
                 assert payload['result']['responseType']['adjusted'] is True
                 assert payload['result']['kind'] == mode
-                expect(page.locator('#chatStatus')).to_contain_text(f'Kept in {mode} mode')
-                expect(page.locator('#chatStatus')).to_contain_text('does not verify')
-                expect(page.locator('#narrationText')).to_have_text('Synthetic read-only description.')
-                page.screenshot(path=str(output / f'{mode}-routing.png'), full_page=True)
+                expect(page.locator('#toastRegion')).to_contain_text('Nothing in the game changed')
+                expect(page.locator('#storyDid')).to_contain_text(text)
+                assert words('Synthetic read-only description.') in words(page.locator('#storyProse').inner_text())
+                expect(page.locator('#actionInput')).to_have_value('')
+                page.screenshot(path=str(output / f'{mode}-routing.png'))
             else:
                 assert response.status == 422
-                expect(page.locator('#chatTranscript')).to_contain_text('cannot spend an action')
-                expect(page.locator('#narrationText')).to_have_text(prior_narration)
-                expect(page.locator('#actionFeedback')).to_contain_text('cannot spend an action')
+                expect(page.locator('#workspace-adventure, #toastRegion').get_by_text('never do anything by themselves').first).to_be_visible()
+                expect(page.locator('#storyProse')).to_have_text(page_before, use_inner_text=True)
+                expect(page.locator('#actionInput')).to_have_value(text)
+                assert page.evaluate('state.lastNarration') == told
+                page.locator('#actionInput').fill('')
             results.append({'mode': mode, 'readOnly': True, 'adjustmentShown': good, 'actionRejected': not good})
-        assert len(calls) == 3 and not errors, errors
+        assert len(calls) == 3 and not errors, (calls, errors)
         (output / 'response-routing.json').write_text(json.dumps({'checks': results, 'mockModelCalls': len(calls), 'realModelCalls': 0}, indent=2), encoding='utf-8')
     finally:
-        # Restore the isolated test server's settings, even after an assertion.
-        try:
-            data = json.dumps({'config': original}).encode()
-            with urlopen(Request(base + '/api/ai/settings', data=data, headers={'Content-Type': 'application/json', 'Origin': base}), timeout=5):
-                pass
-        finally:
-            model.shutdown()
-            model.server_close()
-        model_settings(page)
-        page.locator('#localAIEnabled').uncheck()
-        page.locator('#localAIUncapped').uncheck()
-        page.locator('#localAIBase').fill(original['baseUrl'])
-        page.locator('#localAIModel').fill(original['model'])
+        model.shutdown()
+        model.server_close()
+    # The rest of the journey is played without a model.
+    go(page, 'settings')
+    page.locator('#gmOffBtn').click()
+    expect(page.locator('#gmSetupBtn')).to_contain_text('Set up')

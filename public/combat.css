@@ -1,0 +1,252 @@
+/* The fight. The place is the backdrop: enemies stand in it as crests on cut paper, the party in front of them.
+ * One lit piece of paper is the target, one lit button is the thing to do with it. */
+body.in-combat { --poster: 0px; }
+body.in-combat .poster { display: none; }
+.in-combat[data-screen="adventure"] .screens { padding: var(--bar) 0 0; }
+.in-combat .screen-story { max-width: none; }
+
+.fight { display: grid; grid-template-columns: fit-content(32%) minmax(0, 1fr) minmax(320px, 27vw); grid-template-areas: "head goal log" "field field log" "do do log"; grid-template-rows: auto 1fr auto; min-height: calc(100vh - var(--bar)); --side: clamp(20px, 2.4vw, 36px); }
+.fight-head { grid-area: head; padding: 9px 20px 11px var(--side); align-self: center; }
+.fight-head h1 { font: 600 2rem/1 var(--display); letter-spacing: .005em; text-wrap: balance; }
+.fight-head p { margin-top: 5px; display: flex; align-items: center; justify-content: space-between; }
+
+/* The task: steps as cut squares, and the button that works on it. */
+.goal { grid-area: goal; align-self: center; display: flex; align-items: center; justify-content: flex-end; gap: 4px 14px; padding: 10px var(--side) 10px 0; }
+.goal-words { flex: 0 1 auto; max-width: 320px; display: grid; justify-items: start; min-width: 0; line-height: 1.3; }
+.goal-name { padding: 4px 0 0; border: 0; background: none; font-weight: 700; text-align: left; line-height: 1.25; cursor: pointer; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.goal-do { flex: 0 1 auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; } .goal-do .btn { white-space: nowrap; }
+.goal-steps { flex: none; display: inline-flex; gap: 5px; }
+.goal-steps > i { width: 15px; height: 21px; background: var(--line); clip-path: polygon(0 2px, 100% 0, calc(100% - 2px) 100%, 2px calc(100% - 2px)); }
+.goal-steps > i.is-done { background: var(--act); }
+
+/* The field: the picture has all the height the moves leave free, and everyone stands at its foot. */
+.battlefield { grid-area: field; position: relative; isolation: isolate; display: grid; align-content: end; gap: 22px; padding: 36px var(--side) 0; --crest: 80px; }
+.field-art { position: absolute; inset: 0 0 44px; z-index: -1; overflow: hidden; clip-path: polygon(0 7px, 38% 0, 100% 10px, calc(100% - 7px) 100%, 0 100%); }
+@media (min-width: 1100px) {
+  /* The moves keep the room of the fullest drawer, so the field stays as it is when another drawer opens. */
+  .fight { --across: 3; } .tray { min-height: calc(56px + round(up, var(--moves, 0) / var(--across), 1) * 84px + 78px); }
+}
+@media (min-width: 1100px) and (max-width: 1215px) { .fight { --across: 2; } } @media (min-width: 1630px) { .fight { --across: 4; } }
+@media (min-width: 1100px) and (min-height: 780px) { .battlefield { --crest: clamp(80px, 12vh, 124px); } }
+.field-picture { position: absolute; inset: 0; }
+.line-of { display: flex; justify-content: center; align-items: flex-end; gap: 14px clamp(12px, 2.4vw, 38px); }
+.friends { gap: 12px; align-items: flex-start; justify-content: stretch; }
+.fighter { position: relative; isolation: isolate; min-width: 0; }
+.fighter-pick { position: relative; isolation: isolate; display: grid; width: 100%; padding: 0; border: 0; background: none; color: var(--text); text-align: inherit; cursor: pointer; }
+.fighter-pick:disabled { cursor: default; }
+.fighter { --plate: var(--raised); --cut: var(--cut-a); } .fighter:nth-child(3n+2) { --cut: var(--cut-b); } .fighter:nth-child(3n) { --cut: var(--cut-c); }
+.is-foe::before, .is-friend .fighter-pick::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--plate); clip-path: var(--cut); }
+.fighter-name { font-size: 1.0625rem; line-height: 1.16; overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 13 5 4; text-wrap: balance; }
+.fighter-numbers { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; line-height: 1.3; }
+.fighter-name .soft { font-weight: 400; }
+.fighter-hp { color: var(--soft); } .fighter-hp b { color: var(--text); font-size: 1.1875rem; }
+.fighter-ac { color: var(--soft); } .fighter-ac .icon { width: .95em; height: .95em; margin-right: 4px; vertical-align: -.12em; }
+.fighter-odds { font-weight: 700; font-size: 1.1875rem; }
+.fighter[data-health="low"] .fighter-hp b, .fighter.is-friend[data-health="down"] .fighter-hp { color: var(--bad); font-weight: 700; }
+.fighter-notes { position: relative; display: flex; flex-wrap: wrap; gap: 4px 5px; width: 100%; min-height: 34px; padding: 2px 12px 9px; border: 0; background: none; cursor: pointer; }
+.fighter-notes .chip { font-size: .9375rem; padding: 1px 8px; gap: 5px; white-space: nowrap; }
+/* Up helps whoever wears it, down hinders them. The colour says whether that is good for you. */
+.way { flex: none; display: inline-block; width: 10px; height: 9px; background: var(--good); clip-path: polygon(50% 0, 100% 100%, 0 100%); } .way.is-down-way { transform: rotate(180deg); } .way[data-tone="bad"] { background: var(--bad); }
+.chip-left { font-weight: 400; }
+
+.foes .fighter { flex: 0 1 250px; margin-top: calc(var(--crest) / 2); text-align: center; transition: margin .18s ease-out; }
+.foes .fighter-pick { justify-items: center; padding: 0 12px 9px; }
+.foes .medallion { width: var(--crest); height: var(--crest); margin-top: calc(var(--crest) / -2); } .foes .medallion::before { inset: 6px; background: var(--page); }
+.foes .fighter-words { display: grid; gap: 1px; margin-top: 3px; justify-items: center; }
+.foes .fighter-numbers { justify-content: center; } .foes .fighter-notes { justify-content: center; }
+.friends .fighter { flex: 1 1 0; min-height: 103px; } /* room for one row of conditions, so the moves below stay where they are */ .friends .fighter-notes { padding: 5px 0 0; min-height: 32px; }
+.friends .fighter-pick { grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 10px; padding: 8px 10px 8px 8px; }
+.friends .fighter-words { display: grid; gap: 1px; } .friends .medallion::before { background: var(--page); }
+@media (hover: hover) { .fighter:not(.is-target, .is-down):has(.fighter-pick:hover) { --plate: var(--line); } }
+
+/* The target is a lit sheet of paper, raised, with a pointer above it and the word on it. */
+.foes .is-target { margin: calc(var(--crest) / 2 - 8px) 0 8px; }
+.fighter.is-target { --plate: var(--act); }
+.is-foe.is-target .fighter-pick, .is-foe.is-target :is(.fighter-hp, .fighter-hp b, .fighter-ac) { color: var(--act-text); }
+.is-foe.is-target .medallion { color: var(--text); }
+.fighter-mark { position: absolute; z-index: 2; background: var(--act); color: var(--act-text); font-size: .875rem; font-weight: 700; line-height: 1; padding: 5px 9px; }
+.is-foe .fighter-mark { top: calc(var(--crest) / -2 - 28px); left: 50%; transform: translateX(-50%); padding-bottom: 12px; clip-path: polygon(0 0, 100% 2px, calc(100% - 2px) calc(100% - 8px), calc(50% + 8px) calc(100% - 7px), 50% 100%, calc(50% - 8px) calc(100% - 7px), 1px calc(100% - 8px)); }
+.is-friend.is-target .fighter-pick::after { content: ""; position: absolute; inset: 3px; z-index: -1; background: var(--raised); clip-path: var(--cut); }
+.is-friend .fighter-mark { top: -13px; left: 10px; clip-path: var(--cut-b); }
+
+/* Four enemies or more stand in rows, crest beside the name, like the party. */
+@media (min-width: 1100px), (min-width: 600px) and (min-height: 501px) {
+  .foes[data-crowd] { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); align-items: stretch; gap: 16px 12px; padding-top: 4px; }
+  .foes[data-crowd] .fighter { margin: 0; text-align: left; }
+  .foes[data-crowd] .fighter-pick { grid-template-columns: 56px minmax(0, 1fr); justify-items: start; align-items: center; gap: 10px; padding: 8px 10px 8px 8px; }
+  .foes[data-crowd] .medallion { width: 56px; height: 56px; margin: 0; } .foes[data-crowd] .medallion::before { inset: 4px; }
+  .foes[data-crowd] .fighter-words { justify-items: start; margin: 0; } .foes[data-crowd] :is(.fighter-numbers, .fighter-notes) { justify-content: flex-start; }
+  .foes[data-crowd] .fighter-mark { top: -13px; left: auto; right: 10px; transform: none; padding: 5px 9px; clip-path: var(--cut-b); } .foes[data-crowd] .fighter-tag { top: -12px; left: 8px; }
+  .foes[data-crowd] .fighter-pick > .fighter-odds { position: absolute; right: 12px; bottom: 9px; }
+}
+
+/* Whoever has fallen steps back. */
+.fighter.is-down:not(.is-target) { --plate: var(--page); } .is-down .fighter-name { font-weight: 500; color: var(--soft); }
+.foes .is-down { flex-basis: 170px; } .foes .is-down .medallion { width: 56px; height: 56px; margin-top: -28px; } .foes .is-down .fighter-name { text-decoration: line-through; } .foes .is-down .fighter-ac { display: none; }
+
+/* What the last move did, worn on the crest. */
+.fighter-tag { position: absolute; z-index: 3; padding: 3px 9px 4px; font-size: 1.3125rem; font-weight: 700; line-height: 1; white-space: nowrap; background: var(--sunk); color: var(--soft); clip-path: var(--cut-b); animation: rise .5s cubic-bezier(.2, 1.3, .4, 1) both; animation-delay: var(--at); }
+.fighter-tag[data-tone="good"] { background: var(--good); color: var(--page); } .fighter-tag[data-tone="bad"] { background: var(--bad); color: var(--page); }
+.foes .fighter-tag { top: calc(var(--crest) / -2 + 6px); left: calc(50% + var(--crest) / 3); } .friends .fighter-tag { top: -20px; right: 8px; }
+.fighter .ring-fill { transition-delay: var(--at); }
+@keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.7); } }
+.fighter[data-struck="a"] { animation: flinch-a .34s ease-out; animation-delay: var(--at); } .fighter[data-struck="b"] { animation: flinch-b .34s ease-out; animation-delay: var(--at); }
+@keyframes flinch-a { 25% { transform: translateX(-6px) rotate(-1.4deg); } 60% { transform: translateX(4px) rotate(.8deg); } }
+@keyframes flinch-b { 25% { transform: translateX(6px) rotate(1.4deg); } 60% { transform: translateX(-4px) rotate(-.8deg); } }
+
+/* The moves. */
+.fight-do { grid-area: do; min-width: 0; }
+.tray { padding: 6px var(--side) 78px; }
+.drawers { display: flex; flex-wrap: wrap; gap: 0 4px; margin: 0 -12px 5px; }
+.drawer { position: relative; min-height: 44px; padding: 6px 12px 8px; border: 0; background: none; color: var(--soft); font-weight: 500; font-size: 1.125rem; cursor: pointer; }
+.drawer:hover { color: var(--text); }
+.drawer[aria-selected="true"] { color: var(--text); font-weight: 700; }
+.drawer[aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 3px; height: 4px; background: var(--act); clip-path: polygon(0 1px, 100% 0, calc(100% - 2px) 100%, 2px 100%); }
+.drawer-count { margin-left: 7px; font-size: .9375rem; font-weight: 500; color: var(--soft); }
+.moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 272px), 1fr)); gap: 8px 10px; }
+.move { display: grid; }
+.move-do { position: relative; isolation: isolate; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; grid-template-rows: auto 1fr; column-gap: 11px; align-items: start; width: 100%; padding: 7px 13px 8px 11px; border: 0; background: none; text-align: left; line-height: 1.28; cursor: pointer; }
+.move-do::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--raised); clip-path: var(--cut-a); }
+.move:nth-child(3n+2) > .move-do::before { clip-path: var(--cut-b); } .move:nth-child(3n) > .move-do::before { clip-path: var(--cut-c); }
+.move-do > .icon { grid-row: 1 / 3; width: 30px; height: 30px; margin-top: 2px; color: var(--place); }
+.move-name { font-size: 1.0625rem; } .move-whom { font-weight: 500; color: var(--soft); }
+.move-side { display: flex; align-items: center; gap: 7px; color: var(--soft); font-size: .9375rem; } .move-side b { font-size: 1.0625rem; color: var(--text); }
+.move-what { grid-column: 2 / -1; font-size: .9375rem; color: var(--text); }
+.move-why { grid-column: 2 / -1; margin-top: 2px; font-size: .9375rem; font-weight: 500; color: var(--soft); } .move-coin { display: inline-grid; }
+.tray-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 20px; } .pools { font-size: .9375rem; color: var(--soft); } .gone { margin-left: auto; font-size: .9375rem; font-weight: 700; }
+.move-do[aria-disabled="true"] { cursor: default; } .move-do[aria-disabled="true"]::before { background: var(--sunk); } .move-do[aria-disabled="true"] :is(.move-name, .move-what), .move-do[aria-disabled="true"] > .icon { color: var(--soft); }
+.move-do:active:not([aria-disabled="true"])::before { background: var(--sunk); }
+@media (hover: hover) { .move-do:not([aria-disabled="true"]):hover::before { background: var(--line); } }
+/* An action is a die, a bonus action is one of its faces. Spent, only the outline of the paper is left. */
+.coin { display: inline-block; flex: none; width: 15px; height: 17px; background: var(--act); clip-path: polygon(50% 0, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%); }
+.coin.is-bonus { width: 17px; height: 15px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.coin.is-spent { background: var(--line); }
+.tactics { margin-top: 18px; } .tactics ul { display: grid; gap: 8px; margin-top: 6px; } .tactics li { display: grid; grid-template-columns: minmax(0, 1fr) 150px; align-items: center; gap: 4px 16px; } .tactics label { line-height: 1.35; }
+
+/* What is left of the turn, always in sight: it shares the whole height of the fight, so it can stick anywhere in it. */
+.turn-bar { grid-column: 1 / 3; grid-row: 1 / -1; align-self: end; position: sticky; bottom: 0; z-index: 12; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 12px; padding: 8px var(--side) 12px; background: var(--page); }
+.ecos { display: flex; align-items: center; gap: 18px; min-height: 44px; margin-right: auto; padding: 0; border: 0; background: none; font-weight: 500; cursor: pointer; } .eco { display: inline-flex; align-items: center; gap: 8px; } .eco.is-spent { color: var(--soft); }
+.turn-bar .btn { min-height: 50px; } .quick { text-align: left; justify-content: flex-start; gap: 12px; }
+.quick-words { display: grid; line-height: 1.2; } .quick-words > span { font-weight: 500; font-size: .9375rem; }
+.quick > .icon { width: 1.6em; height: 1.6em; } .quick-odds { margin-left: auto; padding-left: 10px; font-size: 1.375rem; }
+
+/* What just happened. */
+/* The buttons at the foot of the column lie over the log, so it ends above them. */
+.fight-log { grid-area: log; scroll-padding: 14px 0 126px; padding: 14px var(--side) 126px 26px; display: grid; align-content: start; gap: 14px; }
+.fight h2 { font: 700 1.1875rem/1.25 var(--sans); letter-spacing: 0; }
+.fight-log > h2 { margin-bottom: -6px; } .fight-log > .link { justify-self: start; }
+.order { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; color: var(--soft); } .order > span:first-child { margin-right: 4px; }
+.order-one { display: grid; place-items: center; width: 30px; height: 30px; background: var(--raised); color: var(--text); border-radius: 50%; } .order-one .icon { width: 19px; height: 19px; vertical-align: 0; } .order-one.is-foe { background: var(--bad-wash); color: var(--bad); }
+.entry { display: grid; gap: 9px; } .entry.is-old { color: var(--soft); } .entry ul { display: grid; gap: 9px; }
+.entry-prose { display: grid; gap: .5em; font: 400 1.125rem/1.42 var(--serif); } .entry-prose strong { font: 700 .92em/1 var(--sans); color: var(--place); margin-right: .2em; }
+.blow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 0 10px; line-height: 1.28; } .is-now .blow { animation: settle .3s ease-out both; animation-delay: var(--at); }
+.blow > .icon { width: 22px; height: 22px; margin-top: 1px; color: var(--soft); }
+.blow small { grid-column: 2 / -1; color: var(--soft); font-size: .9375rem; text-wrap: pretty; }
+.blow-figure { font-size: 1.375rem; line-height: 1.1; } .blow[data-tone="bad"] .blow-figure { color: var(--bad); } .blow[data-tone="good"] .blow-figure { color: var(--good); } .blow-figure.is-miss { font-size: 1rem; font-weight: 500; line-height: 1.4; color: var(--soft); }
+.strike { position: relative; isolation: isolate; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 13px; padding: 10px 14px 11px 10px; }
+.strike::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--sunk); clip-path: var(--cut-b); } .strike[data-tone="good"]::before { background: var(--good-wash); } .strike[data-tone="bad"]::before { background: var(--bad-wash); }
+.strike-dice { display: flex; } .strike-die { display: flex; } .strike-die + .strike-die { margin-left: -4px; } .strike .die { width: 50px; height: 50px; } .strike .die-number { font-size: 1.125rem; margin-top: 4px; } .strike .die.is-spare { width: 30px; height: 30px; } .strike .die.is-spare .die-number { font-size: .8125rem; }
+.strike-die.is-miss { opacity: .55; }
+.is-now .strike .die { animation: tumble .5s cubic-bezier(.3, .6, .4, 1); }
+/* Nothing tells the result before the die has landed: not its face, not the words, not the colour. */
+.is-now .strike :is(.die-number, .strike-words, .blow-figure) { animation: arrive .25s .5s both; } .is-now .strike::before { animation: untold .5s; } .is-now .strike-die.is-miss { animation: undimmed .5s; } .is-now .strike ~ ul .blow { animation-delay: calc(.6s + var(--at)); }
+@keyframes untold { from, to { background: var(--sunk); } }
+@keyframes undimmed { from, to { opacity: 1; } }
+.strike-words { flex: 1 1 140px; line-height: 1.25; } .strike-words small { display: block; text-wrap: pretty; font-size: .9375rem; }
+.strike.is-many .strike-words { order: -2; } .strike.is-many .blow-figure { order: -1; align-self: flex-start; } .strike.is-many .strike-dice { flex-basis: 100%; }
+.strike .blow-figure { font-size: 2.125rem; line-height: 1; } .strike .blow-figure.is-miss { font-size: 1.25rem; } .strike[data-tone="good"] .blow-figure { color: var(--good); }
+.entry.is-old .strike .blow-figure { font-size: 1.375rem; }
+
+/* The way out, and a word to the game master. */
+.fight-end { grid-area: log; align-self: end; position: sticky; bottom: 0; z-index: 11; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; padding: 10px var(--side) 14px 26px; background: var(--page); }
+.fight-end > .btn-quiet { margin-left: -10px; } .fight-end .composer { margin: 0; order: -1; } .fight-end .composer:not(.is-folded) { position: static; width: 100%; padding: 0; order: 1; }
+
+.fallen { padding: 22px var(--side) 26px; display: grid; gap: 12px; justify-items: start; } .fallen p { max-width: 62ch; } .death-saves { display: flex; align-items: center; gap: 10px; font-weight: 700; margin-right: 22px; } .death-saves.good .is-done { background: var(--good); } .death-saves.bad .is-done { background: var(--bad); }
+.fight-tip { margin: 10px var(--side) 6px; } .fight-tip p { flex: 1 1 60%; }
+.signs { display: grid; gap: 14px; } .sign { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 4px 14px; align-items: start; } .sign dt { font-weight: 700; } .sign-mark { display: grid; place-items: center; min-height: 26px; } .sign-mark .icon { width: 24px; height: 24px; } .sign-mark .die { width: 44px; height: 44px; } .sign-mark .way { width: 16px; height: 14px; }
+.turns { display: grid; gap: 7px; } .turns li { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; } .turns .icon { width: 20px; height: 20px; }
+.state-list { display: grid; gap: 12px; } .state-list dd { margin-top: 4px; }
+
+/* One column: no room beside the field, so what happened sits between the fighters and the moves. */
+@media (min-width: 1100px) { .fight-log { contain: size; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; } .fight:has(.composer:not(.is-folded)) .fight-log { padding-bottom: 270px; } } /* a long tale scrolls beside the fight and never makes it taller */
+@media (max-width: 1099px) {
+  .pools { margin-top: 9px; }
+  .fight { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-areas: "head goal" "field field" "log log" "do do" "end end"; grid-template-rows: none; min-height: 0; }
+  .fight-log { padding: 12px var(--side) 0; } .tray { padding-bottom: 10px; } .fight-end { grid-area: end; position: static; padding: 0 var(--side) 84px; }
+}
+@media (max-width: 899px), (max-width: 1099px) and (max-height: 500px) {
+  .in-combat .game { padding-bottom: calc(var(--tabs) + 78px); }
+  .fight { display: block; --side: 14px; }
+  .battlefield { min-height: clamp(0px, 100svh - 480px, 36svh); } .fight .fighter-notes { min-height: 44px; } /* a tall tablet shows more of the place */
+  .fight-head { padding: 9px var(--side) 8px; } .fight-head h1 { font-size: 1.625rem; } .fight-head p { margin-top: 3px; flex-wrap: wrap; gap: 0 14px; font-size: 1rem; }
+  .fight-head p { line-height: 1.2; } .fight-head .ecos { gap: 12px; margin: 0; } .fight-head .eco { gap: 6px; }
+  .goal { padding: 0 var(--side) 9px; gap: 2px 12px; flex-wrap: nowrap; } .goal-words { flex: 1 1 auto; max-width: none; } .goal-steps > i { width: 9px; height: 22px; } .goal-steps { gap: 3px; }
+  .goal-do { flex: none; } .goal-do .btn { min-height: 44px; } .goal-name { position: relative; z-index: 1; min-height: 44px; margin-bottom: -10px; padding: 8px 0 10px; }
+  .goal:has(.goal-do > :nth-child(2)) { flex-wrap: wrap; } .goal:has(.goal-do > :nth-child(2)) .goal-words { flex-basis: 60%; } .goal-do:has(> :nth-child(2)) { flex: 1 1 100%; }
+  .turn-bar { position: fixed; inset: auto 0 var(--tabs); z-index: 18; flex-wrap: nowrap; gap: 8px; padding: 7px 12px 8px; }
+  .turn-bar .btn { min-height: 50px; padding: 5px 14px; } .turn-bar .quick { flex: 1 1 auto; min-width: 0; gap: 10px; } #fightEndTurn { flex: none; } .turn-bar #fightEndTurn .icon { display: none; }
+  .quick-words { min-width: 0; overflow-wrap: break-word; line-height: 1.12; } .quick-odds { padding-left: 4px; }
+  .fight-log { padding: 8px var(--side) 0; gap: 0; align-content: space-between; min-height: 6.75rem; } .fight-log .entry-prose { font-size: 1.0625rem; line-height: 1.32; } .fight-log .entry, .fight-log .entry ul { gap: 4px; }
+  .fight-log .blow { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 0 8px; line-height: 1.22; } .fight-log .blow > .icon { width: 20px; height: 20px; margin-top: 0; } .fight-log .blow-figure { font-size: 1.1875rem; } .fight-log .blow-figure.is-miss { font-size: 1rem; line-height: inherit; }
+  .is-brief { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .fight-log .strike.is-many > * { order: 0; } .fight-log .strike.is-many .strike-dice { flex-basis: auto; } .fight-log .strike.is-many .blow-figure { align-self: center; }
+  .fight-log .strike-die + .strike-die { margin-left: -13px; } .fight-log .strike { flex-wrap: nowrap; padding: 6px 12px 7px 7px; } .fight-log .strike .die { width: 44px; height: 44px; } .fight-log .strike .blow-figure { font-size: 1.75rem; }
+  .whole { justify-self: start; min-height: 44px; } .fight-tip { flex-wrap: wrap; gap: 10px; margin: 10px var(--side) 4px; } .fight-tip :is(.btn, .link) { min-height: 44px; }
+  .tray { padding: 4px var(--side) 10px; } .drawers { margin: 0 -8px 6px; gap: 0; } .drawer { padding: 6px 8px 8px; font-size: 1.0625rem; } .drawer[aria-selected="true"]::after { left: 8px; right: 8px; } .drawer-count { margin-left: 5px; } .gone { margin: -2px 0 7px; }
+  .move-do { padding: 9px 12px 10px 10px; } .moves { gap: 7px; }
+  .fight-end { position: static; padding: 8px var(--side) 14px; }
+  .fallen { padding: 14px var(--side) 18px; } .fallen-do { position: fixed; inset: auto 0 var(--tabs); z-index: 18; display: flex; padding: 7px 12px 8px; background: var(--page); } .fallen-do .btn { flex: 1; min-height: 50px; }
+  .tactics li { grid-template-columns: 1fr; }
+}
+/* A phone in the hand: enemies two by two, the party in one row. */
+@media (max-width: 599px), (max-width: 1099px) and (max-height: 500px) {
+  .battlefield { gap: 8px; padding: 14px var(--side) 0; } .field-art { inset: 0 0 86px; }
+  /* A tall phone has a third of its height for the place: sky over the enemies. A short one keeps that room for the moves. */
+  .foes { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 8px; align-items: stretch; align-content: end; min-height: clamp(0px, 100svh - 594px, 32svh - 20px); }
+  .fight:has(.fight-tip) .foes { min-height: 0; } /* the first tip is read whole */
+  .foes .fighter, .foes .is-target { display: flex; flex-direction: column; margin: 0; text-align: left; } .foes .is-target .fighter-pick { padding-top: 10px; } .foes .fighter:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+  .foes .fighter-pick { flex: 1 0 auto; grid-template-columns: 46px minmax(0, 1fr); grid-template-rows: auto minmax(17px, 1fr); justify-items: start; align-items: center; gap: 0 9px; min-height: 64px; padding: 6px 8px 5px 7px; }
+  .foes .medallion { width: 46px; height: 46px; margin: 0; } .foes .medallion::before { inset: 4px; }
+  .foes .fighter-words { grid-row: 1 / 3; grid-column: 2; margin: 0; justify-items: start; } .foes .fighter-numbers { justify-content: flex-start; }
+  .fighter-name { font-size: 1rem; line-height: 1.1; } .fighter-numbers { gap: 0 8px; font-size: .9375rem; } .fighter-hp b { font-size: 1.0625rem; }
+  .foes .fighter-odds { grid-column: 1; grid-row: 2; justify-self: center; font-size: .9375rem; line-height: 1.1; }
+  .foes .fighter-notes { justify-content: flex-start; align-content: center; padding: 0 8px 5px; min-height: 44px; }
+  .is-foe .fighter-mark { top: -13px; left: auto; right: 10px; transform: none; padding: 4px 8px 5px; clip-path: var(--cut-b); font-size: .875rem; }
+  .foes .fighter-tag { top: -10px; left: 4px; font-size: 1.125rem; padding: 2px 7px 3px; }
+  .foes .is-down .fighter-pick { min-height: 0; grid-template-rows: auto; padding-block: 3px; } .foes .is-down .medallion { width: 30px; height: 30px; margin: 0; justify-self: center; } .foes .is-down .fighter-numbers { display: none; }
+  .friends .fighter { min-height: 0; }
+  .friends { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+  .friends .fighter-pick { grid-template-columns: 1fr; justify-items: center; gap: 2px; padding: 6px 2px 5px; text-align: center; }
+  .friends .fighter-ac { position: absolute; top: 33px; right: calc(50% - 38px); padding: 1px 4px; line-height: 1.1; background: var(--raised); clip-path: var(--cut-b); } .friends .fighter-ac .icon { margin-right: 2px; }
+  .friends .medallion { width: 42px; height: 42px; } .friends .medallion::before { inset: 4px; }
+  .friends .fighter-words { justify-items: center; } .friends .fighter-name { max-width: 100%; padding: 0 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .friends .fighter-numbers { justify-content: center; gap: 0 7px; line-height: 1.18; }
+  /* Conditions are counted on the shoulder of the token, so the page below never moves when one comes or goes. */
+  .friends .fighter-notes { position: absolute; z-index: 1; top: 0; left: 0; display: grid; justify-items: start; align-content: start; gap: 2px; width: 44px; min-height: 44px; padding: 4px 0 0 3px; } .friends .fighter-notes .chip { padding: 1px 5px; gap: 3px; } .friends .fighter-tag { top: -9px; right: 2px; font-size: 1.0625rem; padding: 2px 6px 3px; }
+  .is-friend .fighter-mark { left: 50%; transform: translateX(-50%); top: -9px; padding: 3px 7px; }
+}
+/* A phone held sideways: the fight on the left, from the top of the window to its foot, and it stays there. What
+ * happened and the moves run past it on the right, with the turn's buttons under them. */
+@media (min-width: 600px) and (max-width: 1099px) and (max-height: 500px) {
+  .in-combat .game { padding-bottom: 0; }
+  .fight { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(290px, 1fr); grid-template-areas: "field head" "field goal" "field log" "field do" "field end"; grid-template-rows: repeat(4, auto) 1fr; min-height: calc(100vh - var(--bar)); --side: 12px; }
+  .battlefield { position: sticky; top: var(--bar); align-self: start; align-content: stretch; grid-template-rows: 1fr auto; height: calc(100vh - var(--bar)); height: calc(100dvh - var(--bar)); min-height: 0; padding: 14px var(--side) 8px; overflow: auto; scrollbar-width: none; }
+  .field-art { inset: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 41%, 100% 100%, 0 100%); }
+  .foes { align-self: end; min-height: 0; } .fight .foes .fighter-notes { min-height: 34px; }
+  .fight-head { padding: 8px var(--side) 4px; } .fight-head h1 { font-size: 1.375rem; } .goal { padding-bottom: 6px; } .goal > .goal-steps { display: none; } /* the words beside them count the steps */
+  .fight-log { min-height: 5.5rem; padding-top: 4px; }
+  .turn-bar { grid-area: 1 / 2 / -1 / 3; position: sticky; inset: auto; bottom: 0; padding: 6px var(--side) calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .fight-end { align-self: start; padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .fallen { padding-bottom: 0; } .fallen-do { position: sticky; inset: auto; bottom: 0; justify-self: stretch; margin: 0 calc(-1 * var(--side)); padding: 6px var(--side) 8px; }
+}
+@media (min-width: 600px) and (max-width: 759px) and (max-height: 500px) { .turn-bar .quick > .icon { display: none; } }
+@media (min-width: 600px) and (max-width: 1099px) and (max-height: 500px) { :root[data-reading="larger"] .turn-bar .quick > .icon { display: none; } }
+/* The bars at the foot of the page never cover what the keyboard has reached. */
+html:has(body.in-combat) { scroll-padding-bottom: calc(var(--tabs) + 84px); } @media (min-width: 1100px) { html:has(body.in-combat) { scroll-padding-bottom: 126px; } }
+@media (min-width: 900px) { .in-combat .tabs { padding-left: calc(clamp(20px, 2.4vw, 36px) - 13px); } } /* the first word of the tabs stands above the title */
+/* Colours chosen by the reader: the cut shapes are drawn in ink, what is spent or missing stays hollow. */
+@media (forced-colors: active) {
+  .coin, .goal-steps > i.is-done, .way, .drawer[aria-selected="true"]::after { forced-color-adjust: none; background: CanvasText; }
+  .coin.is-spent, .goal-steps > i { forced-color-adjust: none; background: GrayText; }
+  .drawer[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -4px; } .move-do, .fighter-pick, .fighter-tag, .fighter-mark, .strike, .hint { border: 1px solid; } .is-target .fighter-pick { outline: 3px solid Highlight; }
+}
+@media (max-width: 359px) { .goal-steps { display: none; } .death-saves .goal-steps { display: inline-flex; } .turn-bar .quick > .icon { display: none; } .turn-bar .btn { padding-inline: 11px; } }

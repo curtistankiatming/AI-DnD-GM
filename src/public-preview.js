@@ -71,8 +71,8 @@ function createClient(storage, build = {}, rng = Math.random) {
   function payload(state, action, events = [], result = null, autosave = false) {
     const view = E.buildView(state);
     const narration = action?.type === 'loaded' ? N.savedNarration(state, view)
-      : { text: N.deterministicFallback(state, view, action, events), source: 'deterministic', model: null };
-    state.lastNarration = narration.text;
+      : { text: N.deterministicFallback(state, view, action, events, result), source: 'deterministic', model: null, ...(N.isReceipt(action) ? { receipt: true } : {}) };
+    state.lastNarration = N.pageText(state, action, narration.text);
     const out = { state, view, narration, events, result, build };
     if (autosave) {
       try { write('autosave', state); }
@@ -122,7 +122,7 @@ function createClient(storage, build = {}, rng = Math.random) {
           try {
             const raw = JSON.parse(storage.getItem(key));
             const state = checkedState(raw.state);
-            saves.push({ slot, savedAt: raw.savedAt, playerName: state.player.name, level: state.player.level, scene: E.currentNode(state).title });
+            saves.push({ slot, savedAt: raw.savedAt, playerName: state.player.name, level: state.player.level, classId: state.player.classId, scene: E.currentNode(state).title });
           } catch { saves.push({ slot, corrupted: true }); }
         }
         result = { saves: saves.sort((a, b) => String(b.savedAt || '').localeCompare(String(a.savedAt || ''))) };
@@ -143,7 +143,8 @@ function createClient(storage, build = {}, rng = Math.random) {
     // Preferences are not saves. Unavailable preference storage must not stop play.
     storage: {
       getItem(key) { try { return storage.getItem(`${PREFIX}preference:${key}`); } catch { return null; } },
-      setItem(key, value) { try { storage.setItem(`${PREFIX}preference:${key}`, value); } catch {} }
+      setItem(key, value) { try { storage.setItem(`${PREFIX}preference:${key}`, value); } catch {} },
+      removeItem(key) { try { storage.removeItem(`${PREFIX}preference:${key}`); } catch {} }
     },
     scenarios: Object.values(QUESTS).map(q => ({ id: q.id, name: q.name, level: q.level }))
   };

@@ -203,7 +203,7 @@ function startCombat(state, encounterId, rng, events) {
     const checks=XP.underChecks(state.player.level,Director.quest(state,qid)?.level);
     if(state.combat.objective)state.combat.objective.dc+=checks;
     for(const e of enemies){if(e.attack)e.attack.bonus=Number(e.attack.bonus||0)+under;addCondition(e,{id:'outclassing',name:`Outclasses you: +${under} to hit, +${Math.round(under*XP.UNDER_DAMAGE*100)}% damage`,dealt:under*XP.UNDER_DAMAGE});}
-    events.push({type:'combat',tone:'warning',text:`You are ${XP.underBy(state.player.level,Director.quest(state,qid).level)} levels under this adventure: its enemies get +${under} to hit and ${Math.round(under*XP.UNDER_DAMAGE*100)}% more damage${state.combat.objective?`, and the objective's DC is ${checks} higher`:''}.`});
+    events.push({type:'combat',tone:'warning',text:`You are ${XP.underBy(state.player.level,Director.quest(state,qid).level)} levels under this adventure: its enemies get +${under} to hit and ${Math.round(under*XP.UNDER_DAMAGE*100)}% more damage${state.combat.objective?`, and the task needs ${checks} more on every roll`:''}.`});
   }
   grittyLate(state,encounter,enemies,events);
   whiteCold(state,encounter,allies,events);
@@ -308,6 +308,64 @@ function removeCondition(actor, id) {
   actor.conditions = actor.conditions.filter((entry) => entry.id !== id);
 }
 
+function curePoison(actor, events) {
+  if (hasCondition(actor, "poisoned")) events.push({ type: "condition", tone: "good", text: `${actor.name} is no longer Poisoned.` });
+  removeCondition(actor, "poisoned");
+}
+
+// What a state does to whoever has it: [for one, for several]. Said once per move, so no move ends with only "uses X".
+const STATE_TEXT = {
+  stunned: ["is stunned and loses the next turn", "are stunned and lose their next turn"],
+  mocked: ["is off balance: the next attack is likelier to miss", "are off balance: their next attacks are likelier to miss"],
+  frightened: ["is frightened: the next attack is likelier to miss", "are frightened: their next attacks are likelier to miss"],
+  poisoned: ["is poisoned: every roll is likelier to fail", "are poisoned: every roll is likelier to fail"],
+  deafened: ["is deafened by the blow", "are deafened by the blow"],
+  guiding: ["is exposed: the next attack on them is likelier to hit", "are exposed: the next attack on each of them is likelier to hit"],
+  hidden: ["is hidden: the next attack is likelier to hit", "are hidden: their next attacks are likelier to hit"],
+  packReady: ["is ready to strike: the next attack is likelier to hit", "are ready to strike: their next attacks are likelier to hit"],
+  shadowStrike: ["will deal 2d6 more damage with the next hit", "will deal 2d6 more damage with their next hits"],
+  inspired: ["can add a d6 to the next roll that would fail", "can each add a d6 to the next roll that would fail"]
+};
+
+function tellAll(state, events, actors, one, several = one, tone = "good") {
+  const standing = actors.filter((actor) => actor.hp > 0).sort((a, b) => (b.id === "player") - (a.id === "player"));
+  if (!standing.length) return;
+  const enemies = standing[0].team === "enemy", side = state.combat.actors.filter((actor) => actor.team === standing[0].team && (actor.hp > 0 || !enemies));
+  const names = [...new Set(standing.map((actor) => actor.name))].map((name) => { const n = standing.filter((actor) => actor.name === name).length; return n > 1 ? `${name} ×${n}` : name; });
+  const all = standing.length > 1 && standing.length === side.length;
+  const who = all ? (enemies ? "Every enemy" : "Everyone in the party") : names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+  events.push({ type: "condition", tone, text: `${who} ${standing.length > 1 && !all ? several : one}.` });
+}
+
+function tellState(state, events, actors, id) {
+  const harm = ["stunned", "mocked", "frightened", "poisoned", "deafened", "guiding"].includes(id) && actors[0]?.team === "party";
+  if (STATE_TEXT[id]) tellAll(state, events, actors, ...STATE_TEXT[id], harm ? "bad" : "good");
+}
+
+// Armour that lasts until the guard's next turn, or for some rounds.
+function tellGuard(state, events, actors, actor, rounds = 1) {
+  const until = rounds > 1 ? `for ${rounds} rounds` : actors.length === 1 && actors[0].id === actor.id ? "until the next turn" : `until ${actor.name}'s next turn`;
+  tellAll(state, events, actors, `has +2 armour ${until}`, `have +2 armour ${until}`);
+}
+
+function tellWard(state, events, actors) {
+  const less = condition(actors[0] || {conditions:[]}, "intercept")?.reduction;
+  if (less) tellAll(state, events, actors, `is warded: the next blow is ${less} weaker and the attacker is struck back`, `are warded: the next blow on each is ${less} weaker and the attacker is struck back`);
+}
+
+function tellTemporaryHp(state, events, actors) {
+  const amounts = [...new Set(actors.map((actor) => actor.temporaryHp))];
+  if (amounts.length === 1) tellAll(state, events, actors, `has ${amounts[0]} temporary HP`, `have ${amounts[0]} temporary HP`);
+  else if (amounts.length) events.push({ type: "condition", tone: "good", text: `Temporary HP: ${actors.map((actor) => `${actor.name} ${actor.temporaryHp}`).join(", ")}.` });
+}
+
+function tellRefresh(events, actor, name, before) {
+  const pool = actor.resources?.[name];
+  if (!pool) return;
+  const gained = pool.current - before, uses = name === "advancement" ? "job skill use" : "Technique use";
+  events.push({ type: "condition", tone: "good", text: gained > 0 ? `${actor.name} recovers ${gained} ${uses}${gained === 1 ? "" : "s"}.` : `${actor.name} already has every ${uses}.` });
+}
+
 function combatActor(state, id) {
   return state.combat?.actors?.find((actor) => actor.id === id) || null;
 }
@@ -400,7 +458,7 @@ function applyCombatDamage(state, target, rawAmount, damageType, events, source 
   const ward=condition(target,'intercept');
   if(amount>0&&ward){const blocked=Math.min(amount,ward.reduction||5);amount-=blocked;removeCondition(target,'intercept');events.push({type:'feature',tone:'good',text:`Interception prevents ${blocked} damage to ${target.name}.`});
     const enemy=state.combat?.actors.find(a=>a.id===state.combat.damageSourceId);
-    if(enemy&&enemy.team==='enemy'&&enemy.hp>0){const counter=Math.min(enemy.hp,proficiencyBonus(state.player.level));enemy.hp-=counter;if(ward.exposes&&enemy.hp>0)addCondition(enemy,{id:'guiding',name:'Exposed by Interception'});events.push({type:'damage',tone:'good',text:`The interception counterstrike deals ${counter} damage to ${enemy.name}.`});}}
+    if(enemy&&enemy.team==='enemy'&&enemy.hp>0){const counter=Math.min(enemy.hp,proficiencyBonus(state.player.level));enemy.hp-=counter;if(ward.exposes&&enemy.hp>0)addCondition(enemy,{id:'guiding',name:'Exposed by Interception'});events.push({type:'damage',tone:'good',text:`The interception counterstrike deals ${counter} damage to ${enemy.name}.`});if(ward.exposes)tellState(state,events,[enemy],'guiding');}}
   if (target.temporaryHp > 0) {
     const absorbed = Math.min(target.temporaryHp, amount);
     target.temporaryHp -= absorbed;
@@ -484,12 +542,18 @@ function damageRoll(rng, formula, critical = false) {
   return { formula: `${formula} critical`, total: diceOnly + extra + flat, parts: first.parts };
 }
 
+// A bare fist rolls nothing: say what it comes to, not "1-1".
+function damageText(formula) {
+  return /d/.test(formula) ? formula : String(Math.max(0, rollFormula(null, formula).total));
+}
+
 // A party hit on the same enemy as the last party hit this round builds a chain.
 function chained(state, attacker, target, damage, events) {
   const bonus = Power.chainHit(state.combat, attacker, target);
   if (!bonus) return damage;
   const extra = Math.round(damage * bonus);
-  events.push({ type: "feature", tone: "good", text: `${attacker.name} chains on ${target.name} (hit ${state.combat.chain.count} this round): +${extra} damage.` });
+  // A weak blow can chain and still gain nothing from it: then there is nothing to tell.
+  if (extra) events.push({ type: "feature", tone: "good", text: `${attacker.name} chains on ${target.name} (hit ${state.combat.chain.count} this round): +${extra} damage.` });
   return damage + extra;
 }
 
@@ -611,7 +675,7 @@ function resolveTacticalAction(state,actor,action,rng,events) {
   const id=normalizeId(action.actionId||action.id);
   if(id==='retreat'){
     finishCombat(state,'retreat',rng,events);
-    return {ok:true,kind:'combat',outcomeText:'The party withdraws from the encounter. Earlier discoveries remain; the expedition board allows a return.'};
+    return {ok:true,kind:'combat',outcomeText:'The party gets away from the fight. What you found out stays with you, and the notice board in town takes you back to it.'};
   }
   if(id.startsWith('order:')){
     const kind=id.slice(6);if(!['focus','protect','cover'].includes(kind))return invalidResult(state,events,'Unknown companion order.');
@@ -619,21 +683,21 @@ function resolveTacticalAction(state,actor,action,rng,events) {
     const target=kind==='focus'?validateCombatTarget(state,action.targetId,'enemy'):kind==='protect'?validateCombatTarget(state,action.targetId,'ally'):actor;
     if(!target)return invalidResult(state,events,'Choose a valid order target.');
     state.combat.order={kind,targetId:target.id,round:state.combat.round};state.combat.orderRound=state.combat.round;
-    const text=kind==='focus'?`Companions focus their attacks on ${target.name}.`:kind==='protect'?`Companions prioritize protection and healing for ${target.name}.`:'Companions help with the objective instead of attacking, giving your next objective check advantage.';
+    const text=kind==='focus'?`Companions focus their attacks on ${target.name}.`:kind==='protect'?`Companions guard and heal ${target.name} first.`:'Companions help with the task instead of attacking: your next roll for it has advantage.';
     events.push({type:'party',tone:'good',text});return {ok:true,kind:'combat',outcomeText:text};
   }
   if(id==='objective'||id==='spec-objective'){
-    const o=state.combat.objective;if(!o)return invalidResult(state,events,'There is no combat objective in this encounter.');
+    const o=state.combat.objective;if(!o)return invalidResult(state,events,'There is nothing but the fight itself here.');
     if(actor.actionUsed)return invalidResult(state,events,'Your action has already been used.');
     if(id==='spec-objective'){
-      if(!['saboteur','lorekeeper'].includes(P.ensure(state.player).specialization)||actorResourceCurrent(actor,'advancement')<1)return invalidResult(state,events,'This requires the appropriate advancement and an available use.');
+      if(!['saboteur','lorekeeper'].includes(P.ensure(state.player).specialization)||actorResourceCurrent(actor,'advancement')<1)return invalidResult(state,events,'Only a Saboteur or a Lorekeeper with a job skill use left can do this.');
       // Once per fight: two uses would finish a four-step objective in two turns without a roll.
-      if(state.combat.specObjectiveUsed)return invalidResult(state,events,'You can unravel an objective only once per fight.');
+      if(state.combat.specObjectiveUsed)return invalidResult(state,events,'You can unravel a task only once per fight.');
       spendActorResource(actor,'advancement');actor.actionUsed=true;state.combat.specObjectiveUsed=true;o.progress=Math.min(o.target,o.progress+2);
-      events.push({type:'objective',tone:'good',text:`Your advancement unravels two objective steps: ${o.progress}/${o.target}.`});
+      events.push({type:'objective',tone:'good',text:`${actor.name} unravels two steps of the task: ${o.progress}/${o.target}.`});
     }else{
       const plan=objectivePlan(state);const d20=rollD20(rng,{advantage:plan.mode==='advantage',disadvantage:plan.mode==='disadvantage'});let total=d20.natural+plan.bonus;
-      if(hasCondition(actor,'inspired')&&total<plan.dc){const n=rollFormula(rng,'1d6').total;total+=n;removeCondition(actor,'inspired');events.push({type:'feature',tone:'good',text:`Inspiration adds ${n} to the objective check.`});}
+      if(hasCondition(actor,'inspired')&&total<plan.dc){const n=rollFormula(rng,'1d6').total;total+=n;removeCondition(actor,'inspired');events.push({type:'feature',tone:'good',text:`Inspiration adds ${n} to the roll for the task.`});}
       const success=total>=plan.dc;actor.actionUsed=true;removeCondition(actor,'covered');
       if(success)o.progress+=1;
       events.push({type:'roll',tone:success?'good':'warning',text:`${o.label}: d20 ${d20.natural} ${formatSigned(plan.bonus)} = ${total} vs DC ${plan.dc} — ${success?'progress made':'no progress this turn'}. ${o.progress}/${o.target}.`,roll:{...d20,total,bonus:plan.bonus,dc:plan.dc,success}});
@@ -642,23 +706,23 @@ function resolveTacticalAction(state,actor,action,rng,events) {
   }
   if(id.startsWith('combo:')){
     const cid=id.slice(6),comp=state.combat.actors.find(a=>a.refId===cid&&a.kind==='companion'&&a.hp>0);
-    if(state.player.level<7||!state.world.personal[cid]?.rewarded||!comp)return invalidResult(state,events,'A conscious companion with a resolved personal quest is required at level 7 or above.');
-    if(actor.bonusUsed||state.combat.comboUsed||actorResourceCurrent(actor,'technique')<1)return invalidResult(state,events,'A combination requires your bonus action and one Technique use; only one combination per encounter.');
+    if(state.player.level<7||!state.world.personal[cid]?.rewarded||!comp)return invalidResult(state,events,'This needs level 7, and a companion on their feet whose own story you have finished.');
+    if(actor.bonusUsed||state.combat.comboUsed||actorResourceCurrent(actor,'technique')<1)return invalidResult(state,events,'A combination requires your bonus action and one Technique use; only one combination per fight.');
     const target=cid==='maren'?validateCombatTarget(state,action.targetId,'ally'):validateCombatTarget(state,action.targetId,'enemy');
     if(!target)return invalidResult(state,events,'Choose a valid combination target.');
     spendActorResource(actor,'technique');actor.bonusUsed=true;state.combat.comboUsed=true;
     if(cid==='maren'){
-      combatHeal(state,target,rollFormula(rng,'2d6').total+P.accuracyLevel(state.player.level),events,'Shared Renewal');removeCondition(target,'poisoned');
+      combatHeal(state,target,rollFormula(rng,'2d6').total+P.accuracyLevel(state.player.level),events,'Shared Renewal');curePoison(target,events);
       if(target.hp>0){addCondition(target,{id:'empowered',name:'Empowered by Shared Renewal',sourceId:actor.id,expiresRound:state.combat.round+2});events.push({type:'condition',tone:'good',text:`${target.name} is Empowered: 25% more damage for two rounds.`});}
     }else{
       // A combination opens a chain on its target (src/power.js).
       Power.startChain(state.combat,target);
       const used=comp.actionUsed;resolveWeaponAttack(state,comp,target,rng,events,{advantage:true});comp.actionUsed=used;
       // No guard while Hold the Column has the party Fortified: the two never stack.
-      if(cid==='orin'){if(!state.combat.actors.some(a=>a.team==='party'&&a.conditions.some(c=>c.source==='hold-the-column')))for(const a of livingActors(state,'party'))addCondition(a,{id:'guarded',name:'Shield Accord',source:'shield-accord',sourceId:actor.id,expiresRound:state.combat.round+1});if(target.hp>0){addCondition(target,{id:'weakened',name:'Weakened by Shield Accord',sourceId:actor.id,expiresRound:state.combat.round+1});events.push({type:'condition',tone:'good',text:`${target.name} is Weakened: 25% less damage until your next turn.`});}}
-      else if(target.hp>0){addCondition(target,{id:'guiding',name:'Exposed by Crossfire'});addCondition(target,{id:'vulnerable',name:'Vulnerable to Crossfire',sourceId:actor.id,expiresRound:state.combat.round+1});events.push({type:'condition',tone:'good',text:`${target.name} is Vulnerable: 25% more damage until your next turn.`});}
+      if(cid==='orin'){if(!state.combat.actors.some(a=>a.team==='party'&&a.conditions.some(c=>c.source==='hold-the-column'))){for(const a of livingActors(state,'party'))addCondition(a,{id:'guarded',name:'Shield Accord',source:'shield-accord',sourceId:actor.id,expiresRound:state.combat.round+1});tellGuard(state,events,livingActors(state,'party'),actor);}if(target.hp>0){addCondition(target,{id:'weakened',name:'Weakened by Shield Accord',sourceId:actor.id,expiresRound:state.combat.round+1});events.push({type:'condition',tone:'good',text:`${target.name} is Weakened: 25% less damage until your next turn.`});}}
+      else if(target.hp>0){addCondition(target,{id:'guiding',name:'Exposed by Crossfire'});addCondition(target,{id:'vulnerable',name:'Vulnerable to Crossfire',sourceId:actor.id,expiresRound:state.combat.round+1});events.push({type:'condition',tone:'good',text:`${target.name} is Vulnerable: 25% more damage until your next turn.`});tellState(state,events,[target],'guiding');}
     }
-    events.push({type:'party',tone:'good',text:`${actor.name} and ${comp.name} execute their personal-quest combination.`});return {ok:true,kind:'combat',outcomeText:'The party turns a shared experience into coordinated action.'};
+    events.push({type:'party',tone:'good',text:`${actor.name} and ${comp.name} strike as one.`});return {ok:true,kind:'combat',outcomeText:'The party turns a shared experience into coordinated action.'};
   }
   return null;
 }
@@ -678,42 +742,50 @@ function resolveJobAction(state,actor,def,target,rng,events){
     if(e.do==='weapon'){
       // A weapon skill never makes fewer attacks than the Attack action; the
       // attacks it adds are plain follow-ups without the skill's extra damage.
-      const times=e.times||1;
+      const times=e.times||1;let landed=false;
       for(let n=0;n<Math.max(times,attacksPerAction(actor))&&target?.hp>0;n++){
         const r=resolveWeaponAttack(state,actor,target,rng,events,{advantage:Boolean(e.advantage)});
         if(n>=times)continue;
         if(r.hit&&e.extra&&target.hp>0)applyCombatDamage(state,target,damageRoll(rng,f(e.extra),r.critical).total,actor.attack?.damageType||'slashing',events,def.name);
-        if(r.hit&&e.onHit)condition(target,e.onHit);
+        if(r.hit&&e.onHit){condition(target,e.onHit);landed=true;}
       }
+      if(landed)tellState(state,events,[target],e.onHit.id);
     }else if(e.do==='spell'&&target?.hp>0){
       const r=rollAttack(state,actor,target,{name:def.name,attackBonus:spellAttackBonus(actor,def.ability||primary,state)},rng,events);
-      if(r.hit){applyCombatDamage(state,target,chained(state,actor,target,damageRoll(rng,f(e.damage),r.critical).total+st.damage+Power.statDamage(actor,def.ability||primary),events),e.type||'force',events,def.name);if(e.onHit)condition(target,e.onHit);}
+      if(r.hit){applyCombatDamage(state,target,chained(state,actor,target,damageRoll(rng,f(e.damage),r.critical).total+st.damage+Power.statDamage(actor,def.ability||primary),events),e.type||'force',events,def.name);if(e.onHit){condition(target,e.onHit);tellState(state,events,[target],e.onHit.id);}}
     }else if(e.do==='save'){
-      const dc=spellSaveDc(actor,primary);
+      const dc=spellSaveDc(actor,primary),caught=[];
       for(const foe of e.area?enemies():pick('target').filter(a=>a.team==='enemy'&&a.hp>0)){
         const saved=savingThrow(state,foe,e.save||'dex',dc,rng,events).success;
         if(e.damage){const amount=rollFormula(rng,f(e.damage)).total+st.damage+Power.statDamage(actor,def.ability||primary);const dealt=saved?(e.half?Math.floor(amount/2):0):amount;if(dealt)applyCombatDamage(state,foe,dealt,e.type||'force',events,def.name);}
-        if(!saved&&e.onFail)condition(foe,e.onFail);
+        if(!saved&&e.onFail){condition(foe,e.onFail);caught.push(foe);}
       }
+      if(caught.length)tellState(state,events,caught,e.onFail.id);
     }else if(e.do==='damage'){
       for(const foe of pick(e.on).filter(a=>a.team==='enemy'&&a.hp>0))applyCombatDamage(state,foe,rollFormula(rng,f(e.damage)).total+st.damage+Power.statDamage(actor,def.ability||primary),e.type||'force',events,def.name);
     }else if(e.do==='heal'){
       for(const a of pick(e.on).filter(a=>a.team==='party'))combatHeal(state,a,Math.max(1,rollFormula(rng,f(e.amount)).total)+st.healing,events,def.name);
     }else if(e.do==='tempHp'){
-      for(const a of pick(e.on).filter(a=>a.team==='party'&&a.hp>0))a.temporaryHp=Math.max(a.temporaryHp||0,Math.max(1,rollFormula(rng,f(e.amount)).total));
+      const given=pick(e.on).filter(a=>a.team==='party'&&a.hp>0);
+      for(const a of given)a.temporaryHp=Math.max(a.temporaryHp||0,Math.max(1,rollFormula(rng,f(e.amount)).total));
+      tellTemporaryHp(state,events,given);
     }else if(e.do==='condition'){
       for(const a of pick(e.on))condition(a,e);
+      if(e.id==='guarded')tellGuard(state,events,pick(e.on),actor,e.rounds);else tellState(state,events,pick(e.on),e.id);
     }else if(e.do==='ward'){
-      for(const a of pick(e.on).filter(a=>a.team==='party'&&a.hp>0))addCondition(a,{id:'intercept',name:'Interception',sourceId:actor.id,expiresRound:round+1,reduction:4+Math.floor(P.accuracyLevel(actor.level)/2)});
+      const warded=pick(e.on).filter(a=>a.team==='party'&&a.hp>0);
+      for(const a of warded)addCondition(a,{id:'intercept',name:'Interception',sourceId:actor.id,expiresRound:round+1,reduction:4+Math.floor(P.accuracyLevel(actor.level)/2)});
+      tellWard(state,events,warded);
     }else if(e.do==='refresh'){
-      const r=actor.resources?.[e.resource];if(r)r.current=Math.min(r.max,r.current+(e.amount||1));
+      const r=actor.resources?.[e.resource],had=r?.current;if(r)r.current=Math.min(r.max,r.current+(e.amount||1));
+      tellRefresh(events,actor,e.resource,had);
     }else if(e.do==='objective'){
       const o=state.combat.objective;
       // Each skill pushes an objective once per fight; a second use keeps its other effects.
       if(!Array.isArray(state.combat.objectiveSkills))state.combat.objectiveSkills=[];
       const pushed=state.combat.objectiveSkills,key=def.id||def.name;
-      if(o&&!o.failed&&o.progress<o.target&&!pushed.includes(key)){pushed.push(key);o.progress=Math.min(o.target,o.progress+(e.steps||1));events.push({type:'objective',tone:'good',text:`${def.name} advances the objective: ${o.progress}/${o.target}.`});}
-      else if(o&&!o.failed&&o.progress<o.target)events.push({type:'objective',tone:'info',text:`${def.name} has already moved the objective this fight.`});
+      if(o&&!o.failed&&o.progress<o.target&&!pushed.includes(key)){pushed.push(key);o.progress=Math.min(o.target,o.progress+(e.steps||1));events.push({type:'objective',tone:'good',text:`${def.name} moves the task on: ${o.progress}/${o.target}.`});}
+      else if(o&&!o.failed&&o.progress<o.target)events.push({type:'objective',tone:'info',text:`${def.name} has already helped with the task this fight.`});
     }
   }
   events.push({type:'feature',tone:'good',text:`${actor.name} uses ${def.name}. ${def.resource?`${actorResourceCurrent(actor,def.resource)} uses remain.`:''}`});
@@ -724,37 +796,37 @@ function resolveAdvancedAction(state,actor,def,target,rng,events) {
   if(def.kind==='job')return resolveJobAction(state,actor,def,target,rng,events);
   const kinds=['intercept','weaponControl','snare','sanctuary','rally','bastion','precisionBurst','shadow','sabotage','nova','timeWard','massHeal','banish','pack'];
   if(!kinds.includes(def.kind))return null;
-  if(def.kind==='snare'&&state.combat.usedActions[`snared:${target.id}`])return invalidResult(state,events,'That enemy has already been snared in this encounter. No Technique was consumed.');
+  if(def.kind==='snare'&&state.combat.usedActions[`snared:${target.id}`])return invalidResult(state,events,'That enemy will not be snared twice in one fight. No Technique use was spent.');
   if(def.resource&&!spendActorResource(actor,def.resource))return invalidResult(state,events,'No uses remain.');
   markActionCost(actor,def.cost);
   const primary=CLASSES[actor.classId].primaryAbility,mod=abilityModifier(actor.abilities[def.ability||primary]);
   const expires=state.combat.round+1,sourceId=actor.id;
   const ward=(a)=>addCondition(a,{id:'intercept',name:'Interception',sourceId,expiresRound:expires,reduction:4+Math.floor(P.accuracyLevel(actor.level)/2),exposes:def.kind==='intercept'&&P.ensure(state.player).choices['5']==='control'});
   const guard=(a)=>addCondition(a,{id:'guarded',name:def.name,sourceId,expiresRound:expires});
-  const all=state.combat.actors.filter(a=>a.team==='party');let connected=false;
+  const all=state.combat.actors.filter(a=>a.team==='party'),standing=all.filter(a=>a.hp>0);let connected=false;
   // The original specialization skills were written for level 10; their dice and
   // flat amounts multiply with level (x2 from 20, x3 from 80).
   const n=specScale(actor),dice=f=>f.replace(/(\d+)d(\d+)/g,(_,c,d)=>`${Number(c)*n}d${d}`);
   switch(def.kind){
-    case 'intercept':ward(target);break;
-    case 'weaponControl':{const r=resolveWeaponAttack(state,actor,target,rng,events);connected=r.hit;if(r.hit&&target.hp>0)addCondition(target,{id:'mocked',name:'Off balance: next attack disadvantaged'});break;}
+    case 'intercept':ward(target);tellWard(state,events,[target]);break;
+    case 'weaponControl':{const r=resolveWeaponAttack(state,actor,target,rng,events);connected=r.hit;if(r.hit&&target.hp>0){addCondition(target,{id:'mocked',name:'Off balance: next attack disadvantaged'});tellState(state,events,[target],'mocked');}break;}
     case 'snare':{
       const r=rollAttack(state,actor,target,{name:def.name,attackBonus:spellAttackBonus(actor,'int',state)},rng,events);connected=r.hit;
-      if(r.hit){state.combat.usedActions[`snared:${target.id}`]=true;applyCombatDamage(state,target,chained(state,actor,target,damageRoll(rng,actor.level>=5?'3d6':'2d6',r.critical).total+P.stats(state.player).damage+Power.statDamage(actor,'int'),events),'force',events,def.name);if(target.hp>0)addCondition(target,{id:'stunned',name:'Snared: lose next action'});}break;
+      if(r.hit){state.combat.usedActions[`snared:${target.id}`]=true;applyCombatDamage(state,target,chained(state,actor,target,damageRoll(rng,actor.level>=5?'3d6':'2d6',r.critical).total+P.stats(state.player).damage+Power.statDamage(actor,'int'),events),'force',events,def.name);if(target.hp>0){addCondition(target,{id:'stunned',name:'Snared: lose next action'});tellState(state,events,[target],'stunned');}}break;
     }
-    case 'sanctuary':combatHeal(state,target,rollFormula(rng,'1d6').total+mod+Math.floor(P.accuracyLevel(actor.level)/2)+P.stats(state.player).healing,events,def.name);guard(target);if(P.ensure(state.player).choices['5']==='control')addCondition(target,{id:'packReady',name:'Sanctuary: next attack advantaged'});break;
-    case 'rally':for(const a of all.filter(a=>a.hp>0)){a.temporaryHp=Math.max(a.temporaryHp||0,3*n+mod);if(P.ensure(state.player).choices['5']==='control')addCondition(a,{id:'packReady',name:'Refined Rally: next attack advantaged'});}state.combat.rallyReady=P.ensure(state.player).choices['5']!=='control';break;
-    case 'bastion':for(const a of all.filter(a=>a.hp>0)){a.temporaryHp=Math.max(a.temporaryHp||0,8*n);ward(a);}break;
+    case 'sanctuary':combatHeal(state,target,rollFormula(rng,'1d6').total+mod+Math.floor(P.accuracyLevel(actor.level)/2)+P.stats(state.player).healing,events,def.name);guard(target);tellGuard(state,events,[target],actor);if(P.ensure(state.player).choices['5']==='control'){addCondition(target,{id:'packReady',name:'Sanctuary: next attack advantaged'});tellState(state,events,[target],'packReady');}break;
+    case 'rally':for(const a of all.filter(a=>a.hp>0)){a.temporaryHp=Math.max(a.temporaryHp||0,3*n+mod);if(P.ensure(state.player).choices['5']==='control')addCondition(a,{id:'packReady',name:'Refined Rally: next attack advantaged'});}state.combat.rallyReady=P.ensure(state.player).choices['5']!=='control';tellTemporaryHp(state,events,standing);if(state.combat.rallyReady)events.push({type:'condition',tone:'good',text:'The next attack by anyone in the party is likelier to hit.'});else tellState(state,events,standing,'packReady');break;
+    case 'bastion':for(const a of all.filter(a=>a.hp>0)){a.temporaryHp=Math.max(a.temporaryHp||0,8*n);ward(a);}tellTemporaryHp(state,events,standing);tellWard(state,events,standing);break;
     case 'precisionBurst':for(let n=0;n<Math.max(2,attacksPerAction(actor))&&target.hp>0;n++)resolveWeaponAttack(state,actor,target,rng,events,{advantage:true});break;
-    case 'shadow':actor.temporaryHp=Math.max(actor.temporaryHp||0,8*n);addCondition(actor,{id:'hidden',name:'Hidden'});addCondition(actor,{id:'shadowStrike',name:'Shadow strike: next hit +2d6'});break;
-    case 'sabotage':applyCombatDamage(state,target,rollFormula(rng,dice('3d6')).total+P.stats(state.player).damage+Power.statDamage(actor,def.ability||primary),actor.classId==='bard'?'psychic':'force',events,def.name);if(target.hp>0)addCondition(target,{id:'stunned',name:'Disabled: lose next action'});break;
+    case 'shadow':actor.temporaryHp=Math.max(actor.temporaryHp||0,8*n);addCondition(actor,{id:'hidden',name:'Hidden'});addCondition(actor,{id:'shadowStrike',name:'Shadow strike: next hit +2d6'});tellTemporaryHp(state,events,[actor]);tellState(state,events,[actor],'hidden');tellState(state,events,[actor],'shadowStrike');break;
+    case 'sabotage':applyCombatDamage(state,target,rollFormula(rng,dice('3d6')).total+P.stats(state.player).damage+Power.statDamage(actor,def.ability||primary),actor.classId==='bard'?'psychic':'force',events,def.name);if(target.hp>0){addCondition(target,{id:'stunned',name:'Disabled: lose next action'});tellState(state,events,[target],'stunned');}break;
     case 'nova':for(const foe of livingActors(state,'enemy')){const saved=savingThrow(state,foe,'dex',spellSaveDc(actor,primary),rng,events).success;const amount=rollFormula(rng,dice('4d6')).total+P.stats(state.player).damage+Power.statDamage(actor,def.ability||primary);applyCombatDamage(state,foe,saved?Math.floor(amount/2):amount,'fire',events,def.name);}break;
-    case 'timeWard':combatHeal(state,target,10*n+P.stats(state.player).healing,events,def.name);guard(target);if(actor.resources.technique)actor.resources.technique.current=Math.min(actor.resources.technique.max,actor.resources.technique.current+1);break;
-    case 'massHeal':for(const a of all){combatHeal(state,a,rollFormula(rng,dice('2d6')).total+mod+P.stats(state.player).healing,events,def.name);removeCondition(a,'poisoned');}break;
-    case 'banish':target.resistances=[];applyCombatDamage(state,target,rollFormula(rng,dice(target.tags?.includes('undead')?'6d6':'4d6')).total+P.stats(state.player).damage+Power.statDamage(actor,def.ability||primary),'radiant',events,def.name);break;
-    case 'pack':for(const a of all.filter(a=>a.hp>0)){a.temporaryHp=Math.max(a.temporaryHp||0,6);addCondition(a,{id:'packReady',name:'Pack Instinct: next attack advantaged'});}break;
+    case 'timeWard':{const had=actor.resources.technique?.current;combatHeal(state,target,10*n+P.stats(state.player).healing,events,def.name);guard(target);tellGuard(state,events,[target],actor);if(actor.resources.technique)actor.resources.technique.current=Math.min(actor.resources.technique.max,actor.resources.technique.current+1);tellRefresh(events,actor,'technique',had);break;}
+    case 'massHeal':for(const a of all){combatHeal(state,a,rollFormula(rng,dice('2d6')).total+mod+P.stats(state.player).healing,events,def.name);curePoison(a,events);}break;
+    case 'banish':if(target.resistances?.length)events.push({type:'condition',tone:'good',text:`${target.name} loses every resistance.`});target.resistances=[];applyCombatDamage(state,target,rollFormula(rng,dice(target.tags?.includes('undead')?'6d6':'4d6')).total+P.stats(state.player).damage+Power.statDamage(actor,def.ability||primary),'radiant',events,def.name);break;
+    case 'pack':for(const a of all.filter(a=>a.hp>0)){a.temporaryHp=Math.max(a.temporaryHp||0,6);addCondition(a,{id:'packReady',name:'Pack Instinct: next attack advantaged'});}tellTemporaryHp(state,events,standing);tellState(state,events,standing,'packReady');break;
   }
-  if(connected&&P.ensure(state.player).choices['5']==='control'&&target.hp>0)addCondition(target,{id:'guiding',name:'Exposed by Technique'});
+  if(connected&&P.ensure(state.player).choices['5']==='control'&&target.hp>0){addCondition(target,{id:'guiding',name:'Exposed by Technique'});tellState(state,events,[target],'guiding');}
   events.push({type:'feature',tone:'good',text:`${actor.name} uses ${def.name}. ${def.resource?`${actorResourceCurrent(actor,def.resource)} uses remain.`:''}`});
   return {ok:true,kind:'combat',outcomeText:`${actor.name} uses ${def.name}.`};
 }
@@ -782,7 +854,7 @@ function resolveClassAction(state, actor, actionDef, target, rng, events) {
     if (result.hit) {
       const damage = chained(state, actor, target, damageRoll(rng, actionDef.damage, result.critical).total+P.stats(state.player).damage+Power.statDamage(actor, actionDef.ability), events);
       applyCombatDamage(state, target, damage, actionDef.damageType, events, actionDef.name);
-      if (actionDef.onHit === "guiding" && target.hp > 0) addCondition(target, { id: "guiding", name: "Guiding Light" });
+      if (actionDef.onHit === "guiding" && target.hp > 0) { addCondition(target, { id: "guiding", name: "Guiding Light" }); tellState(state, events, [target], "guiding"); }
       if (actionDef.damageType === "fire" && target.hp > 0 && !target.resistances?.includes("fire")) { addCondition(target, { id: "burning", name: "Burning", rounds: 1, damage: Power.burnDamage(actor.level) }); events.push({ type: "condition", tone: "good", text: `${target.name} is Burning.` }); }
     }
     return { ok: true, outcomeText: `${actor.name} casts ${actionDef.name}.` };
@@ -808,7 +880,7 @@ function resolveClassAction(state, actor, actionDef, target, rng, events) {
     if (failed) {
       const amount = rollFormula(rng, actionDef.damage).total+P.stats(state.player).damage+Power.statDamage(actor, actionDef.ability);
       applyCombatDamage(state, target, amount, actionDef.damageType, events, actionDef.name);
-      if (actionDef.onFail === "mocked" && target.hp > 0) addCondition(target, { id: "mocked", name: "Mocked" });
+      if (actionDef.onFail === "mocked" && target.hp > 0) { addCondition(target, { id: "mocked", name: "Mocked" }); tellState(state, events, [target], "mocked"); }
     }
     return { ok: true, outcomeText: `${actor.name} uses ${actionDef.name}.` };
   }
@@ -821,10 +893,11 @@ function resolveClassAction(state, actor, actionDef, target, rng, events) {
       if (enemy.hp <= pool) {
         pool -= enemy.hp;
         addCondition(enemy, { id: "sleeping", name: "Magically Asleep" });
-        slept.push(enemy.name);
+        slept.push(enemy);
       }
     }
-    events.push({ type: "condition", tone: slept.length ? "good" : "neutral", text: slept.length ? `${slept.join(", ")} fell magically asleep.` : "The sleep magic was not strong enough to overcome any foe." });
+    if (slept.length) tellAll(state, events, slept, "fell magically asleep");
+    else events.push({ type: "condition", tone: "neutral", text: "The sleep magic was not strong enough to overcome any foe." });
     return { ok: true, outcomeText: `${actor.name} casts Sleep.` };
   }
   if (actionDef.kind === "hide") {
@@ -839,6 +912,7 @@ function resolveClassAction(state, actor, actionDef, target, rng, events) {
   }
   if (actionDef.kind === "disengage") {
     addCondition(actor, { id: "disengaged", name: "Disengaged", expiresRound: state.combat.round + 1 });
+    tellGuard(state, events, [actor], actor);
     return { ok: true, outcomeText: `${actor.name} withdraws behind a safer guard.` };
   }
   if (actionDef.kind === "guard") {
@@ -882,7 +956,7 @@ function combatUseItem(state, actor, itemId, targetId, rng, events) {
   if (item.usable.target === "ally" && target.team !== "party") return invalidResult(state, events, "Choose a party target.");
   if (item.usable.effect === "heal" && target.hp >= target.maxHp) return invalidResult(state, events, `${target.name} is already at full health.`);
   if (item.usable.effect === "cure" && !hasCondition(target, item.usable.condition) && hasCondition(target,"poisonWard")) return invalidResult(state, events, `${target.name} already has poison protection.`);
-  if(item.usable.effect === "healersKit" && (target.hp>0 || target.deathSaves.stable))return invalidResult(state,events,"A combat kit use only stabilizes an unconscious, unstable ally. Nothing was consumed.");
+  if(item.usable.effect === "healersKit" && (target.hp>0 || target.deathSaves.stable))return invalidResult(state,events,"In a fight the kit only steadies somebody who is down and still in danger. Nothing was used.");
   if (item.usable.effect === "holyWater" && !target.tags?.includes("undead")) return invalidResult(state, events, "Holy Water's combat damage only affects undead targets.");
   markActionCost(actor, cost);
   if (item.usable.effect === "heal") {
@@ -1094,9 +1168,15 @@ function useArcMove(state,actor,rng,events){
   return false;
 }
 
+// Whoever sleeps through a turn is named, so a quiet turn is never a riddle.
+function sleepsOn(actor,events){
+  if(!hasCondition(actor,'sleeping'))return false;
+  events.push({type:'condition',tone:'neutral',text:`${actor.name} is asleep and misses the turn.`});return true;
+}
+
 function processCompanionTurn(state, actor, rng, events) {
-  if(actor.hp<=0||hasCondition(actor,'sleeping'))return;
-  if(hasCondition(actor,'stunned')||hasCondition(actor,'surprised')){actor.actionUsed=true;events.push({type:'condition',tone:'neutral',text:`${actor.name} loses this action to a control effect.`});return;}
+  if(actor.hp<=0||sleepsOn(actor,events))return;
+  if(hasCondition(actor,'stunned')||hasCondition(actor,'surprised')){actor.actionUsed=true;events.push({type:'condition',tone:'neutral',text:`${actor.name} is ${hasCondition(actor,'stunned')?'stunned':'surprised'} and loses the turn.`});return;}
   if(useArcMove(state,actor,rng,events))return;
   const ordered=state.combat.order?.kind==='protect'?combatActor(state,state.combat.order.targetId):null;
   const lowest=companionLowTarget(state),threshold=actor.tactic==='aggressive'?0.22:actor.tactic==='protective'||actor.tactic==='support'?0.72:0.48;
@@ -1112,17 +1192,17 @@ function processCompanionTurn(state, actor, rng, events) {
   // A companion uses a worn item's skill the first time their bonus action is free
   // (after Healing Word and Second Wind), never on a foe it can't affect.
   for(const skill of actor.gearSkills||[]){if(actor.bonusUsed||!gearSkillReady(state,actor,skill))continue;const foe=skill.target==='self'?actor:livingActors(state,'enemy').filter(e=>skill.effect!=='burning'||!e.resistances?.includes('fire')).sort((a,b)=>b.hp-a.hp)[0];if(foe)useGearSkill(state,actor,skill,foe,events);}
-  if(ordered&&ordered.hp>0&&actor.tactic!=='aggressive'&&actor.aiRole!=='guardian')addCondition(ordered,{id:'guarded',name:`Covered by ${actor.name}`,sourceId:actor.id,expiresRound:state.combat.round+1});
+  if(ordered&&ordered.hp>0&&actor.tactic!=='aggressive'&&actor.aiRole!=='guardian'){addCondition(ordered,{id:'guarded',name:`Covered by ${actor.name}`,sourceId:actor.id,expiresRound:state.combat.round+1});events.push({type:'party',tone:'good',text:ordered.id===actor.id?`${actor.name} has +2 armour until the next turn.`:`${actor.name} covers ${ordered.name}: +2 armour until ${actor.name}'s next turn.`});}
   const hero=combatActor(state,'player');
   if(hero?.hp>0&&state.combat.objective&&(actor.tactic==='support'||state.combat.order?.kind==='cover')&&!hasCondition(hero,'covered')){
-    addCondition(hero,{id:'covered',name:`Objective help from ${actor.name}`});actor.actionUsed=true;events.push({type:'party',tone:'good',text:`${actor.name} covers the hero instead of attacking: advantage on the next objective check.`});return;
+    addCondition(hero,{id:'covered',name:`Help from ${actor.name}`});actor.actionUsed=true;events.push({type:'party',tone:'good',text:`${actor.name} covers the hero instead of attacking: advantage on the next roll for the task.`});return;
   }
   if(hero?.hp>0&&actor.tactic==='support'&&!hasCondition(hero,'inspired')){
-    addCondition(hero,{id:'inspired',name:`Tactical encouragement from ${actor.name}`});actor.actionUsed=true;events.push({type:'party',tone:'good',text:`${actor.name} supplies a d6 to the hero's next failed attack, objective check or save instead of attacking.`});return;
+    addCondition(hero,{id:'inspired',name:`Tactical encouragement from ${actor.name}`});actor.actionUsed=true;events.push({type:'party',tone:'good',text:`${actor.name} calls out to the hero instead of attacking: a d6 on top of the next attack, task roll or save that would fail.`});return;
   }
   const target=companionAttackTarget(state,actor);if(!target)return;
   if(actor.aiRole==='healer'&&actor.equippedFocus){
-    if(actor.tactic==='aggressive'&&actor.resources.guidingBolt>0){actor.resources.guidingBolt--;const r=rollAttack(state,actor,target,{name:'Guiding Bolt',attackBonus:spellAttackBonus(actor,'wis',state)},rng,events);if(r.hit){applyCombatDamage(state,target,chained(state,actor,target,damageRoll(rng,actor.level>=5?'4d6':'3d6',r.critical).total+Power.statDamage(actor,'wis'),events),'radiant',events,`${actor.name}'s Guiding Bolt`);if(target.hp>0)addCondition(target,{id:'guiding',name:'Guiding Light'});}}
+    if(actor.tactic==='aggressive'&&actor.resources.guidingBolt>0){actor.resources.guidingBolt--;const r=rollAttack(state,actor,target,{name:'Guiding Bolt',attackBonus:spellAttackBonus(actor,'wis',state)},rng,events);if(r.hit){applyCombatDamage(state,target,chained(state,actor,target,damageRoll(rng,actor.level>=5?'4d6':'3d6',r.critical).total+Power.statDamage(actor,'wis'),events),'radiant',events,`${actor.name}'s Guiding Bolt`);if(target.hp>0){addCondition(target,{id:'guiding',name:'Guiding Light'});tellState(state,events,[target],'guiding');}}}
     else{const saved=savingThrow(state,target,'dex',spellSaveDc(actor,'wis'),rng,events).success;if(!saved)applyCombatDamage(state,target,rollFormula(rng,actor.level>=5?'2d8':'1d8').total+Power.statDamage(actor,'wis'),'radiant',events,`${actor.name}'s Sacred Flame`);}
     actor.actionUsed=true;return;
   }
@@ -1133,13 +1213,13 @@ function processCompanionTurn(state, actor, rng, events) {
 function enemySaveAttack(state,actor,target,rng,events,profile){
   const ability=profile.save||'wis';const dc=profile.dc||8+proficiencyBonus(actor.level||2)+Math.max(1,abilityModifier(actor.abilities.cha||actor.abilities.wis));
   const saved=savingThrow(state,target,ability,dc,rng,events,profile.damageType==='poison'?'poison':'').success;
-  if(!saved){state.combat.damageSourceId=actor.id;applyCombatDamage(state,target,rollFormula(rng,profile.damage).total,profile.damageType||'psychic',events,profile.name);state.combat.damageSourceId=null;if(profile.condition&&target.hp>0)addCondition(target,{id:profile.condition,name:titleCase(profile.condition),rounds:1});}
+  if(!saved){state.combat.damageSourceId=actor.id;applyCombatDamage(state,target,rollFormula(rng,profile.damage).total,profile.damageType||'psychic',events,profile.name);state.combat.damageSourceId=null;if(profile.condition&&target.hp>0){addCondition(target,{id:profile.condition,name:titleCase(profile.condition),rounds:1});tellState(state,events,[target],profile.condition);}}
   return !saved;
 }
 
 function processEnemyTurn(state, actor, rng, events) {
-  if (actor.hp <= 0 || hasCondition(actor, "sleeping")) return;
-  if(hasCondition(actor,"stunned")){actor.actionUsed=true;events.push({type:"condition",tone:"neutral",text:`${actor.name} loses an action to a control effect.`});return;}
+  if (actor.hp <= 0 || sleepsOn(actor, events)) return;
+  if(hasCondition(actor,"stunned")){actor.actionUsed=true;events.push({type:"condition",tone:"neutral",text:`${actor.name} is stunned and loses the turn.`});return;}
   if (hasCondition(actor, "surprised")) {
     events.push({ type: "turn", tone: "good", text: `${actor.name} is surprised and loses the turn.` });
     actor.actionUsed = true;
@@ -1190,20 +1270,23 @@ function combatResolutionStatus(state,events=[]){
   if(!livingActors(state,'enemy').length)return 'victory';
   if(o&&state.combat.round>o.deadline&&!o.failed){
     o.failed=true;(state.world.progress[o.questId]||={}).setback=true;state.world.setbacks++;
-    events.push({type:'objective',tone:'warning',text:`The objective deadline passes. ${o.failText} Complete the objective or defeat the opposition to finish; retreat remains available.`});
+    events.push({type:'objective',tone:'warning',text:`Too late to stop it. ${o.failText} You can still finish the task, win the fight, or get away.`});
   }
   if(state.combat.round>40)return 'retreat';
   return null;
 }
 
+// How the latest fight ended, for the page that tells it: read once, by the move that ended it.
+let ended=null;
 function finishCombat(state,result,rng,events){
   const c=state.combat;if(!c)return;
   const encounter=ENCOUNTERS[c.encounterId];syncCombatBack(state);
   const name=c.name;state.combat=null;
+  ended={name,result:encounter.practice?'practice':result,kind:encounter.practice?'practice':encounter.bounty?'bounty':Special.of(encounter)?'special':'story',from:events.length};
   if(encounter.practice){
     const snapshot=state.world.practiceSnapshot;
     if(snapshot){state.player=deepClone(snapshot.player);state.party=deepClone(snapshot.party);delete state.world.practiceSnapshot;enterNode(state,snapshot.nodeId,events);}
-    events.push({type:'practice',tone:'neutral',text:`Practice ended (${result}). HP, resources, consumables and inventory were restored to the pre-practice snapshot. No XP or gold awarded.`});return;
+    events.push({type:'practice',tone:'neutral',text:`Practice is over. Everyone’s health, skills and supplies are as they were before.`});return;
   }
   // Effects with combat-only timing must never leak into later encounters.
   for(const a of G.actors(state))a.conditions=(a.conditions||[]).filter(x=>['poisoned','poisonWard','blessed','coating'].includes(x.id));
@@ -1224,12 +1307,12 @@ function finishCombat(state,result,rng,events){
     if(result==='retreat')W.recover(state,events,extensionApi());else enterNode(state,'defeat',events);
     return;
   }
-  for(const a of G.actors(state))if(a.hp<=0){a.hp=1;a.deathSaves={successes:0,failures:0,stable:false};events.push({type:'heal',tone:'good',text:`${a.name} is stabilised at 1 HP after the encounter.`});}
+  for(const a of G.actors(state))if(a.hp<=0){a.hp=1;a.deathSaves={successes:0,failures:0,stable:false};events.push({type:'heal',tone:'good',text:`${a.name} gets back up after the fight, with 1 HP.`});}
   if(encounter.questId){
     const qid=encounter.questId;
     state.story.flags[`method:${qid}`]=result==='objective'?'objective':'force';
     if(result==='setback'){(state.world.progress[qid]||={}).setback=true;state.world.setbacks++;}
-    const text=c.objective.failed&&result==='objective'?`${c.objective.name}: done, after the deadline. What the missed deadline cost still stands.`:c.objective.failed?`${c.objective.failText} The remaining opposition has now been resolved.`:result==='objective'?c.objective.successText:result==='setback'?c.objective.failText:`The opposition is defeated, and with nobody left to stop you the job is finished. ${c.objective.name}: done.`;
+    const text=c.objective.failed&&result==='objective'?`${c.objective.name}: done, but late. What the delay cost still stands.`:c.objective.failed?`${c.objective.failText} The fight itself is over.`:result==='objective'?c.objective.successText:result==='setback'?c.objective.failText:`The fight is won, and with nobody left to stop you the job is finished. ${c.objective.name}: done.`;
     events.push({type:'objective',tone:result==='setback'?'warning':'good',text});
     if(!state.story.flags[`won:${encounter.id}`]){W.awardBattleXp(state,qid,events,{awardXp});W.awardChapterBattleXp(state,qid,events,{awardXp},flagScale(state,encounter));}
     state.story.lastOutcome={kind:'combatVictory',title:name,text};
@@ -1259,7 +1342,7 @@ function advanceAutomaticTurns(state, rng, events) {
     startActorTurn(state, actor, rng, events);
     if (actor.id === "player") {
       actor.used.sneakAttackTurn = false;
-      if(hasCondition(actor,"stunned")||hasCondition(actor,"surprised")){actor.actionUsed=true;actor.bonusUsed=true;}
+      if(hasCondition(actor,"stunned")||hasCondition(actor,"surprised")){actor.actionUsed=true;actor.bonusUsed=true;events.push({type:"condition",tone:"bad",text:`${actor.name} is ${hasCondition(actor,"stunned")?"stunned":"surprised"} and loses this turn.`});}
       state.combat.awaitingPlayer = true;
       events.push({ type: "turn", tone: "neutral", text: `Round ${state.combat.round}: ${actor.name}'s turn.` });
       syncCombatBack(state);
@@ -1275,11 +1358,12 @@ function advanceAutomaticTurns(state, rng, events) {
 }
 
 function resolveCombatAction(state, action, rng, events) {
+  ended = null;
   const result = resolvePlayerCombatAction(state, action, rng, events);
   const status = state.combat?.active ? combatResolutionStatus(state,events) : null;
   if (status) finishCombat(state, status, rng, events);
   syncCombatBack(state);
-  return result;
+  return ended ? { ...result, fight: ended } : result;
 }
 
 function actionTargetOptions(state, targetKind) {
@@ -1312,7 +1396,7 @@ function combatActionView(state) {
       cost: "action",
       targetKind: "enemy",
       targets: actionTargetOptions(state, "enemy"),
-      description: `Attack ${formatSigned(actor.attack.attackBonus)} to hit; ${actor.attack.damageFormula} ${actor.attack.damageType} damage.${attacksPerAction(actor)===3?" Three strikes against the selected target; later strikes only if it survives.":attacksPerAction(actor)===2?" Two strikes against the selected target; second only if it survives.":""}`
+      description: `Attack ${formatSigned(actor.attack.attackBonus)} to hit; ${damageText(actor.attack.damageFormula)} ${actor.attack.damageType} damage.${attacksPerAction(actor)===3?" Three strikes against the selected target; later strikes only if it survives.":attacksPerAction(actor)===2?" Two strikes against the selected target; second only if it survives.":""}`
     });
     actions.push({ id: "defend", name: "Dodge", cost: "action", targetKind: "self", targets: actionTargetOptions(state, "self"), description: "Attacks against you have disadvantage until your next turn." });
   }
@@ -1357,18 +1441,18 @@ function combatActionView(state) {
   for(const [kind,name,targetKind]of [['focus','Order: Focus fire','enemy'],['protect','Order: Protect ally','ally'],['cover','Order: Cover objective','none']]){
     if(kind==='cover'&&!state.combat.objective)continue;
     // What each order makes the companions do, in the player's words. Orders are free and last until changed.
-    const what={focus:'Your companions all attack the enemy you pick, until you give a new order.',protect:'Your companions guard and heal the ally you pick first, until you give a new order.',cover:'Your companions help with the objective instead of attacking, so your next objective check has advantage.'}[kind];
+    const what={focus:'Your companions all attack the enemy you pick, until you give a new order.',protect:'Your companions guard and heal the ally you pick first, until you give a new order.',cover:'Your companions help with the task instead of attacking, so your next roll for it has advantage.'}[kind];
     actions.push({id:`order:${kind}`,name,cost:'free',targetKind,targets:actionTargetOptions(state,targetKind),description:`${what} Free: it does not use your action, and you can give one order a round. Without an order, each companion fights by their own tactic (set on the Party sheet).`,disabled:state.combat.orderRound===state.combat.round,disabledReason:'An order was already issued this round.'});
   }
   if(state.player.level>=7)for(const member of state.party.filter(m=>state.world.personal[m.id]?.rewarded)){
     const targetKind=member.id==='maren'?'ally':'enemy';const disabled=actor.bonusUsed||state.combat.comboUsed||actorResourceCurrent(actor,'technique')<1||combatActor(state,`companion:${member.id}`)?.hp<=0;
-    actions.push({id:`combo:${member.id}`,name:`Combine: ${member.name.replace(/^Sister /,'').split(' ')[0]}`,cost:'bonus',targetKind,targets:actionTargetOptions(state,targetKind),description:member.id==='maren'?'Heal 2d6 + level and cure poison. One Technique; one combination per encounter.':member.id==='orin'?'Orin attacks immediately with advantage; the party gains +2 AC for one round. One Technique; one combination per encounter.':'Nessa attacks immediately with advantage and exposes the target. One Technique; one combination per encounter.',disabled,disabledReason:'Requires a conscious companion, a bonus action, one Technique, and an unused encounter combination.'});
+    actions.push({id:`combo:${member.id}`,name:`Combine: ${member.name.replace(/^Sister /,'').split(' ')[0]}`,cost:'bonus',targetKind,targets:actionTargetOptions(state,targetKind),description:member.id==='maren'?'Heal 2d6 + level and cure poison. One Technique; one combination per fight.':member.id==='orin'?'Orin attacks immediately with advantage; the party gains +2 AC for one round. One Technique; one combination per fight.':'Nessa attacks immediately with advantage and exposes the target. One Technique; one combination per fight.',disabled,disabledReason:'Requires a conscious companion, a bonus action, one Technique, and an unused encounter combination.'});
   }
-  if(state.combat.objective&&['saboteur','lorekeeper'].includes(P.ensure(state.player).specialization))actions.push({id:'spec-objective',name:'Advancement: Unravel objective',cost:'action',targetKind:'none',targets:[],description:'Two objective progress without rolling; one Advancement use, once per fight.',disabled:actor.actionUsed||Boolean(state.combat.specObjectiveUsed)||actorResourceCurrent(actor,'advancement')<1,disabledReason:state.combat.specObjectiveUsed?'Already used this fight.':undefined});
+  if(state.combat.objective&&['saboteur','lorekeeper'].includes(P.ensure(state.player).specialization))actions.push({id:'spec-objective',name:'Unravel the task',cost:'action',targetKind:'none',targets:[],description:'Moves the task on two steps without a roll; one job skill use, once per fight.',disabled:actor.actionUsed||Boolean(state.combat.specObjectiveUsed)||actorResourceCurrent(actor,'advancement')<1,disabledReason:state.combat.specObjectiveUsed?'Already used this fight.':undefined});
   // Below the stair (Book Three) there is no town: a retreat falls back to the last safe ledge (src/world.js recover).
   const special=Boolean(ENCOUNTERS[state.combat.encounterId].special);
   const ledge=!ENCOUNTERS[state.combat.encounterId].practice&&!ENCOUNTERS[state.combat.encounterId].bounty&&!special&&W.atLedge(state);
-  actions.push({id:'retreat',name:special?'Fall back':ledge?'Fall back to the ledge':'Retreat to town',cost:'free',targetKind:'none',targets:[],description:special?'Break off the hunt and fall back to the chapter. Costs nothing but health; you can hunt it again.':ENCOUNTERS[state.combat.encounterId].practice?'End practice and restore the full pre-practice state.':ENCOUNTERS[state.combat.encounterId].bounty?'Give up the bounty and go home. Costs a tenth of your gold; XP and equipment are kept.':ledge?'Withdraw to the last safe ledge, rest there, then go back to this fight. Costs 25% of current gold; XP and equipment are kept.':'Withdraw and return to safety. Rescue costs 25% of current gold; XP and equipment are preserved. Retry after preparation.'});
+  actions.push({id:'retreat',name:special?'Fall back':ledge?'Fall back to the ledge':'Retreat to town',cost:'free',targetKind:'none',targets:[],description:special?'Break off the hunt and fall back to the chapter. Costs nothing but health; you can hunt it again.':ENCOUNTERS[state.combat.encounterId].practice?'End the practice. Everything is as it was before.':ENCOUNTERS[state.combat.encounterId].bounty?'Give up the bounty and go home. It costs a tenth of your gold. You keep everything else.':ledge?'You get away to the last safe ledge, and can come back to this fight after a rest. It costs a quarter of your gold. You keep everything else.':'You get away. It costs a quarter of your gold. You keep everything else, and the fight waits until you come back to it.'});
   actions.push({ id: "end-turn", name: "End Turn", cost: "free", targetKind: "none", description: "Resolve all companion and enemy turns until your next initiative." });
 
   for(const action of actions){

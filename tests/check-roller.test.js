@@ -111,8 +111,16 @@ test('the narrator is told which companion rolled', () => {
   const s = makeSandbox({ classId: 'wizard', level: 5 });
   const events = [{ type: 'roll', text: 'Orin rolled', roll: { actorId: 'orin', actor: 'Orin Stoneward' } }];
   assert.match(N.buildNarratorPrompt(s, E.buildView(s), { type: 'story-choice', choiceId: 'x' }, events), /Check rolled by: Orin Stoneward/);
-  s.lastNarration = 'The scene.';
-  assert.equal(N.deterministicFallback(s, E.buildView(s), { type: 'check-roller' }, []), 'The scene.');
+});
+
+test('switching who rolls answers beside the switch and leaves the page being read alone', () => {
+  const N = require('../src/narrator');
+  let s = makeSandbox({ classId: 'wizard', level: 5 }); s.lastNarration = 'The scene.';
+  for (const [roller, answer] of [['hero', /You roll every story check yourself/], ['best', /Whoever is best at a story check rolls it/]]) {
+    const action = { type: 'check-roller', roller }, out = E.resolveAction(s, action); s = out.state;
+    const told = N.deterministicFallback(s, E.buildView(s), action, out.events);
+    assert.match(told, answer); assert.equal(N.isReceipt(action), true); assert.equal(N.pageText(s, action, told), 'The scene.');
+  }
 });
 
 test('the toggle is offered only while a companion could roll', () => {

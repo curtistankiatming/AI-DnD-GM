@@ -30,7 +30,7 @@ test('a chapter fight won by defeating everyone tells the objective as done, in 
   const r = E.resolveAction(s, { type: 'combat', actionId: 'weapon-attack', targetId: target }, high);
   assert.equal(r.result.ok, true, r.result.error);
   const told = r.events.map((e) => e.text || '').join(' ');
-  assert.match(told, /The opposition is defeated, and with nobody left to stop you the job is finished\. Release the wagon drivers: done\./);
+  assert.match(told, /The fight is won, and with nobody left to stop you the job is finished\. Release the wagon drivers: done\./);
   assert.doesNotMatch(told, /secures release/);
 });
 

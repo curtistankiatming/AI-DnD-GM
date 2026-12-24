@@ -103,7 +103,7 @@ test('narration failure after a confirmed action preserves its committed result'
   const exact=Chat.options(s).find(x=>x.id==='courier:aid');s=(await Chat.resolveChat(s,{text:exact.label})).state;
   const provider={config:async()=>Profiles.normalize({enabled:true,model:'mock'}),complete:async()=>{throw new Error('fixture connection failure');}};
   const out=await Chat.resolveChat(s,{confirm:true},provider);
-  assert.equal(out.result.ok,true);assert.equal(out.state.player.xp,40);assert.match(out.narration.text,/already committed/);
+  assert.equal(out.result.ok,true);assert.equal(out.state.player.xp,40);assert.match(out.narration.text,/The courier goes free/);assert.doesNotMatch(out.narration.text+out.state.lastNarration,/fixture connection failure/);assert.equal(out.narration.source,'deterministic-fallback');
 });
 test('coordinator coalesces duplicate requests and prevents replay with changed content',async()=>{
   let calls=0;const provider={config:async()=>Profiles.normalize({enabled:true,model:'mock'}),complete:async()=>{calls++;await new Promise(r=>setTimeout(r,10));return {text:JSON.stringify({kind:'clarify',optionId:'',reply:'Which target?'})};}};

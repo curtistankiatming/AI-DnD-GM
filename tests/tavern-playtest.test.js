@@ -5,7 +5,7 @@
 // fill passages with a companion staying silent.
 const test = require('node:test'), assert = require('node:assert/strict');
 const E = require('../src/engine'), P = require('../src/progression'), W = require('../src/world'), Roster = require('../src/roster'), Tavern = require('../src/tavern');
-const fs = require('node:fs'), path = require('node:path');
+const { openPage } = require('./helpers-page');
 
 function nightOfTheOath(offer) {
   const s = E.createNewGame({ name: 'Pell', classId: 'fighter' });
@@ -33,15 +33,20 @@ test('a hire card names the kind of fighter and the fee in gold at the hero\'s l
   }
 });
 
-test('a hire on the party screen is marked as hired, not as owing a personal quest', () => {
+test('a hire on the party screen is marked as hired, not as owing a personal quest', async () => {
   const s = nightOfTheOath(['dov', 'agna']);
   const r = E.resolveAction(s, { type: 'story-choice', choiceId: 'hire-dov' }, () => 0.5);
   assert.equal(r.result.ok, true, r.result.error);
   const party = E.buildView(r.state).party;
   assert.equal(party.find((m) => m.id === 'dov').hired, true);
   assert.equal(party.find((m) => m.id === 'orin').hired, false);
-  const ui = fs.readFileSync(path.join(__dirname, '../public/expedition.js'), 'utf8');
-  assert.match(ui, /member\.hired\?'Hired at the tavern':'Personal quest unresolved'/);
+  // On the town's companions page and on the party page: Orin has a request of his own, the hire has none.
+  const back = r.state; back.story.nodeId = 'town-highpass'; const page = await openPage({ game: back });
+  await page.tab('prepare'); await page.press(/^Companions/);
+  assert.match(page.text('[data-row=with-dov]'), /Hired at a tavern night/); assert.equal(page.names('[data-row=with-dov]').some((n) => /Talk with|Watchful|Decisive/.test(n)), false);
+  assert.doesNotMatch(page.text('[data-row=with-orin]'), /Hired/);
+  await page.tab('party'); await page.press(page.$('#party-orin')); assert.ok(page.$('[data-row=personal-orin]'));
+  await page.press(page.$('#party-dov')); assert.equal(page.$('[data-row=personal-dov]'), null); assert.doesNotMatch(page.text('#party-dov'), /wants to talk/i);
 });
 
 test('the AI is told to leave an idle companion out rather than have them say nothing', () => {

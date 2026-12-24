@@ -101,7 +101,7 @@ test('the relief convoy describes this hero’s own mastery, not abilities they 
     s = act(s, { type: 'story-choice', choiceId: 'advance' }).state;
     const mastery = P.JOBS[cls].mastery.name;
     assert.match(said(s), new RegExp(mastery), cls);
-    assert.doesNotMatch(said(s), /careful approach or a direct crossing/);
+    assert.doesNotMatch(said(s), /take the way ahead with care, or go straight through/);
     for (const other of ['Battle Surge', 'Vanishing Step', 'Arcane Barrier', 'Divine Aegis', 'Volley', 'Song of Rest'].filter((m) => m !== mastery)) assert.doesNotMatch(said(s), new RegExp(other), cls);
   }
 });
@@ -133,7 +133,7 @@ test('Maren carries a named letter out of the archive and delivers it when her s
   s = act(s, { type: 'personal', companionId: 'maren' }).state;
   const r = act(s, { type: 'resolve-personal', companionId: 'maren', choice: 'watchful' });
   assert.match(r.result.outcomeText, /Hesper Moss reads her brother’s letter/);
-  assert.match(r.result.outcomeText, /Watchful: \+1 AC/);
+  assert.match(r.result.outcomeText, /Watchful: \+1 armour/);
 });
 
 test('the Single Voice has a speaker at the beacon', () => {
@@ -148,7 +148,7 @@ test('finishing the last written chapter says the written story is complete and 
   // Book One now hands over to Book Two, not to the AI storyteller.
   assert.equal(r.state.story.flags[Book.FINISHED], undefined);
   assert.ok(r.events.some((e) => e.text === Book.bookEnd('aftermath')));
-  assert.match(Book.bookEnd('aftermath'), /Book One, The Bell Beneath Briarwatch, is complete\. Book Two, The Council of Small Voices, begins\. Its first chapter, The Chair Problem, is on the expedition board in Highpass Watch\./);
+  assert.match(Book.bookEnd('aftermath'), /Book One, The Bell Beneath Briarwatch, is complete\. Book Two, The Council of Small Voices, begins\. Its first chapter, The Chair Problem, is on the notice board in Highpass Watch\./);
   assert.doesNotMatch(JSON.stringify(QUESTS.aftermath.decisions), /This season/);
   const text = deterministicFallback(r.state, r.view, { type: 'story-choice' }, r.events);
   assert.match(text, /Book Two, The Council of Small Voices, begins/);
@@ -165,7 +165,7 @@ test('commissioning an adventure reports the new adventure, not the previous mes
   s = act(s, { type: 'town-service', serviceId: 'civic-rest' }).state;
   const r = act(s, { type: 'director-commission', draft: draft() });
   const text = deterministicFallback(r.state, r.view, { type: 'director-commission' }, r.events);
-  assert.match(text, /New adventure on the expedition board: The Salt Choir/);
+  assert.match(text, /New adventure on the notice board: The Salt Choir/);
   assert.doesNotMatch(text, /Civic lodging/);
 });
 

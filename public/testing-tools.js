@@ -1,85 +1,66 @@
-/* Public-playtest controls are bundled only into the offline edition. */
+"use strict";
+/* Only in the single-file edition (scripts/build-public.js puts it in): backups to a file, and tools for testers.
+ * It draws nothing by itself. Settings asks for files() and panel() whenever it is drawn. The title page has its own
+ * buttons for opening a backup and starting a practice hero (title.js). */
 (function () {
-  'use strict';
-  const client = window.BriarwatchOffline;
+  const G = window.Game, client = window.BriarwatchOffline;
   if (!client) return;
-  function el(tag, text) { const n = document.createElement(tag); if (text) n.textContent = text; return n; }
-  function button(text, fn) { const b = el('button', text); b.type = 'button'; b.className = 'btn btn-secondary btn-small'; b.addEventListener('click', fn); return b; }
-  function download(name, text, type = 'application/json') {
-    const url = URL.createObjectURL(new Blob([text], { type }));
-    const a = el('a'); a.href = url; a.download = name; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const LIMIT = 1024 * 1024; // the most a backup can hold (src/public-preview.js)
+  let forgetful = false; // the browser refused to keep a save
+  let level = "5", place = "town";
+
+  const practice = () => state?.publicTest?.mode === "sandbox";
+  function download(name, text) {
+    const url = URL.createObjectURL(new Blob([text], { type: "application/json" })), link = h("a", { href: url, download: name });
+    link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  function exportCurrent() {
-    if (!state) { toast('Start or load a campaign first.', 'warning'); return; }
-    download(`${state.publicTest?.mode === 'sandbox' ? 'sandbox-' : ''}briarwatch-save.json`, client.exportText(state));
+  function saveFile() {
+    download(`${practice() ? "sandbox-" : ""}briarwatch-save.json`, client.exportText(state));
+    G.receipt("Saved to your downloads. Open it here, or from the title page, to go on from this moment.", "good"); G.render();
   }
-  function diagnostic() {
-    const report = { build: client.build, mode: state?.publicTest?.mode || 'no-campaign', class: state?.player.classId,
-      level: state?.player.level, scene: view?.scene.id, browser: navigator.userAgent,
-      limitations: 'Build data only: no name, dialogue history, save or credentials included.' };
-    download('briarwatch-test-report.json', JSON.stringify(report, null, 2));
+  async function openFile(event) {
+    const box = event.target, file = box.files[0];
+    try {
+      if (busy || !file) return;
+      if (file.size > LIMIT) throw new Error("That file is too big to be a Briarwatch backup.");
+      const text = await file.text(); let payload;
+      try { payload = client.importText(text); } catch { throw new Error("That is not a Briarwatch backup this version can open. Nothing was changed."); }
+      if (await G.session.replace(async () => payload, { label: "opening a backup" })) G.toast("Backup opened. Your other saved games are untouched.", "good");
+    } catch (error) { G.toast(error.message, "bad"); }
+    finally { box.value = ""; }
   }
-  const notes = [];
-  const inputs = [];
-  function makePanel(parent, setupPanel) {
-    const panel = el('section'); panel.className = 'preview-notice';
-    panel.append(el('strong', `PUBLIC PLAYTEST · ${client.build.version} · ${client.build.sourceSha256.slice(0, 12)}`));
-    panel.append(el('p', 'Unfinished game · Written story to level 20 · Deterministic narration · Runs in your browser, with no AI account or shared server.'));
-    const status = el('p', 'Normal campaign. Browser saves belong to this browser profile, not an online account. Export a backup before updating.');
-    status.className = 'preview-status'; notes.push(status); panel.append(status);
-    const tools = el('div'); tools.className = 'preview-tools';
-    tools.append(button('Export current save', exportCurrent));
-    const input = el('input'); input.type = 'file'; input.accept = '.json,application/json'; input.hidden = true; inputs.push(input);
-    input.addEventListener('change', async () => {
-      try {
-        if (busy || !input.files[0]) return;
-        if (input.files[0].size > 1024 * 1024) throw new Error('Save imports must be smaller than 1 MiB.');
-        const payload = client.importText(await input.files[0].text());
-        const applied = await sessionUI.replace(async () => payload, {label: 'importing a saved campaign'});
-        if (applied) toast('Save imported. Quick Save uses a new named destination; existing saves are untouched.', 'good');
-      } catch (error) { toast(error.message, 'bad'); }
-      finally { input.value = ''; }
-    });
-    tools.append(button('Import save', () => input.click()), input);
-    tools.append(button('Resume autosave', () => loadGame('autosave')));
-    tools.append(button('Export bug report', diagnostic));
-    const link = el('a', 'Report a bug on GitHub'); link.href = 'https://github.com/curtistankiatming/AI-DnD-GM/issues/new?template=playtest.yml'; link.target = '_blank'; link.rel = 'noopener noreferrer'; tools.append(link);
-    panel.append(tools);
-    const details = el('details'); details.append(el('summary', 'Sandbox checkpoints — test later stages without grinding'));
-    details.append(el('p', 'Creates a separate, labelled test character with granted XP, 400 gold, supplies and prerequisite story flags. Not natural progression. Original saves stay untouched. Higher-level scenarios raise the selected level to their minimum.'));
-    const controls = el('div'); controls.className = 'preview-tools';
-    const level = el('select'); level.setAttribute('aria-label', 'Sandbox level');
-    for (let n = 1; n <= 10; n++) { const o = el('option', `Level ${n}`); o.value = n; level.append(o); } level.value = '5';
-    const scenario = el('select'); scenario.setAttribute('aria-label', 'Sandbox scenario');
-    const town = el('option', 'Town / supplies / practice'); town.value = 'town'; scenario.append(town);
-    for (const s of client.scenarios) { const o = el('option', `${s.name} (level ${s.level}+)`); o.value = s.id; scenario.append(o); }
-    controls.append(level, scenario, button('Start sandbox', async () => {
-      if (busy) return;
-      await sessionUI.replace(async () => {
-        const { response, payload } = await api('/api/test/start', { method: 'POST', body: JSON.stringify({ classId: setupPanel ? setup.classId : state?.player.classId || setup.classId, level: Number(level.value), questId: scenario.value }) });
-        if (!response.ok) throw new Error(payload.error || 'Sandbox creation failed.');
-        return payload;
-      }, {label: 'switching to a sandbox character'});
-    }));
-    details.append(controls); panel.append(details);
-    panel.append(el('p', 'Alpha foundation: companion recovery corrected; the chat side story is bounded. Recurring expedition structure and no live AI narrator in this offline edition remain limitations. Clearing browser data can erase local saves; file:// storage varies by browser.'));
-    parent.prepend(panel);
+  // Facts about this build and this moment only: no name, no story, no save.
+  function report() {
+    const facts = { build: client.build, mode: state?.publicTest?.mode || "no-campaign", class: state?.player.classId, level: state?.player.level, scene: view?.scene.id, browser: navigator.userAgent, limitations: "Build data only: no name, dialogue history, save or credentials included." };
+    download("briarwatch-test-report.json", JSON.stringify(facts, null, 2));
+    G.receipt("Saved to your downloads. It holds no names and nothing from your story.", "good"); G.render();
   }
-  makePanel(document.querySelector('.setup-card'), true);
-  makePanel(document.querySelector('.app-shell'), false);
-  const originalIngest = ingestPayload;
-  let warnedStorage = false;
-  ingestPayload = function (payload, options) {
-    originalIngest(payload, options);
-    if (payload.state) dom.gameLayout.classList.remove('is-hidden');
-    const sandbox = state?.publicTest?.mode === 'sandbox';
-    for (const note of notes) note.textContent = sandbox
-      ? `SANDBOX · Granted level ${state.publicTest.grantedLevel} / ${state.publicTest.scenario}. Saves are separated from normal campaigns. These outcomes are not evidence of earned progression.`
-      : 'Normal campaign · Autosaved in this browser profile when storage is available. Export a backup before updating.';
-    if (payload.storageWarning) {
-      for (const note of notes) note.textContent += ' STORAGE UNAVAILABLE: export your save to keep progress.';
-      if (!warnedStorage) { warnedStorage = true; toast(payload.storageWarning, 'warning'); }
-    }
-  };
+  const begin = () => void G.session.replace(async () => {
+    const { response, payload } = await api("/api/test/start", { method: "POST", body: JSON.stringify({ classId: state.player.classId, level: Number(level), questId: place }) });
+    if (!response.ok) throw new Error(payload.error || "The practice hero could not be made. Nothing was changed.");
+    return payload;
+  }, { label: "starting a practice hero" });
+
+  const files = () => h("div.stack", { key: "backup", data: { row: "backup" } }, h("h4", "A backup file"),
+    h("p", { class: forgetful ? "warn" : "" }, forgetful ? "This browser can’t keep your game. Save a backup file before you close the page." : "Clearing your browser’s data deletes your saved games. A backup file is yours to keep, and it opens in a newer version of the game too."),
+    h("div.line-up", button("Save a backup file", saveFile, { id: "exportSaveBtn" }), button("Open a backup file", () => byId("backupFile").click(), { id: "importSaveBtn" }), h("input#backupFile", { type: "file", accept: ".json,application/json", hidden: true, onchange: openFile })));
+
+  const panel = () => h("div.stack#offlineTools", { data: { row: "testing" } },
+    h("p", `This is an unfinished test version, ${client.build.version}, build ${String(client.build.sourceSha256 || "").slice(0, 12)}. Tell us what breaks.`),
+    practice() ? h("p", h("strong", `${state.player.name} is a practice hero. `), `Level ${state.publicTest.grantedLevel} was given, not earned, so fights here say little about the real game. Practice heroes are kept apart from your saved games.`) : null,
+    h("div.line-up", button("Save a test report", report, { id: "testReportBtn" }), h("a", { href: "https://github.com/curtistankiatming/AI-DnD-GM/issues/new?template=playtest.yml", target: "_blank", rel: "noopener noreferrer" }, "Report a problem on GitHub")),
+    h("details.gm-more", { key: "practice" }, h("summary", "Try a later part of the story"), h("div.stack",
+      h("p", "Makes a practice hero of your class, with 400 gold and supplies. Your own saved games are not touched. A chapter that needs a higher level raises the hero to it."),
+      h("div.line-up.practice-fields",
+        h("label.field", "Level", h("select#practiceLevelHere", { value: level, onchange: (e) => { level = e.target.value; } }, Array.from({ length: 10 }, (_, i) => h("option", { value: String(i + 1) }, String(i + 1))))),
+        h("label.field", "Where", h("select#practicePlaceHere", { value: place, onchange: (e) => { place = e.target.value; } }, h("option", { value: "town" }, "In town"), client.scenarios.map((s) => h("option", { value: s.id }, `${s.name}, from level ${s.level}`))))),
+      h("div", button("Start the practice hero", begin, { id: "practiceStartBtn" })))));
+
+  // Every move is saved in the browser. When it refuses, say so once, loudly, and keep it on the settings page.
+  document.addEventListener("briarwatch:payload", (event) => {
+    if (!event.detail.storageWarning) return;
+    if (!forgetful) G.toast("This browser can’t keep your game. Save a backup file from Settings before you close the page.", "warn");
+    forgetful = true;
+  });
+  window.BriarwatchBackup = { files, panel, forgetful: () => forgetful };
 })();

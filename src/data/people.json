@@ -1,0 +1,220 @@
+{
+  "_note": "The people the party has really met, for the journal's page about people (src/journal.js). 'met' lists the ways of having met them, and one is enough: 'done' is a finished chapter, 'seen' a page where a choice was made ('page' or 'page>choice'), 'when' the story's own conditions (lineApplies in src/expansion.js). Of the 'lines' the first one that applies is told, so the latest state of things stands first and the last line needs no condition. 'book' marks what belongs to Book Three or Four: it is told only while that book is open to the player. Every fact here is told on a page of the story that the condition makes sure was read. Write to the player ('you'), in one or two short sentences.",
+  "people": [
+    {"id": "aveline", "name": "Reeve Aveline", "where": "Briarwatch", "met": [{"done": "bell"}, {"seen": "briarwatch-square"}], "lines": [
+      {"done": "chairs", "text": "Briarwatch's reeve, and its voice on the council. She carries the whole village in her satchel, on lists, and has not slept properly since the bell went quiet."},
+      {"done": "road", "text": "The reeve of Briarwatch. She sent you to bring back three wagons of seed, and to bring Jory back first."},
+      {"done": "bell", "text": "The reeve of Briarwatch. She paid you for the bell, and spoke for you to the road wardens."},
+      {"text": "The reeve of Briarwatch. While the bell is silent she counts shuttered windows, one household at a time."}
+    ]},
+    {"id": "dera", "name": "Smith Dera", "where": "Briarwatch", "met": [{"done": "southroad"}, {"seen": "dera-forge"}], "lines": [
+      {"book": 4, "done": "b4-ballad", "when": {"flag": "b3_gave_forge"}, "text": "You gave away your memory of her forge. So every time you come in, she shows you again which side of the fire is the hot side."},
+      {"done": "southroad", "text": "The smith of Briarwatch. She has your gear on the bench before you have finished saying hello, and takes her payment in news."},
+      {"seen": "dera-forge>keep-lit", "text": "The smith of Briarwatch. You asked her to keep the forge lit, so that somebody would look unafraid."},
+      {"text": "The smith of Briarwatch. While the bell was silent, hers was the only lit doorway on the square."}
+    ]},
+    {"id": "tovin", "name": "Tovin", "where": "Briarwatch", "met": [{"done": "southroad"}, {"seen": "tovin-infirmary"}], "lines": [
+      {"done": "southroad", "when": {"flag": "tovinFrightened"}, "text": "Briarwatch's bell-keeper, back at the tower with an apprentice to teach. You pressed him hard when he was hurt, and he remembers it."},
+      {"done": "southroad", "text": "Briarwatch's bell-keeper, back at the tower with an apprentice. He teaches the boy to breathe first."},
+      {"when": {"flag": "tovinFrightened"}, "text": "Briarwatch's bell-keeper. You pressed him for the verse while he lay hurt, and he gave it to you with his face to the wall."},
+      {"seen": "tovin-infirmary>calm-tovin", "when": {"clue": "hushed-verse"}, "text": "Briarwatch's bell-keeper. You let him set the pace, and he told you the verse that opens the old shrine."},
+      {"text": "Briarwatch's bell-keeper. He came out of the wood with a wound in his shoulder, and he still hears the bell ringing."}
+    ]},
+    {"id": "lysa", "name": "Lysa", "where": "The Briarwood", "met": [{"when": {"anyFlag": ["lysaSpared", "lysaGone"]}}], "lines": [
+      {"book": 3, "done": "b3-rite", "when": {"flag": "b2:lysa_turned"}, "where": "Highpass", "text": "The cult's lookout, whom you spared in the Briarwood. You met her again under Highpass, guiding thieves to Sable's rite. They had told her it was only books."},
+      {"when": {"flag": "b2:lysa_turned"}, "where": "Merrowgate", "text": "The cult's lookout, whom you spared in the Briarwood. She works for the Lantern Guild now, and told you where to look for Iona because you had let her live."},
+      {"done": "bell", "when": {"flag": "lysaSpared"}, "text": "A lookout for Sable's cult. You stopped for her when she lay wounded, and she lived to testify against it."},
+      {"when": {"flag": "lysaSpared"}, "text": "A lookout for Sable's cult. You stopped for her when she lay wounded, and let her go."},
+      {"when": {"flag": "sableHandSign"}, "text": "A lookout for Sable's cult. You threatened her, she gave you his hand-sign, and she crawled away."},
+      {"text": "A lookout for Sable's cult. She called your bluff and got away into the trees."}
+    ]},
+    {"id": "sable", "name": "Warden Sable", "where": "Highpass", "met": [{"done": "bell"}, {"seen": "bell-vault"}], "lines": [
+      {"book": 4, "done": "b4-gatehouse", "when": {"flag": "b4_sable_taught"}, "text": "The warden who bound Aster Vey. He alone knew both notes of the Parting Bell, and you had him teach them to you."},
+      {"book": 4, "done": "b4-gatehouse", "when": {"flag": "b4_sable_ailith"}, "text": "The warden who bound Aster Vey. He alone knew both notes of the Parting Bell, and you let him go to Ailith with them."},
+      {"book": 4, "done": "b4-gatehouse", "when": {"flag": "b4_sable_silent"}, "text": "The warden who bound Aster Vey. He alone knew both notes of the Parting Bell, and you left them with him."},
+      {"book": 3, "done": "b3-seal", "when": {"flag": "b3_sable_cast"}, "text": "The warden who bound Aster Vey. He asked to be cast, you let him, and now he is the bell in the gatehouse yard."},
+      {"book": 3, "done": "b3-seal", "when": {"flag": "b3_sable_lives"}, "text": "The warden who bound Aster Vey. He asked to be cast into a bell. You refused, so he has to live with it, in a cell full of books."},
+      {"book": 3, "done": "b3-rite", "text": "The warden who bound Aster Vey. He sits in a cell full of books. He has sent his rite to Vell, and still has every word of it in his head."},
+      {"done": "bell", "when": {"flag": "cultDefects"}, "text": "The warden who bound the spirit in Briarwatch's bell. You turned his own followers against him, and he went to Highpass in chains."},
+      {"done": "bell", "text": "The warden who bound the spirit in Briarwatch's bell. You beat him in the vault, and he went to Highpass in chains."},
+      {"where": "Under Briarwatch", "text": "Briarwatch's own warden. He has bound the spirit in the bell, and says he is keeping the village alive."}
+    ]},
+    {"id": "aster", "name": "Aster Vey", "where": "Briarwatch", "met": [{"done": "cinderfold"}, {"done": "bell", "when": {"flag": "spiritFreed"}}], "lines": [
+      {"book": 3, "done": "b3-greatbell", "when": {"flag": "b3_bell_aster"}, "where": "Vell", "text": "Once the voice in Briarwatch's bell. You let her take the great bell of Vell, the first one she ever chose for herself."},
+      {"book": 4, "done": "b4-quietnight", "when": {"flag": "b4_voice_rests"}, "text": "The voice in Briarwatch's bell. You asked her whether she would like to rest, and she said yes, after one more harvest."},
+      {"done": "cinderfold", "when": {"flag": "wards_seat"}, "text": "The voice in Briarwatch's bell. You promised her that you would ask the council for a seat for the wards."},
+      {"done": "cinderfold", "when": {"flag": "wards_wait"}, "text": "The voice in Briarwatch's bell. She asked for a seat for the wards, and you told her the council was not ready."},
+      {"done": "cinderfold", "text": "The voice in Briarwatch's bell. She can step through into a smaller bell, to keep you company."},
+      {"text": "The spirit in Briarwatch's bell. You freed her from Sable's binding, and she went back to the ward because she chose to."}
+    ]},
+    {"id": "jory", "name": "Jory Tanner", "where": "The Ashford road", "met": [{"done": "road"}, {"seen": "q-road-approach>careful", "when": {"flag": "approach:road"}}], "lines": [
+      {"when": {"flag": "road_restitution"}, "text": "A seed driver whose family farms the Ashford road. You counted the toll money back out to the drivers, and he told everyone in three villages."},
+      {"done": "road", "text": "A seed driver whose family farms the Ashford road. You got him and his wagons away from Venn's tollhouse, and home to his boy Wat."},
+      {"text": "A seed driver. You found him tied up in Venn's yard, and he looked at you as if you were late for supper."}
+    ]},
+    {"id": "ilka", "name": "Ilka", "where": "Fenmere", "met": [{"done": "marsh"}], "lines": [
+      {"done": "fenmere", "when": {"flag": "fen_build_above"}, "text": "Fenmere's young ward-keeper. She rang all night, until the mist took a verse out of her head and the lower village went under. You helped them build again on the rise."},
+      {"done": "fenmere", "text": "Fenmere's young ward-keeper. She rang all night, until the mist took a verse out of her head and the lower village went under."},
+      {"text": "Fenmere's young ward-keeper. She stood between two angry banks with one small bell until you came."}
+    ]},
+    {"id": "hal", "name": "Lieutenant Hal", "where": "Ashford Crossing", "met": [{"done": "bridge"}], "lines": [
+      {"when": {"flag": "south_hal_council"}, "where": "The south road", "text": "Orin's old comrade. You asked her company to keep the roads for the council, and she took it on your word."},
+      {"when": {"flag": "south_hal_guild"}, "where": "The south road", "text": "Orin's old comrade. You told her to take the guild's contract, because her people needed paying now."},
+      {"when": {"flag": "bridge_amnesty"}, "text": "The officer with orders to blow the bridge at Ashford, and Orin's old comrade. Her crew hung the cables they had cut again instead of standing trial, because you asked for it."},
+      {"text": "The officer with orders to blow the bridge at Ashford, and Orin's old comrade."}
+    ]},
+    {"id": "sorrel", "name": "Captain Sorrel", "where": "Highpass", "met": [{"done": "chairs"}, {"seen": "q-signal-start>talk-sorrel"}], "lines": [
+      {"book": 4, "done": "b4-walker", "text": "She commands Highpass, with never enough beds. She opened the upper gate to Rue herself, and did not ask the council first."},
+      {"text": "She commands Highpass. There are always more refugees than beds, and she has always done the sum twice."}
+    ]},
+    {"id": "wren", "name": "Wren", "where": "Cinder Fold", "met": [{"done": "signal"}], "lines": [
+      {"book": 3, "done": "b3-wren", "when": {"flag": "b3_wren_cast"}, "text": "She kept the forge-signal at Cinder Fold. She chose to go into the tenth bell, and you would not stand in her way."},
+      {"book": 3, "done": "b3-wren", "when": {"flag": "b3_wren_refused"}, "text": "She keeps the forge-signal at Cinder Fold. She had chosen to be cast, the miners had voted yes, and you would not let them."},
+      {"book": 3, "done": "b3-wren", "when": {"flag": "b3_wren_waits"}, "text": "She keeps the forge-signal at Cinder Fold. She had chosen to be cast. You asked her for one season, and she gave it to you."},
+      {"done": "cinderfold", "text": "You pulled her out from under the signal arm at Highpass. Now she keeps the forge-signal at Cinder Fold, with a bad leg and a stick."},
+      {"where": "Highpass", "text": "She kept the Highpass signal tower for twenty years. You found her pinned under the signal arm, still giving orders."}
+    ]},
+    {"id": "bek", "name": "Bek", "where": "The Glasswind", "met": [{"done": "summit"}], "lines": [
+      {"text": "A courier, seventeen. He carried the keystone for a week, and sat on it so that nobody could take it, until he could hand it to you."}
+    ]},
+    {"id": "rook", "name": "Magistrate Rook", "where": "Tallowmarket", "met": [{"done": "breach"}], "lines": [
+      {"when": {"flag": "district_consent"}, "text": "The Voice spoke with her mouth in the quiet district. She asked when a ward may overrule its people, and you said: only with its keeper's word and theirs."},
+      {"when": {"flag": "district_oversight"}, "text": "The Voice spoke with her mouth in the quiet district. She asked when a ward may overrule its people, and you gave that to a public council to watch over."},
+      {"text": "The Voice spoke with her mouth in the quiet district, until you silenced the stones."}
+    ]},
+    {"id": "corvane", "name": "High Warden Corvane", "where": "Vell", "met": [{"done": "beacon"}], "lines": [
+      {"book": 3, "done": "b3-paid", "when": {"flag": "b3_corvane_judged"}, "where": "Highpass", "text": "He cast living people into bells to save Vell, and kept a ledger of every name. You sent him to the council to be judged."},
+      {"book": 3, "done": "b3-paid", "when": {"flag": "b3_corvane_vell"}, "text": "He cast living people into bells to save Vell, and kept a ledger of every name. You left it to his own people to decide what he is."},
+      {"book": 3, "done": "b3-paid", "when": {"flag": "b3_corvane_keeper"}, "text": "He cast living people into bells to save Vell. You let him keep the ledger, so that somebody goes on reading the names."},
+      {"book": 3, "done": "b3-vell", "text": "He rules Vell, and would cast people into bells to save it, but only those who come to his door and ask."},
+      {"done": "aftermath", "text": "He spoke to you through the Single Voice until you broke it. Now he has gone home to Vell, over the mountains."},
+      {"where": "Central Command", "text": "He spoke to you through the Single Voice at the beacon, and you broke it."}
+    ]},
+    {"id": "iona", "name": "Quartermaster Iona", "where": "Ashford Crossing", "met": [{"done": "chairs"}], "lines": [
+      {"done": "harbour", "text": "Ashford's quartermaster. You found her tied to a chair in Merrowgate, and she would like it noted that she had already paid for breakfast."},
+      {"text": "Ashford's quartermaster, and its voice on the council. She reads the lease of a room before she sits down in it."}
+    ]},
+    {"id": "brannagh", "name": "Brannagh", "where": "Fenmere", "met": [{"done": "marsh"}], "lines": [
+      {"when": {"flag": "fen_promise"}, "text": "Fenmere's voice on the council. Her house went under the mist with the lower village, and you promised her that it will be taken back one day."},
+      {"when": {"flag": "fen_build_above"}, "text": "Fenmere's voice on the council. Her house went under the mist with the lower village, and you helped her people build again on the rise."},
+      {"done": "chairs", "text": "Fenmere's voice on the council. She brings a goat to it, and nobody has asked about the goat."},
+      {"text": "An old woman with a goat on a rope. She looked at the sluice you had saved and went home without a word, which means she approves."}
+    ]},
+    {"id": "elske", "name": "Elske Marrow", "where": "Merrowgate", "met": [{"done": "chairs"}], "lines": [
+      {"when": {"flag": "elske_seat"}, "text": "She rang the Mother Bell alone. You asked the council to give her a seat, and none of the power she had wanted."},
+      {"when": {"flag": "elske_judged"}, "text": "She rang the Mother Bell alone. You asked the council to judge her, and it sent her to keep the Sallows hospice open for five years."},
+      {"when": {"flag": "elske_free"}, "text": "She rang the Mother Bell alone. You asked the council to let her go home, and nothing more."},
+      {"when": {"flag": "vote_elske_won"}, "text": "Merrowgate's delegate. You nodded, Fenmere voted yes, and she was made Warden of the Chorus for a year."},
+      {"when": {"flag": "vote_elske_lost"}, "text": "Merrowgate's delegate. You shook your head, Fenmere voted no, and she said she would abide by it."},
+      {"done": "harbour", "text": "Merrowgate's delegate. She wants the council to choose one Warden with command of every ward, and she asks for it in the open."},
+      {"text": "Merrowgate's delegate. She settled the council's quarrel about chairs in five minutes, and nobody could find anything wrong with it."}
+    ]},
+    {"id": "pim", "name": "Pim", "where": "Briarwatch", "met": [{"done": "southroad"}], "lines": [
+      {"book": 4, "done": "b4-ballad", "when": {"flag": "b4_bw_pim"}, "text": "Tovin's apprentice. He asked where the white goes when it is rung away, and you let him decide what Briarwatch does about it."},
+      {"book": 3, "done": "b3-letter", "text": "Tovin's apprentice. He rang the hand-bell beside Tovin on the night the cold came in on Roke's cart, and his hands were shaking."},
+      {"text": "Tovin's apprentice, fourteen. He has read every book on bell-keeping in Briarwatch, both of them, several times."}
+    ]},
+    {"id": "haverick", "name": "Pell Haverick", "where": "Merrowgate", "met": [{"seen": "q-harbour-start>talk-haverick"}, {"seen": "q-oath-start>talk-haverick"}], "lines": [
+      {"seen": "q-oath-start>talk-haverick", "text": "Master of the lantern guilds, until the miners locked him up. Iona read him her whole list, and for once he had nothing to say."},
+      {"when": {"flag": "harbour_exposed"}, "text": "Master of the lantern guilds. You named him in front of the whole hall for having Iona taken."},
+      {"text": "Master of the lantern guilds. Forty lamps lit at noon, very clean hands, and no idea at all where Iona could be."}
+    ]},
+    {"id": "anwen", "name": "Anwen Holt", "where": "Merrowgate", "met": [{"done": "keeper"}], "lines": [
+      {"text": "The last name on Maren's list of lost keepers, and alive. She runs the hospice in the Sallows because she wants to."}
+    ]},
+    {"id": "roke", "name": "Sergeant Roke", "where": "Vell", "book": 3, "met": [{"done": "b3-letter"}], "lines": [
+      {"text": "Vell's courier. She brought you Corvane's letter over the pass, and had watched him write it four times."}
+    ]},
+    {"id": "fennick", "name": "Clerk-Major Fennick", "where": "Vell", "book": 3, "met": [{"done": "b3-pass"}], "lines": [
+      {"text": "Vell's census clerk. He carried the names of everyone the white had taken over the pass, in one box, in his arms."}
+    ]},
+    {"id": "mags", "name": "Mags Peller", "where": "Saltwick", "book": 3, "met": [{"done": "b3-saltwick"}], "lines": [
+      {"done": "b3-order", "when": {"flag": "b3_mags_forgives"}, "text": "She keeps Saltwick's lamps. She was there the night Orin's column left the town behind, and she forgave him for it."},
+      {"done": "b3-order", "when": {"flag": "b3_mags_not_hers"}, "text": "She keeps Saltwick's lamps. She would not forgive Orin for the night his column left: that was for the fourteen to do, not for her."},
+      {"when": {"flag": "b3_saltwick_moved"}, "text": "She keeps Saltwick's lamps. You brought her whole town down off its roofs and on to Vell, together, with nobody on any list."},
+      {"when": {"flag": "b3_saltwick_bought"}, "text": "She keeps Saltwick's lamps. You bought her town its oil with gold and two names, and she took the pen out of her own grandson's hand."},
+      {"when": {"flag": "b3_saltwick_seized"}, "text": "She keeps Saltwick's lamps, with the oil you took off a convoy for her."},
+      {"text": "She keeps the lamps of Saltwick, a town that lives on its roofs."}
+    ]},
+    {"id": "davin", "name": "Davin Peller", "where": "Saltwick", "book": 3, "met": [{"seen": "q-b3-saltwick-start>talk-davin"}, {"seen": "q-b3-order-start>talk-davin"}, {"book": 4, "done": "b4-davin"}], "lines": [
+      {"book": 4, "done": "b4-ford", "when": {"flag": "b4_orin_davin"}, "text": "Mags's grandson. He came north with you, and Orin made him his sergeant."},
+      {"book": 4, "done": "b4-davin", "when": {"flag": "b4_davin_comes"}, "text": "Mags's grandson. He asked to come north, and you said yes."},
+      {"book": 4, "done": "b4-davin", "when": {"flag": "b4_davin_home"}, "text": "Mags's grandson. He asked to come north, and the answer was no. He lights the far roofs of Saltwick instead."},
+      {"book": 4, "done": "b4-davin", "text": "Mags's grandson. He asked to come north, and you left the answer to his grandmother."},
+      {"text": "Mags's grandson. He put his name down for Vell's wall, and she keeps rubbing it off the slate."}
+    ]},
+    {"id": "ysolde", "name": "Ysolde Carr", "where": "Vell", "book": 3, "met": [{"done": "b3-witness"}, {"seen": "q-b3-vell-start>talk-ysolde"}], "lines": [
+      {"done": "b3-greatbell", "when": {"flag": "b3_bell_cast"}, "text": "The first name on Vell's wall. She went down the stair to the bronze first, as she always meant to, for her two brothers and her street."},
+      {"done": "b3-greatbell", "when": {"flag": "b3_bell_evacuate"}, "text": "The first name on Vell's wall. She was not cast. She walked out of the city between her two brothers."},
+      {"done": "b3-greatbell", "when": {"flag": "b3_bell_aster"}, "text": "The first name on Vell's wall. She was not cast. She took a rag out of her apron and wiped her name off herself."},
+      {"text": "Nineteen, and the first name on Vell's wall. She would go into the bronze so that her two brothers are warm."}
+    ]},
+    {"id": "hesk", "name": "Commander Idris Hesk", "where": "Vell", "book": 3, "met": [{"done": "b3-witness"}, {"seen": "q-b3-vell-start>talk-hesk"}], "lines": [
+      {"done": "b3-firstbell", "when": {"flag": "b3_promise_old"}, "text": "He took three hundred people down the stair to be cast. You gave him another answer: one memory each, given freely."},
+      {"done": "b3-firstbell", "when": {"flag": "b3_promise_hesk"}, "text": "He took three hundred people down the stair to be cast. You gave him back his book, and let him finish."},
+      {"done": "b3-firstbell", "when": {"flag": "b3_stair_sealed"}, "text": "He took three hundred people down the stair to be cast. You told him no, and closed the way down behind you."},
+      {"done": "b3-witness", "text": "He commands the poor side of Vell, where six hundred and eleven people died in one winter. He set a quota for volunteers, and does not hide it."},
+      {"text": "He commands the poor side of Vell, where six hundred and eleven people died in one winter. He calls himself a man who can count."}
+    ]},
+    {"id": "cass", "name": "Cass Ord", "where": "Merrowgate", "book": 3, "met": [{"done": "b3-price"}], "lines": [
+      {"when": {"flag": "b3_market_shut"}, "text": "She runs Merrowgate's guilds, and paid families for a yes to the bronze. The harbour banned it at your word, so she took it inland."},
+      {"when": {"flag": "b3_market_ruled"}, "text": "She runs Merrowgate's guilds, and paid families for a yes to the bronze. Your rule put an end to the money."},
+      {"when": {"flag": "b3_debts_bought"}, "text": "She runs Merrowgate's guilds, and paid families for a yes to the bronze. You had the harbour's debts bought up and burned on the quay."},
+      {"text": "She runs Merrowgate's guilds, and pays families for a yes to the bronze."}
+    ]},
+    {"id": "ottilie", "name": "Ottilie Brand", "where": "Cinder Fold", "book": 3, "met": [{"done": "b3-wren"}], "lines": [
+      {"when": {"flag": "b3_wren_refused"}, "text": "She chairs the miners' committee of Cinder Fold. She told you it had been a fair vote, and you would not have it."},
+      {"text": "She chairs the miners' committee of Cinder Fold, where everything is voted on and goes into the minutes."}
+    ]},
+    {"id": "varn", "name": "Odell Varn", "where": "Saltwick", "book": 3, "met": [{"done": "b3-order"}], "lines": [
+      {"when": {"flag": "b3_orin_tried"}, "text": "The captain who left Saltwick to the white. You argued that he and Orin be given the same, and it was lamps to walk, for both."},
+      {"when": {"flag": "b3_varn_judged"}, "text": "The captain who left Saltwick to the white. You argued that the order was his alone, and the town sent him away."},
+      {"when": {"flag": "b3_varn_freed"}, "text": "The captain who left Saltwick to the white. You argued that nobody there could judge that night, and sent him back to Hesk with a message."},
+      {"text": "The captain who left Saltwick to the white, eight years ago, and would give the order again."}
+    ]},
+    {"id": "brede", "name": "Hollis Brede", "where": "Ashford Crossing", "book": 3, "met": [{"done": "b3-ashford"}], "lines": [
+      {"when": {"flag": "b3_ashford_defended"}, "text": "Ashford's reeve. The town would pay no price in people for a bell. You told her to keep to that, whatever it cost."},
+      {"when": {"flag": "b3_ashford_children"}, "text": "Ashford's reeve. You took the town's children to safety against its vote, and she counted them out through the gate without a word."},
+      {"when": {"flag": "b3_ashford_cast"}, "text": "Ashford's reeve. The town would pay no price in people for a bell, until you let one man say yes for himself."},
+      {"text": "Ashford's reeve. The town will pay no price in people for a bell, and nobody persuades her."}
+    ]},
+    {"id": "rue", "name": "Rue of Thrum", "where": "The Wold", "book": 4, "met": [{"done": "b4-walker"}], "lines": [
+      {"done": "b4-parting", "when": {"flag": "b4_note_rung", "anyFlag": ["b4_nessa_with_rue", "b4_nessa_signal"]}, "text": "She walked out of the north with a book. At midwinter she rang the Parting Bell, and gave it everything she remembered."},
+      {"done": "b4-signal", "when": {"flag": "b4_nessa_with_rue"}, "text": "She walked out of the north with a book. She went down to the ringers to ask for the rope, and Nessa stood beside her."},
+      {"done": "b4-signal", "when": {"flag": "b4_nessa_stops_rue"}, "text": "She walked out of the north with a book. She meant to ask for the rope at midwinter, and Nessa told her no, for her own sake."},
+      {"done": "b4-signal", "text": "She walked out of the north with a book. She went down to the ringers alone, to ask for the rope at midwinter."},
+      {"done": "b4-thrum", "when": {"flag": "b4_rue_gave"}, "text": "She walked out of the north with a book. Her mother did not know her any more, and you told her to let that memory go too."},
+      {"done": "b4-thrum", "when": {"flag": "b4_rue_kept"}, "text": "She walked out of the north with a book. Her mother did not know her any more, and you told her to keep it all and start again from the door."},
+      {"when": {"flag": "b4_rue_party"}, "text": "She walked forty-one days out of the north, and writes down everything she does not want to lose. You brought her with you, so you are written first."},
+      {"when": {"flag": "b4_rue_council"}, "text": "She walked forty-one days out of the north, and writes down everything she does not want to lose. You had the council hear her first."},
+      {"text": "She walked forty-one days out of the north, and writes down everything she does not want to lose."}
+    ]},
+    {"id": "ailith", "name": "Ailith Strake", "where": "Cinder Fold", "book": 4, "met": [{"done": "b4-records"}], "lines": [
+      {"done": "b4-ropes", "when": {"flag": "b4_ailith_judged"}, "text": "Master of the rope families. She meant to ring the Parting Bell for the free wards, and you gave her to the council to be judged."},
+      {"done": "b4-ropes", "when": {"flag": "b4_ailith_committee"}, "text": "Master of the rope families. She meant to ring the Parting Bell for the free wards, and you gave her to her own town to be judged."},
+      {"done": "b4-ropes", "when": {"flag": "b4_ailith_ropes"}, "text": "Master of the rope families. She meant to ring the Parting Bell for the free wards. You left her on the ropes, under watch."},
+      {"text": "Master of the rope families of Cinder Fold, who have rung the nine bells on the lid for thirty generations."}
+    ]},
+    {"id": "linus", "name": "Linus Pardew", "where": "The road", "book": 4, "met": [{"done": "b4-ballad"}], "lines": [
+      {"text": "He sings about you for money, with a sword of light and everything. Dera corrects him from the forge door."}
+    ]},
+    {"id": "burdock", "name": "Burdock", "where": "Orme", "book": 4, "met": [{"done": "b4-orme"}], "lines": [
+      {"text": "He has kept the Long Tally for forty years. He remembers none of it, so he reads it every morning."}
+    ]},
+    {"id": "sloe", "name": "Sloe", "where": "Orme", "book": 4, "met": [{"done": "b4-orme"}], "lines": [
+      {"done": "b4-parting", "when": {"flag": "b4_winter_shared"}, "text": "The Reckoner of the Wold. She asked for one winter back for her people. You had the winter shared between both countries."},
+      {"done": "b4-parting", "when": {"flag": "b4_wold_south"}, "text": "The Reckoner of the Wold. She asked for one winter back for her people. You brought her people south to live."},
+      {"done": "b4-parting", "when": {"flag": "b4_note_rung", "anyFlag": ["b4_nessa_stops_rue"]}, "text": "The Reckoner of the Wold. She asked for one winter back for her people. You had her note rung, she rang it herself, and it took everything she knew."},
+      {"done": "b4-parting", "when": {"flag": "b4_note_rung"}, "text": "The Reckoner of the Wold. She asked for one winter back for her people, and you had her note rung."},
+      {"when": {"flag": "b4_demand_carried"}, "text": "The Reckoner of the Wold. You carried her sum south as hers, word for word, and promised nothing of your own."},
+      {"when": {"flag": "b4_share_promised"}, "text": "The Reckoner of the Wold. You promised her people half the winter."},
+      {"when": {"flag": "b4_sloe_comes"}, "text": "The Reckoner of the Wold. You asked her to come south and make her demand herself."},
+      {"text": "The Reckoner of the Wold. She has added up every winter since the southern bells were cast, and wants one back."}
+    ]},
+    {"id": "yarrow", "name": "Yarrow", "where": "Greve", "book": 4, "met": [{"done": "b4-greve"}], "lines": [
+      {"when": {"flag": "b4_names_kept"}, "text": "The Wold's grieving come to her house to give their grief away. You told her to stop taking it, and to keep the names."},
+      {"when": {"flag": "b4_names_written"}, "text": "The Wold's grieving come to her house to give their grief away. You had the names written down first, with one true thing beside each."},
+      {"text": "The Wold's grieving come to her house to give their grief away. You left her people's custom as it was."}
+    ]}
+  ]
+}

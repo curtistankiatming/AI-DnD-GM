@@ -7,12 +7,12 @@
   "dex": {
     "id": "dex",
     "name": "Dexterity",
-    "summary": "Stealth, initiative, finesse and ranged weapons, and reflexes."
+    "summary": "Stealth, acting first in a fight, light and ranged weapons, and reflexes."
   },
   "con": {
     "id": "con",
     "name": "Constitution",
-    "summary": "Hit points, endurance, and resistance to bodily harm."
+    "summary": "Health, endurance, and resistance to bodily harm."
   },
   "int": {
     "id": "int",
@@ -22,7 +22,7 @@
   "wis": {
     "id": "wis",
     "name": "Wisdom",
-    "summary": "Perception, insight, survival, medicine, and resolve."
+    "summary": "Perception, insight, survival, medicine, and willpower."
   },
   "cha": {
     "id": "cha",

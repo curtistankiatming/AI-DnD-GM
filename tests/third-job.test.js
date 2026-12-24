@@ -47,7 +47,7 @@ test('the trial needs level 40 and a branch, and only one can wait on the board'
   const q = out.state.director.quests[out.result.questId];
   assert.equal(q.trial, 'third'); assert.equal(q.tier, 'hard'); assert.equal(q.name, 'The Bulwark Knight Trial');
   assert.equal(q.xp, XP.share(40, XP.TRIAL_SHARE), 'Half a level of XP, once.');
-  assert.match(act(out.state, { type: 'job-trial' }).result.error, /already on the expedition board/);
+  assert.match(act(out.state, { type: 'job-trial' }).result.error, /already on the notice board/);
   assert.match(act(out.state, { type: 'adventure-tier', questId: q.id, tier: 'normal' }).result.error, /always Hard/);
   assert.equal(D.availability(out.state), null, 'The trial does not use up the AI adventure slot.');
   assert.equal(E.normalizeIncomingState(clone(out.state)).director.quests[q.id].trial, 'third', 'Survives a reload.');

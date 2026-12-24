@@ -42,10 +42,10 @@ const REWARDS = {
   1:'Your base class, signature actions, starting gear and exploration skills.',
   2:'A new class technique and 2 Technique uses per short rest.',
   3:'Choose a talent: accuracy, protection or field expertise.',
-  4:'Choose +2 to an ability score (maximum 20), immediately improving its modifier.',
+  4:'Raise one ability by 2, to 20 at most.',
   5:'A signature refinement choice; stronger class attacks and 3 Technique uses.',
-  6:'Fieldcraft training: choose a skill and gain +2 with expedition tools.',
-  7:'Party combinations, unlocked by companion personal quests; 4 Technique uses.',
+  6:'Fieldcraft training: choose a skill, and +2 to rolls that a tool you carry helps with.',
+  7:'Moves shared with a companion whose own story you have finished; 4 Technique uses.',
   8:'Choose a second talent or improve an ability.',
   9:'Mastered technique: +2 on objective checks and one more Technique use.',
   10:'Complete the Oath of the Road trial to learn your class mastery skill.',
@@ -67,7 +67,7 @@ const REWARDS = {
 const LATE_REWARD='More health, a little more damage and healing, and stronger enemies to match.';
 const rewardText=level=>REWARDS[level]||(level===MAX_LEVEL?`The final level. ${LATE_REWARD} Renown ranks begin after this.`:LATE_REWARD);
 const TALENTS = {
-  precise:{id:'precise',name:'Measured Strikes',description:'+1 weapon and spell attack bonus. Does not increase save DCs.'},
+  precise:{id:'precise',name:'Measured Strikes',description:'+1 to hit with weapons and spells. Does not increase save DCs.'},
   bulwark:{id:'bulwark',name:'Stalwart',description:'+1 AC and 4 maximum HP. Works with any armor.'},
   explorer:{id:'explorer',name:'Field Expert',description:'+2 Investigation, Survival and Perception. Helps story and objective checks.'},
   resilient:{id:'resilient',name:'Steady Nerves',description:'+1 to all saving throws and 4 maximum HP.'},
@@ -109,14 +109,14 @@ const SPECIALIZATIONS = {
     {id:'deadeye',name:'Deadeye',kind:'precisionBurst',cost:'action',target:'enemy',description:'Twin Arrows: make two weapon attacks with advantage against one target; Hunter’s Mark applies. Two uses per long rest.'}
   ],
   bard:[
-    {id:'lorekeeper',name:'Lorekeeper',kind:'sabotage',cost:'action',target:'enemy',description:'Unravel: automatic 3d6 psychic damage and stun one action; or advance an objective twice without a roll (once per fight). Two uses per long rest.'},
+    {id:'lorekeeper',name:'Lorekeeper',kind:'sabotage',cost:'action',target:'enemy',description:'Unravel: automatic 3d6 psychic damage and stun one action; or move the task on two steps without a roll (once per fight). Two uses per long rest.'},
     {id:'battlecantor',name:'Battle Cantor',kind:'massHeal',cost:'action',target:'none',description:'Defiant Chorus: heal all party members for 2d6 + Charisma, reviving unconscious allies and curing poison. Two uses per long rest.'}
   ]
 };
 const ADVANCEMENTS = [
-  {level:10,name:'Class mastery',status:'Playable',requirement:'Resolve the regional crisis, reach level 10, then complete the Oath of the Road trial to learn your class mastery skill.'},
+  {level:10,name:'Class mastery',status:'Playable',requirement:'Finish Book One’s story and reach level 10, then pass the Oath of the Road trial to learn your class mastery skill.'},
   {level:20,name:'2nd job',status:'Playable',requirement:'Reach level 20 after the Oath of the Road trial, then choose one of three branches for your class.'},
-  {level:40,name:'3rd job',status:'Playable',requirement:'Reach level 40 with a 2nd job branch, then pass your branch\u2019s 3rd job trial from any town\u2019s expedition board.'},
+  {level:40,name:'3rd job',status:'Playable',requirement:'Reach level 40 with a 2nd job branch, then pass your branch\u2019s 3rd job trial from any town\u2019s notice board.'},
   {level:70,name:'4th job',status:'Playable',requirement:'Reach level 70 as a 3rd job, then pass your branch\u2019s legendary trial. The 4th job\u2019s last skill, its ultimate, is learnt at level 100.'}
 ];
 // The 2nd job's first skill: today's specializations for the original two
@@ -162,19 +162,21 @@ const passiveTotals=player=>learntSkills(player).filter(s=>s.passive).reduce((t,
 // Flat bonuses stack from talents, job passives and boons, so each total has
 // a ceiling; real power comes from new skills, not +1s.
 const BONUS_CAPS=Object.freeze({attack:4,ac:4,save:4});
+// What a skill needs to be put in the hero's own numbers on the page.
+const workings=s=>s?.effects||s?.kind?{kind:s.kind,cost:s.cost,target:s.target,ability:s.ability,effects:s.effects}:{};
 function jobView(player){
   const job=JOBS[player.classId];if(!job)return null;
   const b=branchOf(player),p=ensure(player);
   const third=Boolean(b&&p.thirdJob),fourth=Boolean(third&&p.fourthJob);
   const title=b?(fourth?b.fourth:third?b.third:b.name):CLASSES[player.classId]?.name;
-  const describe=s=>({level:s.level,id:s.legacy||s.id,name:s.legacy?(SPECIALIZATIONS[player.classId]||[]).find(x=>x.id===s.legacy)?.description.split(':')[0]||b?.name:s.name,description:s.legacy?(SPECIALIZATIONS[player.classId]||[]).find(x=>x.id===s.legacy)?.description:s.description,passive:Boolean(s.passive),...(s.ultimate?{ultimate:true}:{})});
+  const describe=s=>({level:s.level,id:s.legacy||s.id,name:s.legacy?(SPECIALIZATIONS[player.classId]||[]).find(x=>x.id===s.legacy)?.description.split(':')[0]||b?.name:s.name,description:s.legacy?(SPECIALIZATIONS[player.classId]||[]).find(x=>x.id===s.legacy)?.description:s.description,...workings(s.legacy?(SPECIALIZATIONS[player.classId]||[]).find(x=>x.id===s.legacy):s),passive:Boolean(s.passive),...(s.ultimate?{ultimate:true}:{})});
   const learnt=new Set(learntSkills(player).map(s=>s.id||s.legacy));
   const row=(s,source)=>({...describe(s),source,learnt:learnt.has(s.id||s.legacy)});
   const skills=[row(job.mastery,'1st job'),...job.firstJob.map(s=>row(s,'1st job')),...(b?b.skills.map(s=>row(s,b.name)):[]),
     ...(b?(b.thirdSkills||[]).map(s=>({...row(s,b.third),third:true})):[]),...(b?(b.fourthSkills||[]).map(s=>({...row(s,b.fourth),fourth:true})):[])];
   // The whole tree, for the job screen: every branch with its skills, even
   // before one is chosen, and the 3rd and 4th jobs that follow each branch.
-  const later=(list,unlocked)=>(list||[]).map(s=>({level:s.level,id:s.id,name:s.name,description:s.description,passive:Boolean(s.passive),...(s.ultimate?{ultimate:true}:{}),learnt:unlocked&&player.level>=s.level}));
+  const later=(list,unlocked)=>(list||[]).map(s=>({level:s.level,id:s.id,name:s.name,description:s.description,...workings(s),passive:Boolean(s.passive),...(s.ultimate?{ultimate:true}:{}),learnt:unlocked&&player.level>=s.level}));
   const branches=branchOptions(player).map(o=>{const def=job.branches.find(x=>x.id===o.id),mine=b?.id===o.id;
     return {id:o.id,name:o.name,style:o.style,third:o.third,fourth:o.fourth,chosen:mine,closed:Boolean(b)&&!mine,
       skills:o.skills.map((s,i)=>({...s,id:def.skills[i].id||o.id,learnt:mine&&(s.level===SECOND_JOB_LEVEL||player.level>=s.level)})),
@@ -278,11 +280,12 @@ function maxHp(player){
   const full=Math.min(player.level,BOUNDED_LEVEL),late=Math.max(0,player.level-BOUNDED_LEVEL);
   return cls.hitDie+con+(full-1)*Math.max(1,Math.floor(cls.hitDie/2)+1+con)+late*2+stats(player).hp;
 }
+const ABILITY_NAME={str:'Strength',dex:'Dexterity',con:'Constitution',int:'Intelligence',wis:'Wisdom',cha:'Charisma'};
 function abilityOptions(player){
   return ['str','dex','con','int','wis','cha'].filter(id=>player.abilities[id]<20).map(id=>{
     const before=player.abilities[id],after=Math.min(20,before+2);
     const bonusBefore=abilityModifier(before),bonusAfter=abilityModifier(after);
-    return {id:`ability:${id}`,name:`+${after-before} ${id.toUpperCase()}`,description:`${id.toUpperCase()} ${before} → ${after}; modifier ${bonusBefore>=0?'+':''}${bonusBefore} → ${bonusAfter>=0?'+':''}${bonusAfter}.${id==='con'?` Also gain ${(bonusAfter-bonusBefore)*player.level} maximum HP, including earlier levels.`:' Related skills and attacks update immediately.'}`};
+    return {id:`ability:${id}`,name:`+${after-before} ${ABILITY_NAME[id]}`,description:`${ABILITY_NAME[id]} goes from ${before} to ${after}, so its bonus goes from ${bonusBefore>=0?'+':''}${bonusBefore} to ${bonusAfter>=0?'+':''}${bonusAfter}.${id==='con'?` You also gain ${(bonusAfter-bonusBefore)*player.level} maximum health.`:''}`};
   });
 }
 function options(player,level){
@@ -369,7 +372,7 @@ const capital=t=>t.charAt(0).toUpperCase()+t.slice(1);
 function branchOptions(player){
   return (JOBS[player.classId]?.branches||[]).map(b=>{const spec=(SPECIALIZATIONS[player.classId]||[]).find(x=>x.id===b.id);
     return {...spec,id:b.id,name:b.name,style:b.style,third:b.third,fourth:b.fourth,description:`${b.style} ${spec.description}`,
-      skills:b.skills.map(s=>s.legacy?{level:s.level,name:spec.description.split(':')[0],description:capital(spec.description.split(': ').slice(1).join(': '))}:{level:s.level,name:s.name,description:s.description,passive:Boolean(s.passive)})};});
+      skills:b.skills.map(s=>s.legacy?{level:s.level,name:spec.description.split(':')[0],description:capital(spec.description.split(': ').slice(1).join(': ')),...workings(spec)}:{level:s.level,name:s.name,description:s.description,...workings(s),passive:Boolean(s.passive)})};});
 }
 function view(player,world){
   const p=ensure(player);

@@ -81,7 +81,7 @@ test('a saved file changed by another session is not silently overwritten',async
   assert.equal(await f.ui.quickSave(),false);assert.match(f.asks.at(-1).message,/changed since/);assert.notEqual(f.disk.get('slot').player.gold,f.current().player.gold);
 });
 test('corrupted destination remains untouched when replacement is cancelled',async()=>{
-  const f=fixture();f.disk.set('broken',{corrupted:true});await begin(f);assert.equal(await f.ui.save('broken'),false);assert.deepEqual(f.disk.get('broken'),{corrupted:true});assert.match(f.asks[0].message,/unreadable/);
+  const f=fixture();f.disk.set('broken',{corrupted:true});await begin(f);assert.equal(await f.ui.save('broken'),false);assert.deepEqual(f.disk.get('broken'),{corrupted:true});assert.match(f.asks[0].message,/can’t be read/);
 });
 test('save success stays successful when preference storage is unavailable',async()=>{
   const f=fixture();f.preferenceFailure();await begin(f);assert.equal(await f.ui.quickSave(),true);assert.equal(f.disk.size,1);assert.equal(f.ui.dirty(),false);
@@ -91,14 +91,25 @@ test('listing failure cannot be interpreted as no existing saves',async()=>{
 });
 test('failed refresh after save does not turn a completed write into failure',async()=>{
   const f=fixture();await begin(f);const api=f.env.api;let listed=0;f.env.api=async(r,o)=>{if(r.endsWith('/list')&&++listed>1)throw Error('List offline');return api(r,o);};
-  assert.equal(await f.ui.quickSave(),true);assert.equal(f.ui.dirty(),false);assert.equal(f.disk.size,1);assert.match(f.notifications.at(-1).m,/Save succeeded/);
+  assert.equal(await f.ui.quickSave(),true);assert.equal(f.ui.dirty(),false);assert.equal(f.disk.size,1);assert.match(f.notifications.at(-1).m,/^Saved\./);assert.ok(!f.notifications.some(n=>n.t==='bad'));
 });
 for(const name of ['autosave','sandbox-autosave','NUL','../x','x'.repeat(49)])test('invalid or rolling named save is blocked: '+name,async()=>{
   const f=fixture();await begin(f);assert.equal(await f.ui.save(name),false);assert.equal(f.disk.size,0);
 });
 test('sandbox Quick Save never writes into normal named saves',async()=>{
-  const f=fixture();const normal=hero('Normal');f.disk.set('campaign',normal);await begin(f,hero('Test Hero','2026-02-01','sandbox'));
-  assert.match(f.slot(),/^sandbox-/);assert.equal(await f.ui.save('campaign'),true);assert.ok(f.disk.has('sandbox-campaign'));assert.deepEqual(f.disk.get('campaign'),normal);
+  const f=fixture();const normal=hero('Normal'),same=hero('Test Hero');f.disk.set('campaign',normal);f.disk.set('Test Hero',same);await begin(f,hero('Test Hero','2026-02-01','sandbox'));
+  assert.equal(await f.ui.quickSave(),true);assert.deepEqual([...f.disk.keys()],['campaign','Test Hero','sandbox-Test Hero']);assert.deepEqual(f.disk.get('Test Hero'),same);assert.equal(f.asks.length,0);
+  assert.equal(await f.ui.save('campaign'),true);assert.ok(f.disk.has('sandbox-campaign'));assert.deepEqual(f.disk.get('campaign'),normal);
+});
+test('a new save is offered under the hero’s own name, free and always one that can be written',()=>{
+  const names=(name,...taken)=>UI.freeSlot(hero(name),taken.map(slot=>({slot})));
+  assert.equal(names('Rowan'),'Rowan');assert.equal(names('Rowan','rowan'),'Rowan 2');assert.equal(names('Rowan','Rowan','Rowan 2'),'Rowan 3');assert.equal(names('José O’Neil'),'Jose ONeil');
+  for(const name of ['Autosave','Con','NUL','sandbox-hero','龍'])assert.equal(names(name),'My story',name);
+  assert.equal(UI.freeSlot(hero('Rowan','2026-01-01T00:00:00Z','sandbox'),[{slot:'Rowan'},{slot:'sandbox-Rowan'}]),'Rowan 2');
+  for(const mode of ['campaign','sandbox'])for(const name of ['Rowan','Autosave','Con','sandbox-hero','Rowan.json','- -','Sir. Robin!','x'.repeat(60)]){
+    const state=hero(name,'2026-01-01T00:00:00Z',mode),first=UI.freeSlot(state),second=UI.freeSlot(state,[{slot:UI.slotName(first,state)}]);
+    assert.notEqual(second,first);assert.doesNotThrow(()=>UI.slotName(second,state),`${mode}: ${name}`);
+  }
 });
 test('loading a rolling autosave gives Quick Save a new named destination',async()=>{
   const f=fixture();const auto=hero();f.disk.set('autosave',auto);assert.equal(await f.ui.load('autosave'),true);
@@ -128,7 +139,7 @@ test('failed delete leaves both the saved file and active destination intact',as
 });
 test('unsent draft still triggers a leave warning even after saving progress',async()=>{
   const f=fixture();await begin(f);await f.ui.quickSave();f.setDraft('Think before sending');assert.equal(f.ui.dirty(),false);
-  assert.equal(await f.ui.replace(async()=>payload(hero('Other'))),false);assert.match(f.asks.at(-1).message,/unsent message/);assert.equal(f.getDraft(),'Think before sending');
+  assert.equal(await f.ui.replace(async()=>payload(hero('Other'))),false);assert.match(f.asks.at(-1).message,/typed a message and not sent it/);assert.equal(f.getDraft(),'Think before sending');
 });
 test('busy model blocks save, deletion, load and replacing session with no network calls',async()=>{
   const f=fixture();await begin(f);f.calls.length=0;f.setBusy(true);
@@ -138,8 +149,8 @@ test('repeated clicks cannot start overlapping saves',async()=>{
   const f=fixture();await begin(f);let release;f.hold(new Promise(r=>release=r));const pending=f.ui.quickSave();assert.equal(await f.ui.quickSave(),false);f.hold(null);release();assert.equal(await pending,true);assert.equal(f.calls.filter(c=>c.route.endsWith('/save')).length,1);
 });
 test('empty-state message uses actual combat and journey state',()=>{
-  const v={scene:{},chat:{road:{present:true}},combat:null};assert.match(UI.emptyChoices(v),/Lantern Road/);assert.doesNotMatch(UI.emptyChoices(v),/combat is active/);
-  assert.match(UI.emptyChoices({...v,combat:{active:true}}),/combat controls/);assert.match(UI.emptyChoices({scene:{ending:true}}),/epilogue/);
+  const v={scene:{},chat:{road:{present:true}},combat:null};assert.match(UI.emptyChoices(v),/medicine wagon/);assert.doesNotMatch(UI.emptyChoices(v),/enemy|fight/);
+  assert.match(UI.emptyChoices({...v,combat:{active:true}}),/enemy and a move/);assert.match(UI.emptyChoices({scene:{ending:true}}),/epilogue/);
 });
 test('snapshot ignores timestamps but tracks instructions, resources, notes and pending proposals',()=>{
   const a=hero(),b=clone(a);b.updatedAt='different';assert.equal(UI.snapshot(a),UI.snapshot(b));b.chat.instructions='Keep it hopeful';assert.notEqual(UI.snapshot(a),UI.snapshot(b));

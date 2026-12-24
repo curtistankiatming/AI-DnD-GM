@@ -9,7 +9,7 @@ const Director=require('../src/director');
 const Narrator=require('../src/narrator');
 const OpenAI=require('../src/openai-ai');
 const {createLocalAI}=require('../src/local-ai');
-const root=path.join(__dirname,'..');
+const {openPage,inTown}=require('./helpers-page');
 const ENV={OPENAI_API_KEY:'sk-proj-test'+'a'.repeat(40)};
 
 async function openaiService(t,replies,settings={}){
@@ -82,9 +82,10 @@ test('after Book One, the story director knows Sable was sent away in chains',()
 
 test('the side quest and adventure cards do not say only Claude can write them',async()=>{
   // Playtest with OpenAI on: "Needs the Claude API provider" and a "Turn on Claude" button.
-  for(const file of ['public/whats-next.js','public/expedition.js']){
-    const src=await fs.readFile(path.join(root,file),'utf8');
-    assert.doesNotMatch(src,/Needs the Claude API provider|'Turn on Claude'|Claude writes (a small|your next|the next)/,file);
+  // Both cards, on the story page and on the notice board, with OpenAI on and with no AI on.
+  for(const enabled of [true,false])for(const [level,flags] of [[5,{}],[12,{'books:finished':true}]]){
+    const page=await openPage({game:inTown({level,flags}),routes:{'/api/ai/settings':()=>({config:{enabled,provider:'openai',openaiModel:'gpt',narration:true},openaiKeyConfigured:true})}});
+    for(const tab of ['adventure','prepare']){await page.tab(tab);const card=page.text('[data-director]');assert.match(card,/AI game master/,`${tab} at level ${level}`);assert.doesNotMatch(card,/Claude/);assert.equal(/Turn it on/.test(card),!enabled);}
   }
 });
 
@@ -128,16 +129,16 @@ test('journal questions stay free on a hosted game and still answer when the AI 
   assert.equal(calls.length,0);
 });
 
-test('the end of the written books does not say only Claude can write what comes next',()=>{
+test('the end of the written books does not say only Claude can write what comes next',async()=>{
   // Second live OpenAI playtest (Wizard, level 71): with OpenAI as the game master, the
   // end of Book Four said "this needs the Claude AI game master".
   const Book=require('../src/book');
   const s=E.createNewGame({classId:'wizard'});
   const text=Book.ending(s);
-  assert.match(text,/Ask the game master for a new adventure on the expedition board \(this needs the AI game master to be on\)\./);
+  assert.match(text,/Ask the game master for a new adventure on the notice board \(this needs the AI game master to be on\)\./);
   assert.doesNotMatch(text,/Claude/);
   assert.doesNotMatch(Book.ENDING||'',/Claude/);
   // The offline edition's AI note named only Claude and local models (review).
-  const ui=require('node:fs').readFileSync(path.join(root,'public/chat-ui.js'),'utf8');
-  assert.match(ui,/Use the Node server edition to connect Claude, OpenAI or a local model\./);
+  const page=await openPage({offline:true});await page.press(page.$('#titleNewBtn'));await page.press(page.$('#startCampaignBtn'));await page.tab('settings');
+  const note=page.text('#settings-gm');assert.match(note,/has no AI/);assert.match(note,/The full game, started on your own computer, can use one/);assert.doesNotMatch(note,/Claude|OpenAI/);
 });

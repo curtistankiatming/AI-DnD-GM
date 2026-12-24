@@ -46,7 +46,7 @@ function town(state){const id=STORY_NODES[state.story.nodeId]?.townId;return !st
 function emptied(state,id){return Boolean(townPage(state,id)?.emptied);}
 // A town as this save sees it now: its page for a flag that is set ("pages"
 // and "emptied" in towns.json, src/expansion.js townPage), or as written.
-const asNow=(state,t)=>{const page=t&&townPage(state,t.id);if(!page)return t;
+const asNow=(state,town)=>{if(!town)return town;const {emptied:later,...t}=town,page=townPage(state,t.id);if(!page)return t;
   return {...t,subtitle:page.subtitle||t.subtitle,description:page.description||t.description,...(Array.isArray(page.services)?{services:[...page.services]}:{}),...(page.emptied?{stock:[],emptied:true}:{})};};
 function maxStock(id){const item=ITEMS[id];if(item.category==='consumable')return 5;if(item.category==='material')return 4;if(item.charges)return 3;return 2;}
 // What a town sells now: its stock, plus each stockByLevel list (towns.json)
@@ -121,7 +121,7 @@ function jobNeeded(state,q){
 }
 function unlocked(state,q){return Boolean(Book.playable(state,q.id)&&completed(state,q.unlock)&&state.player.level>=minLevel(q)&&state.world.unlockedTowns.includes(q.town)&&(!q.requiresAdvancement||P.ensure(state.player).mastery)&&jobReady(state,q));}
 function rewardPersonal(state,id,events){
-  for(const member of state.party){const def=PERSONAL[member.id];if(!def||def.quest!==id)continue;const record=state.world.personal[member.id] ||= {};record.goalMet=true;if(record.started&&!record.rewarded)emit(events,`${member.name}'s personal quest can now be resolved in town: ${def.name}.`,'party','good');}
+  for(const member of state.party){const def=PERSONAL[member.id];if(!def||def.quest!==id)continue;const record=state.world.personal[member.id] ||= {};record.goalMet=true;if(record.started&&!record.rewarded)emit(events,`${member.name} wants to talk with you in town about ${def.name}.`,'party','good');}
 }
 // The battle of an AI-written adventure pays by the engine's rating of it.
 // Resolving the crisis peacefully overcomes the same threat and pays the same,
@@ -133,7 +133,7 @@ function awardBattleXp(state,id,events,api,peaceful=false){
   // AI-written XP never takes the hero past the written chapter (src/book.js).
   const xp=Book.capXp(state,full);
   state.story.flags[`battleXp:${id}`]=true;
-  if(xp<full)emit(events,'Battle XP is capped: you are at the level this chapter of the story is written for. Finishing the chapter raises the limit.','reward');
+  if(xp<full)emit(events,'No more XP for now: you are at the level this chapter of the story is written for. Finishing the chapter raises the limit.','reward');
   if(xp)api.awardXp(state,xp,events,peaceful?`Overcame the threat without a fight (${rating})`:`Won a ${rating} battle`);
   return xp;
 }
@@ -162,10 +162,12 @@ function completeQuest(state,id,events,api){
   const progress=state.world.progress[id]||{};
   if(q?.requiresAdvancement&&!P.ensure(state.player).mastery)return false;
   if(!jobReady(state,q))return false;
-  const quality=progress.setback?'costly':state.story.flags[`method:${id}`]==='peace'?'peaceful':state.story.flags[`method:${id}`]==='objective'?'objective':'force';
+  // Book One ends without the final fight when Sable's own followers give him up.
+  const method=state.story.flags[`method:${id}`]||(id==='bell'&&state.story.flags.cultDefects?'peace':'force');
+  const quality=progress.setback?'costly':method==='peace'?'peaceful':method==='objective'?'objective':'force';
   const xp=id==='bell'?300:q.xp;
   const gold=id==='bell'?60:Math.floor(q.gold*(progress.setback?0.8:1));
-  state.world.completed[id]={day:state.world.day,quality,method:state.story.flags[`method:${id}`]||'force',xp,gold,...(q?.generated?{name:q.name}:{})};
+  state.world.completed[id]={day:state.world.day,quality,method,xp,gold,...(q?.generated?{name:q.name}:{})};
   state.player.gold+=gold;
   state.world.cycle+=1;state.world.day+=1;
   state.world.activeQuest=null;state.world.onExpedition=false;state.world.resumeNode=null;state.world.pendingBattle=null;
@@ -176,7 +178,7 @@ function completeQuest(state,id,events,api){
   if(q?.trial==='third'||q?.trial==='fourth'&&P.ensure(state.player).thirdJob){const p=P.ensure(state.player),b=P.branchOf(state.player),fourth=q.trial==='fourth';p[fourth?'fourthJob':'thirdJob']=true;
     const r=P.resources(CLASSES[state.player.classId],state.player.level,state.player);state.player.resources.advancement=r.advancement;if(r.ultimate)state.player.resources.ultimate=r.ultimate;state.player.maxHp=P.maxHp(state.player);
     const first=(b?.[fourth?'fourthSkills':'thirdSkills']||[])[0];if(b)emit(events,`${state.player.name} passes the trial and takes the ${fourth?'4th':'3rd'} job: ${b[q.trial]}.${first?` New skill: ${first.name}. ${first.description}`:''} One more Advancement use per long rest.${fourth?` The ultimate arrives at level ${P.MAX_LEVEL}.`:''}`,'level','good');}
-  if(id==='trial'){const m=P.JOBS[state.player.classId]?.mastery;P.ensure(state.player).mastery=true;if(m)emit(events,`The Oath of the Road is sworn. ${state.player.name} learns the class mastery skill ${m.name}: ${m.description}`,'level','good');}
+  if(id==='trial'){const m=P.JOBS[state.player.classId]?.mastery;P.ensure(state.player).mastery=true;if(m)emit(events,`The Oath of the Road is sworn. ${state.player.name} learns a new skill, ${m.name}.`,'level','good');}
   if(q?.nextTown&&!state.world.unlockedTowns.includes(q.nextTown))state.world.unlockedTowns.push(q.nextTown);
   const destination=q?.nextTown||q?.town||'briarwatch';state.world.townId=destination;
   refreshStock(state);
@@ -185,8 +187,8 @@ function completeQuest(state,id,events,api){
   const onTop=QUESTS[id]&&!q?.generated&&XP.chapterBattle(q).onTop;
   if(onTop&&state.story.flags[`method:${id}`]==='peace')awardChapterBattleXp(state,id,events,api,1,true);
   const early=battlePaid(state,q),gain=q?.generated?Book.capXp(state,xp):onTop?xp:Math.max(0,xp-early);state.world.completed[id].xp=gain+early;
-  if(gain<xp)emit(events,'Quest XP is capped: you are at the level this chapter of the story is written for. Finishing the chapter raises the limit.','reward');
-  if(gain)api.awardXp(state,gain,events,`${q?.name||'The Bell Beneath Briarwatch'} resolved${early&&!onTop?' (the rest of the chapter\'s XP)':''}`);
+  if(gain<xp)emit(events,'No more XP for now: you are at the level this chapter of the story is written for. Finishing the chapter raises the limit.','reward');
+  if(gain)api.awardXp(state,gain,events,`${q?.name||'The Bell Beneath Briarwatch'} finished${early&&!onTop?' (the rest of the chapter\'s XP)':''}`);
   levelFloor(state,q,events,api);
   // A chapter's own reward item, or a templated one from an AI adventure (src/gear.js).
   Gear.award(state,`quest:${id}`,events);Gear.forgeReward(state,q,events);
@@ -194,7 +196,7 @@ function completeQuest(state,id,events,api){
   Book.finished(state);
   // A turn in the story opens a tavern night (src/tavern.js).
   Tavern.open(state,q||{id},destination,!booksWere&&Boolean(state.story.flags[Book.FINISHED]));
-  emit(events,`${gold?`Objective reward: ${gold} gold. `:''}${gold&&quality==='costly'?'The pay is lower for how costly it was; the XP is not. ':''}The shops have new stock.`,'reward','good');
+  emit(events,`${gold?`You are paid ${gold} gold. `:''}${gold&&quality==='costly'?'The pay is lower for how costly it was; the XP is not. ':''}The shops have new stock.`,'reward','good');
   if(q&&id!=='trial'){api.addItem(state,'herb-bundle',2,events);if(q.level>=4)api.addItem(state,'ward-fragment',1,events);}
   rewardPersonal(state,id,events);
   // A written chapter settles each companion's approval for it (src/away.js).
@@ -238,18 +240,18 @@ function completeJob(state,id,events,api,reward){
   const left=Object.values(SIDE_JOBS).filter(j=>!w.jobs[j.id]&&jobInBooks(state,j)&&!(j.until&&completed(state,j.until))).length+1;
   const full=jobXp(job),xp=Math.min(full,Math.floor(Book.jobRoom(state)/left));
   if(xp)api.awardXp(state,xp,events,`Side job: ${job.name}`);
-  emit(events,`Side job done: ${job.name}.${gold?` Paid ${gold} gold.`:''}${xp<full?' XP is capped: the written chapters still to come will level you, so the job pays its gold and only a little XP.':''}`,'reward','good');
+  emit(events,`Side job done: ${job.name}.${gold?` Paid ${gold} gold.`:''}${xp<full?' No more XP for now: the chapters still to come will take you further, so the job pays its gold and only a little XP.':''}`,'reward','good');
   return true;
 }
 function longRest(state,premium,events){
   const key=`inn:${state.world.cycle}`;
   const cost=premium?10+state.player.level:0;
-  if(premium&&state.world.servicesUsed[key])return fail(events,'You have already had the inn’s paid stay since your last expedition. The free lodging is still open.');
+  if(premium&&state.world.servicesUsed[key])return fail(events,'You have already had a paid night at the inn since you last set out. The free lodging is still open.');
   if(!charge(state,cost,events))return {ok:false,error:'Not enough gold.'};
   restore(state,premium);
   state.world.day+=1;
   if(premium){state.world.servicesUsed[key]=true;state.player.inspiration=Math.min(3,state.player.inspiration+1);}
-  return emit(events,premium?`The inn restores the party and grants ${4+P.accuracyLevel(state.player.level)} temporary HP each, plus one Inspiration (maximum 3). Cost ${cost} gold; one paid benefit per completed expedition.`:'A free night at the town lodging restores HP, hit dice and class abilities. Poison still needs the shrine.','rest','good');
+  return emit(events,premium?`A good night at the inn for ${cost} gold. Everyone is fully healed and rested, with ${4+P.accuracyLevel(state.player.level)} temporary HP on top, and you gain one Inspiration (3 at most).`:'A free night in the town lodging. Everyone is fully healed and rested. Poison still needs the shrine.','rest','good');
 }
 // A long rest's recovery: HP, hit dice and class resources (the inn adds temporary HP).
 function restore(state,premium=false){
@@ -314,13 +316,13 @@ function goOn(state,from,events){
   w.activeQuest=next.id;w.townId=next.town;w.onExpedition=true;w.day+=1;
   w.progress[next.id] ||= {};
   w.meetings[next.id] ||= {merchantId:null,stock:{},bargained:false,discount:0,bartered:false};
-  emit(events,`The party rests at the end of ${QUESTS[from].name} and goes straight on. HP, hit dice and class resources are restored.`,'rest','good');
+  emit(events,`The party rests at the end of ${QUESTS[from].name} and goes straight on. Everyone is fully healed and rested.`,'rest','good');
   return `q-${next.id}-start`;
 }
 // The ledge's one choice: rest, then go back down to the interrupted chapter.
 function backDown(state,rng,events,api){
   restore(state,false);
-  emit(events,'The party rests on the ledge. HP, hit dice and class resources are restored.','rest','good');
+  emit(events,'The party rests on the ledge. Everyone is fully healed and rested.','rest','good');
   const w=state.world,id=w.activeQuest;
   if(w.pendingBattle)return resumeBattle(state,rng,events,api);
   w.onExpedition=true;
@@ -335,8 +337,11 @@ function inTrial(state){const id=state.world?.activeQuest;return id==='trial'||B
 // fight that was lost, otherwise the expedition's name, and rescue first.
 function defeatScene(state){
   const id=state.world?.activeQuest,q=id?Director.quest(state,id):null,ledge=Boolean(ledgeOf(state));
+  // Only the last fight of Book One is lost beneath the bell. An earlier one is told where it was fought.
+  const early=id==='bell'&&!/^finale/.test(state.world.failedEncounter||'finale')?ENCOUNTERS[state.world.failedEncounter]:null;
+  if(early)return {title:'The party falls',fight:early.name,location:STORY_NODES[early.victoryNode]?.location||null,objective:'Let them bring you home, rest, then go back to the fight. Nothing but some gold is lost.',opening:'Before it can end worse, somebody drags you all clear. What you came for is still ahead of you.'};
   if(id==='bell')return {objective:'Accept rescue, recover in town, then go back to the bell. Nothing but some gold is lost.'};
-  const back=ledge?'Wake on the last safe ledge, rest there, then go back to the interrupted fight.':'Accept rescue, recover in town, then go back to the interrupted fight.';
+  const back=ledge?'Wake on the last safe ledge, rest there, then go back to the fight.':'Accept rescue, recover in town, then go back to the fight.';
   if(inTrial(state))return {title:'The trial is halted',location:q?.region||null,objective:`${back} A trial costs no gold.`,opening:`The party falls in ${q?.name||'the trial'}. The judges call a halt before anyone is past help. The trial is not over; it waits for you to come back to it.`};
   if(q)return {title:'The party falls',location:q.region||null,objective:`${back} Nothing but some gold is lost.`,opening:`The party falls short in ${q.name}. What brought you there has not gone away, and it is still yours to finish.`};
   return {title:'The party falls',location:null,objective:`${back} Nothing but some gold is lost.`,opening:'The party falls. Nothing is lost that cannot be won back.'};
@@ -350,30 +355,30 @@ function recover(state,events,api){
   if(state.world.failedEncounter)state.world.pendingBattle=state.world.failedEncounter;
   if(state.world.activeQuest){const p=state.world.progress[state.world.activeQuest] ||= {};p.failures=(p.failures||0)+1;p.setback=true;}
   const ledge=ledgeOf(state);
-  if(ledge){api.enterNode(state,ledge,events);return emit(events,`The party falls back to the last safe ledge. ${cost?`${cost} gold was lost in the dark; `:''}no XP or equipment lost. Rest there, then go back down to the interrupted encounter.`,'rest','warning');}
+  if(ledge){api.enterNode(state,ledge,events);return emit(events,`You fall back to the last safe ledge. ${cost?`${cost} gold is gone, somewhere in the dark. `:''}You keep everything else. Rest there, then go back down to the fight.`,'rest','warning');}
   api.enterNode(state,`town-${state.world.townId}`,events);
-  return emit(events,`The party returns to ${TOWNS[state.world.townId].name}. Rescue cost ${cost} gold; no XP or equipment lost. Recover, then resume the interrupted encounter from the expedition board.`,'rest','warning');
+  return emit(events,`You are back in ${TOWNS[state.world.townId].name}. Getting away cost ${cost} gold; you keep everything else. The fight is still there: rest first, then go back to it.`,'rest','warning');
 }
 function resumeBattle(state,rng,events,api){
   const battle=state.world.pendingBattle;state.world.pendingBattle=null;
   // Go back to the scene the fight belongs to, so the screen shows where it is.
   const at=state.world.progress?.[state.world.activeQuest]?.node;if(at&&STORY_NODES[at]&&!STORY_NODES[at].townId)api.enterNode(state,at,events);
-  state.world.onExpedition=true;return api.startCombat(state,battle,rng,events)?emit(events,'The party returns to the interrupted encounter. Earlier preparation and setbacks are preserved.'):fail(events,'The interrupted encounter is unavailable.');}
+  state.world.onExpedition=true;return api.startCombat(state,battle,rng,events)?emit(events,'The party goes back to the fight it left. Nothing there has changed.'):fail(events,'That fight can no longer be gone back to.');}
 function depart(state,id,rng,events,api){
-  const t=town(state);if(!t)return fail(events,'Depart from a town or resume at a safe hub.');
+  const t=town(state);if(!t)return fail(events,'You can only set out from a town.');
   // Continuing the expedition a rescue interrupted restarts its fight; entering
   // the node alone would leave only resolved choices and no way forward.
   if(state.world.activeQuest===id&&state.world.pendingBattle)return resumeBattle(state,rng,events,api);
   if(id==='bell'){
     if(completed(state,'bell'))return fail(events,'The bell chapter is already complete.');
     state.world.onExpedition=true;state.world.activeQuest='bell';
-    api.enterNode(state,state.world.resumeNode||'briarwatch-square',events);return arrive(state,events,'You return to the bell investigation.');
+    api.enterNode(state,state.world.resumeNode||'briarwatch-square',events);return arrive(state,events,'You go back to the matter of the bell.');
   }
   const q=Director.quest(state,id);
   if(q&&!completed(state,id)&&jobNeeded(state,q)&&Book.playable(state,id)&&completed(state,q.unlock))return fail(events,`${q.name} is not open yet. ${jobNeeded(state,q)}`);
-  if(!q||!unlocked(state,q)||completed(state,id))return fail(events,'That expedition is not currently available. Complete the prior contract and meet its level requirement.');
-  if(t.id!==q.town)return fail(events,`Travel to ${TOWNS[q.town].name} to depart for this expedition.`);
-  if(state.world.activeQuest&&state.world.activeQuest!==id)return fail(events,'Finish or resume the current expedition before starting another.');
+  if(!q||!unlocked(state,q)||completed(state,id))return fail(events,'That chapter is not open yet. It needs the one before it finished, and its level reached.');
+  if(t.id!==q.town)return fail(events,`Travel to ${TOWNS[q.town].name} to set out on this.`);
+  if(state.world.activeQuest&&state.world.activeQuest!==id)return fail(events,'Finish what you are in the middle of before you set out on something else.');
   state.world.activeQuest=id;state.world.townId=q.town;state.world.onExpedition=true;state.world.day+=1;
   state.world.progress[id] ||= {};
   if(!(id in state.world.meetings)){
@@ -394,7 +399,7 @@ function handle(state,action,rng,events,api){
     const defaults=P.resources(CLASSES[state.player.classId],state.player.level,state.player);
     for(const [id,r]of Object.entries(defaults))r.current=Math.min(r.max,(before[id]?.current??r.max)+Math.max(0,r.max-(before[id]?.max??r.max)));
     state.player.resources=defaults;G.derive(state.player);
-    return emit(events,`Level ${action.level} reward chosen: ${result.name}. The character sheet and available actions now reflect it.`,'level','good');
+    return emit(events,`Learned at level ${action.level}: ${result.name}.`,'level','good');
   }
   if(action.type==='choose-boon'){
     const result=P.chooseBoon(state.player,String(action.boonId||''));
@@ -412,7 +417,7 @@ function handle(state,action,rng,events,api){
   }
   if(action.type==='return-town'){
     if(town(state))return fail(events,'You are already in a town.');
-    if(STORY_NODES[state.story.nodeId]?.defeat)return fail(events,'Resolve the rescue choice first.');
+    if(STORY_NODES[state.story.nodeId]?.defeat)return fail(events,'Let them bring you to safety first.');
     if(below(state))return fail(events,'There is no town below the stair. The only way out is on, through the chapter.');
     // A scene whose choices decide the story (a flag, such as the end of a
     // part) is played through; leaving would skip it for good.
@@ -422,20 +427,20 @@ function handle(state,action,rng,events,api){
     else if(!completed(state,'bell'))w.activeQuest='bell';
     w.onExpedition=false;w.day+=1;
     api.enterNode(state,`town-${w.townId}`,events);
-    return emit(events,'The party returns to a safe hub. Resolved checks cannot be rerolled and merchants do not replenish from travel.');
+    return emit(events,'You are back in town. The road will be as you left it.');
   }
   // Setting out on an expedition ends a tavern night (src/tavern.js).
   if(action.type==='depart'){const r=depart(state,action.questId,rng,events,api);if(r?.ok!==false&&w.onExpedition)Tavern.close(state);return r;}
   if(action.type==='resume'){
-    if(!town(state))return fail(events,'Resume an expedition from a town.');
+    if(!town(state))return fail(events,'You can only set out again from a town.');
     if(w.pendingBattle)return resumeBattle(state,rng,events,api);
-    if(w.activeQuest==='bell'&&w.resumeNode){w.onExpedition=true;api.enterNode(state,w.resumeNode,events);return emit(events,'The bell investigation resumes where you left it.');}
+    if(w.activeQuest==='bell'&&w.resumeNode){w.onExpedition=true;api.enterNode(state,w.resumeNode,events);return emit(events,'You pick up the matter of the bell where you left it.');}
     return depart(state,w.activeQuest,rng,events,api);
   }
   if(action.type==='travel-town'){
     if(!town(state)||!w.unlockedTowns.includes(action.townId)||!TOWNS[action.townId]||!townOpen(state,action.townId))return fail(events,'Travel is only available between discovered towns while out of combat.');
     if(town(state).id===action.townId)return fail(events,'You are already there.');
-    w.day+=1;w.townId=action.townId;w.onExpedition=false;api.enterNode(state,`town-${action.townId}`,events);return emit(events,`The party travels to ${TOWNS[action.townId].name}. Stock and progress are preserved.`);
+    w.day+=1;w.townId=action.townId;w.onExpedition=false;api.enterNode(state,`town-${action.townId}`,events);return emit(events,`The party travels to ${TOWNS[action.townId].name}.`);
   }
   if(action.type==='buy'){
     const m=market(state,action.market);const id=String(action.itemId||'');const qty=action.quantity??1;
@@ -443,7 +448,7 @@ function handle(state,action,rng,events,api){
     if(m.stock[id]<qty)return fail(events,'The merchant does not have that many. No gold was spent.');
     const cost=price(state,id,action.market)*qty;if(!charge(state,cost,events))return {ok:false,error:'Not enough gold.'};
     m.stock[id]-=qty;G.addTo(state.player.inventory,id,qty);
-    return emit(events,`Bought ${qty} × ${ITEMS[id].name} for ${cost} gold. ${Gear.purpose(ITEMS[id])}`,'item','good');
+    return emit(events,`Bought ${qty} × ${ITEMS[id].name} for ${cost} gold.`,'item','good');
   }
   if(action.type==='sell'){
     if(!market(state,action.market))return fail(events,'Sell items at an available town shop or traveling merchant.');
@@ -452,7 +457,7 @@ function handle(state,action,rng,events,api){
     const entry=state.player.inventory.find(x=>x.itemId===id);
     if(item.charges&&entry.charges!==item.charges)return fail(events,'A partially used kit cannot be sold. Finish that kit first; unused supplies remain yours.');
     const value=sellPrice(id)*qty;G.removeLoose(state,id,qty);state.player.gold+=value;
-    return emit(events,`Sold ${qty} × ${item.name} for ${value} gold. Buyback is not offered; the shop’s stock is independent.`,'item');
+    return emit(events,`Sold ${qty} × ${item.name} for ${value} gold. The shop does not sell it back.`,'item');
   }
   if(action.type==='bargain'){
     const m=activeMerchant(state);if(!m)return fail(events,'There is no traveling merchant here.');
@@ -465,7 +470,7 @@ function handle(state,action,rng,events,api){
     const m=activeMerchant(state);if(!m||m.id!=='caravan'||w.favors.caravan)return fail(events,'That caravan favor is not available.');
     for(const a of G.actors(state))a.hp=Math.max(1,a.hp-2);
     w.day+=1;w.favors.caravan=true;reputation(state,{trade:1});
-    return emit(events,'You escort Pella’s wagon across the exposed road (2 HP per party member and one day). Pella records a permanent 5% caravan discount. No XP can be farmed from this favor.','party','good');
+    return emit(events,'You escort Pella’s wagon across the exposed road (2 HP per party member and one day). From now on her caravan sells to you 5% cheaper.','party','good');
   }
   if(action.type==='barter'){
     const m=activeMerchant(state);if(!m||m.id!=='relic'||m.meeting.bartered)return fail(events,'No relic exchange is currently available.');
@@ -474,7 +479,7 @@ function handle(state,action,rng,events,api){
     return emit(events,'Edda exchanges the fragment and 30 gold for Wayfarer’s Boots. This exchange cannot be repeated at this meeting.','item','good');
   }
   // The remaining services require a real settlement, not a remotely opened menu.
-  const t=town(state);if(!t)return fail(events,'That service is available in a town, not on an expedition.');
+  const t=town(state);if(!t)return fail(events,'You can only do that in a town.');
   if(action.type==='side-job'){
     const job=SIDE_JOBS[String(action.jobId||'')];
     if(!job||!jobOpen(state,job))return fail(events,w.jobs[action.jobId]?'That job is already done.':'That job is not on offer now.');
@@ -494,22 +499,22 @@ function handle(state,action,rng,events,api){
       if(!afflicted.length)return fail(events,'No party member needs this treatment. No gold was spent.');
       const cost=8+state.player.level;if(!charge(state,cost,events))return {ok:false,error:'Not enough gold.'};
       for(const a of afflicted)a.conditions=a.conditions.filter(c=>!['poisoned','bleeding','frightened','deafened'].includes(c.id));
-      return emit(events,`The shrine treats ${afflicted.map(a=>a.name).join(', ')} for ${cost} gold, clearing persistent harmful conditions.`,'heal','good');
+      return emit(events,`The shrine treats ${afflicted.map(a=>a.name).join(', ')} for ${cost} gold, and nothing ails them any more.`,'heal','good');
     }
     if(action.serviceId==='blessing'){
       const a=G.actor(state,action.targetId||'player');if(!a)return fail(events,'Select a party member.');
-      if(a.conditions.some(c=>c.id==='blessed'))return fail(events,`${a.name} already has an unused blessing.`);
+      if(a.conditions.some(c=>c.id==='blessed'))return fail(events,`${a.name} already carries a blessing.`);
       if(!charge(state,12,events))return {ok:false,error:'Not enough gold.'};
       a.conditions.push({id:'blessed',name:'Shrine blessing: +1d4 on next saving throw',uses:1});
-      return emit(events,`${a.name} receives a blessing for 12 gold. The next saving throw gains 1d4, then the blessing is consumed.`,'condition','good');
+      return emit(events,`${a.name} is blessed for 12 gold. It adds 1d4 to the next saving throw, and is then spent.`,'condition','good');
     }
     return fail(events,'That service is not offered.');
   }
   if(action.type==='rumor'){
-    const q=Director.quest(state,action.questId);if(!q||!completed(state,q.unlock))return fail(events,'There is no established lead for that expedition yet.');
-    if(w.rumors[q.id])return fail(events,'That briefing is already recorded in your journal.');
+    const q=Director.quest(state,action.questId);if(!q||!completed(state,q.unlock))return fail(events,'Nobody here knows anything about that yet.');
+    if(w.rumors[q.id])return fail(events,'You have already heard that. It is in your journal.');
     if(!charge(state,5,events))return {ok:false,error:'Not enough gold.'};w.rumors[q.id]=true;
-    return emit(events,`Briefing: ${q.threat} This information also gives +1 to that expedition’s combat-objective checks.`,'clue','good');
+    return emit(events,`What people know: ${q.threat} It will help there: +1 to your rolls for the task in its fight.`,'clue','good');
   }
   if(action.type==='upgrade'){
     const id=String(action.itemId||''),item=ITEMS[id],up=ITEMS[`${id}-fine`];const owner=action.actorId?G.actor(state,action.actorId):null;
@@ -521,11 +526,11 @@ function handle(state,action,rng,events,api){
     if(ownerEquipped)owner.equipment[item.slot]=null;
     G.removeLoose(state,id,1);G.addTo(state.player.inventory,up.id,1);
     if(ownerEquipped){owner.equipment[item.slot]=up.id;G.derive(owner);}
-    return emit(events,`The smith upgrades ${item.name} to ${up.name} for ${cost} gold. ${up.purpose}`,'equipment','good');
+    return emit(events,`The smith upgrades ${item.name} to ${up.name} for ${cost} gold.`,'equipment','good');
   }
   if(action.type==='craft'){
     const recipe=RECIPES.find(r=>r.id===action.recipeId);if(!recipe)return fail(events,'Choose an available recipe.');
-    if(recipe.ingredients.some(i=>G.available(state,i.itemId)<i.quantity)||state.player.gold<recipe.gold)return fail(events,'Missing ingredients or gold. Nothing has been consumed.');
+    if(recipe.ingredients.some(i=>G.available(state,i.itemId)<i.quantity)||state.player.gold<recipe.gold)return fail(events,'You are short of the ingredients or the gold. Nothing was used.');
     for(const i of recipe.ingredients)G.removeLoose(state,i.itemId,i.quantity);state.player.gold-=recipe.gold;G.addTo(state.player.inventory,recipe.itemId,1);
     return emit(events,`Workshop completed: ${recipe.description}`,'item','good');
   }
@@ -535,7 +540,7 @@ function handle(state,action,rng,events,api){
     const e=from.find(x=>x.itemId===id);if(!e||(store&&G.available(state,id)<1))return fail(events,'No loose copy is available to move.');
     const charges=e.charges;e.quantity-=1;if(e.quantity<=0)from.splice(from.indexOf(e),1);else if(item.charges)e.charges=item.charges;
     G.addTo(to,id,1,charges);
-    return emit(events,`${store?'Stored':'Retrieved'} one ${item.name}. Charges are preserved; town storage is shared across discovered settlements.`,'item');
+    return emit(events,`${store?'Stored':'Retrieved'} one ${item.name}. Your storage is the same in every town.`,'item');
   }
   if(action.type==='tavern'){
     const r=Tavern.canVisit(state,t.id);if(!r.ok)return fail(events,r.error);
@@ -548,18 +553,18 @@ function handle(state,action,rng,events,api){
   }
   if(action.type==='personal'){
     const a=state.party.find(m=>m.id===action.companionId),def=PERSONAL[action.companionId];if(!a||!def)return fail(events,'That companion is not present.');
-    const r=w.personal[a.id] ||= {};if(r.started)return fail(events,'That personal request is already recorded.');
+    const r=w.personal[a.id] ||= {};if(r.started)return fail(events,'You have already talked about that.');
     r.started=true;r.goalMet=Boolean(w.completed[def.quest]);a.bond=Math.min(5,a.bond+1);
-    return emit(events,`${def.prompt} ${r.goalMet?'The adventure is already resolved; discuss what it meant to complete this personal quest.':def.goal}`,'dialogue');
+    return emit(events,`${def.prompt} ${r.goalMet?'That is behind you now. Talk with them about what it meant.':def.goal}`,'dialogue');
   }
   if(action.type==='resolve-personal'){
     const a=state.party.find(m=>m.id===action.companionId),r=w.personal[action.companionId],def=PERSONAL[action.companionId];
-    if(!a||!r?.started||!completed(state,def.quest)||r.rewarded||!['watchful','decisive'].includes(action.choice))return fail(events,'That companion reflection is not available.');
+    if(!a||!r?.started||!completed(state,def.quest)||r.rewarded||!['watchful','decisive'].includes(action.choice))return fail(events,'There is nothing to talk over with them yet.');
     r.rewarded=true;r.style=action.choice;a.personalStyle=action.choice;a.bond=Math.min(5,a.bond+2);G.derive(a);
     if(api?.awardXp)api.awardXp(state,XP.missionXp(state.player.level),events,`Mission complete: ${def.name}`);
     // A personal resolution may be told differently once the story has moved on (resolutionIf: [{flag, text}]).
     const told=(def.resolutionIf||[]).find(r=>state.story.flags[r.flag])?.text||def.resolution;
-    return emit(events,`${told?`${told} `:''}${a.name} resolves ${def.name}. ${action.choice==='watchful'?'Watchful: +1 AC.':'Decisive: +1 attack bonus and spell save DC.'} ${def.reward}`,'party','good');
+    return emit(events,`${told?`${told} `:''}${a.name} has settled ${def.name}. ${action.choice==='watchful'?'Watchful: +1 armour.':'Decisive: attacks are likelier to hit (+1) and spells are harder to resist (+1).'} ${def.reward}`,'party','good');
   }
   if(action.type==='bounty'){
     if(!town(state))return fail(events,'Take a bounty from a town.');
@@ -567,10 +572,10 @@ function handle(state,action,rng,events,api){
     return r.ok?r:fail(events,r.error);
   }
   if(action.type==='practice'){
-    if(w.practiceSnapshot)return fail(events,'A practice session is already active.');
+    if(w.practiceSnapshot)return fail(events,'You are already practising.');
     w.practiceSnapshot={player:deepClone(state.player),party:deepClone(state.party),nodeId:state.story.nodeId};
     api.startCombat(state,'practice',rng,events);
-    return emit(events,'The guild starts a supervised practice fight. Actual class abilities work here; health, resources and inventory will be restored on leaving, with no rewards.','combat');
+    return emit(events,'The guild sets up a practice fight. Everything you can do works here. Nothing is won or lost: health, skills and supplies are put back when you leave.','combat');
   }
   return fail(events,'That action is unavailable.');
 }
@@ -581,10 +586,10 @@ function view(state){
   const ready=[...Object.values(QUESTS),...Director.list(state)].filter(q=>Book.playable(state,q.id)&&completed(state,q.unlock)&&!completed(state,q.id));
   const empty=Boolean(t&&emptied(state,t.id));
   const services=t?[
-    {id:'civic-rest',name:'Civic lodging',cost:0,description:'Full HP and class abilities. Poison still needs the shrine.'},
-    {id:'inn',name:'Inn: expedition lodging',cost:10+state.player.level,description:`Full recovery, ${4+state.player.level} temporary HP each and +1 Inspiration. Once after each expedition.`,disabled:Boolean(w.servicesUsed[`inn:${w.cycle}`])},
+    {id:'civic-rest',name:'Civic lodging',cost:0,description:'Everyone fully healed and rested. Poison still needs the shrine.'},
+    {id:'inn',name:'Inn: a good night',cost:10+state.player.level,description:`Everyone fully healed and rested, ${4+P.accuracyLevel(state.player.level)} temporary HP each and +1 Inspiration. Once each time you come back.`,disabled:Boolean(w.servicesUsed[`inn:${w.cycle}`])},
     {id:'treatment',name:'Shrine: treat conditions',cost:8+state.player.level,description:'Clear poison, bleeding, fear and deafness for the party.',disabled:!G.actors(state).some(a=>a.conditions.some(c=>['poisoned','bleeding','frightened','deafened'].includes(c.id)))},
-    {id:'blessing',name:'Shrine: bless the hero',cost:12,description:'+1d4 to the hero’s next saving throw, then consumed.',disabled:state.player.conditions.some(c=>c.id==='blessed')}
+    {id:'blessing',name:'Shrine: bless the hero',cost:12,description:'+1d4 to the hero’s next saving throw, then it is spent.',disabled:state.player.conditions.some(c=>c.id==='blessed')}
   ].filter(x=>!empty||x.id==='civic-rest'):[];
   const eq=state.player.inventory.filter(e=>ITEMS[e.itemId].slot).flatMap(e=>{
     const item=ITEMS[e.itemId],up=ITEMS[`${item.id}-fine`];if(!up)return [];
@@ -592,7 +597,7 @@ function view(state){
     const opts=owners.map(a=>({actorId:a.id,owner:a.name}));if(G.available(state,item.id))opts.push({actorId:null,owner:'Shared inventory'});
     return opts.map(o=>({itemId:item.id,name:item.name,newName:up.name,masterwork:Boolean(up.masterwork),...o,cost:Gear.upgradeCost(item),purpose:up.purpose}));
   });
-  const questCards=ready.map(q=>({id:q.id,generated:Boolean(q.generated),...(q.continues&&!continued(q)?{straightOn:true,straightOnNote:straightNote(q)}:{}),...(q.white&&!completed(state,q.id)?{white:whiteNote(state)}:{}),name:q.name,level:q.level,...(q.generated?{tier:XP.tier(q.tier).id,tierName:XP.tier(q.tier).name,tiers:q.trial?[]:Object.values(XP.TIERS).map(t=>({id:t.id,name:t.name,description:t.description})),canChangeTier:!q.trial&&!(w.activeQuest===q.id||w.progress[q.id]?.node),...(q.trial?{trial:q.trial,trialLabel:Director.TRIALS[q.trial].label,trialTier:XP.tier(Director.TRIALS[q.trial].tier).name}:{})}:{}),town:q.town,townName:TOWNS[q.town].name,brief:q.brief,reward:{xp:q.xp,gold:q.gold},underBy:XP.underBy(state.player.level,q.level),underSteps:XP.underSteps(state.player.level,q.level),underChecks:XP.underChecks(state.player.level,q.level),minLevel:minLevel(q),...(state.player.level<minLevel(q)?{xpToGo:xpToLevel(state,minLevel(q))}:{}),...(jobNeeded(state,q)?{needs:jobNeeded(state,q)}:{}),available:unlocked(state,q)&&!state.combat?.active,knownThreat:w.rumors[q.id]?q.threat:null,briefed:Boolean(w.rumors[q.id]),inProgress:w.activeQuest===q.id,returning:Boolean(w.progress[q.id]?.node),canDepart:Boolean(t&&t.id===q.town&&unlocked(state,q)&&(!w.activeQuest||w.activeQuest===q.id)),...(w.activeQuest&&w.activeQuest!==q.id?{busyWith:ready.find(x=>x.id===w.activeQuest)?.name||'your current expedition'}:{})}));
+  const questCards=ready.map(q=>({id:q.id,generated:Boolean(q.generated),...(q.continues&&!continued(q)?{straightOn:true,straightOnNote:straightNote(q)}:{}),...(q.white&&!completed(state,q.id)?{white:whiteNote(state)}:{}),name:q.name,level:q.level,...(q.generated?{tier:XP.tier(q.tier).id,tierName:XP.tier(q.tier).name,tiers:q.trial?[]:Object.values(XP.TIERS).map(t=>({id:t.id,name:t.name,description:t.description})),canChangeTier:!q.trial&&!(w.activeQuest===q.id||w.progress[q.id]?.node),...(q.trial?{trial:q.trial,trialLabel:Director.TRIALS[q.trial].label,trialTier:XP.tier(Director.TRIALS[q.trial].tier).name}:{})}:{}),town:q.town,townName:TOWNS[q.town].name,brief:q.brief,reward:{xp:q.xp,gold:q.gold},underBy:XP.underBy(state.player.level,q.level),underSteps:XP.underSteps(state.player.level,q.level),underChecks:XP.underChecks(state.player.level,q.level),minLevel:minLevel(q),...(state.player.level<minLevel(q)?{xpToGo:xpToLevel(state,minLevel(q))}:{}),...(jobNeeded(state,q)?{needs:jobNeeded(state,q)}:{}),available:unlocked(state,q)&&!state.combat?.active,knownThreat:w.rumors[q.id]?q.threat:null,briefed:Boolean(w.rumors[q.id]),inProgress:w.activeQuest===q.id,returning:Boolean(w.progress[q.id]?.node),canDepart:Boolean(t&&t.id===q.town&&unlocked(state,q)&&(!w.activeQuest||w.activeQuest===q.id)),...(w.activeQuest&&w.activeQuest!==q.id?{busyWith:ready.find(x=>x.id===w.activeQuest)?.name||'what you have begun'}:{})}));
   const prep=questCards.map(q=>{
     const original=Director.quest(state,q.id);const tools=original.route.tools||[];
     const warnings=[];

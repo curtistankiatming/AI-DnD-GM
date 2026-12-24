@@ -116,10 +116,26 @@ function buildNarratorPrompt(state, view, action, events) {
   ].join("\n");
 }
 
-function deterministicFallback(state, view, action, events) {
-  // Changing who rolls is a setting: the scene being read stays on screen.
-  if (action?.type === "check-roller" && state.lastNarration) return state.lastNarration;
-  const outcome = resolvedOutcome(state, action, events);
+// Moves that answer where they are made (a purchase, a change of gear, a rest) and are not a page of the story.
+// Their result is returned as a receipt, and the page the player was reading stays the saved one.
+const RECEIPT_ACTIONS = new Set(["buy", "sell", "store", "retrieve", "upgrade", "craft", "equip", "unequip", "use-item", "set-tactic", "talk", "check-roller", "prepare-inspiration",
+  "choose-reward", "choose-boon", "specialize", "town-service", "short-rest", "barter", "bargain", "merchant-favor", "adventure-tier", "rumor", "director-dismiss", "chat-instructions", "cancel-intent"]);
+function isReceipt(action) { return RECEIPT_ACTIONS.has(action?.type); }
+// The text saved with the game: what is on the story page after this move.
+function pageText(state, action, text) { return isReceipt(action) && state.lastNarration ? state.lastNarration : text; }
+
+function deterministicFallback(state, view, action, events, result = null) {
+  // Changing who rolls is a setting: the scene being read stays on screen (pageText), and this only says what changed.
+  if (action?.type === "check-roller") return state.story.heroRolls ? "You roll every story check yourself." : "Whoever is best at a story check rolls it.";
+  let outcome = resolvedOutcome(state, action, events);
+  // Arriving in a town shows the town, not only that you travelled.
+  if (action?.type === "travel-town" && events.every((event) => event.type !== "warning")) outcome = `${outcome} ${liveOpening(state)}`;
+  // A fight that ends in a new scene goes on into that scene.
+  if (action?.type === "combat" && !state.combat?.active && state.story.lastOutcome?.kind === "node") {
+    // The blows were read as they fell; what is worth keeping is what came of the fight.
+    const fought = events.slice(result?.fight?.from || 0).filter((event) => event.text && ["objective", "xp", "item", "reward", "level", "party", "rest", "practice"].includes(event.type)).map((event) => String(event.text).trim());
+    return [...new Set(fought), String(state.story.lastOutcome.text || "").trim()].filter((text, index, all) => text && all.indexOf(text) === index).join(" ").replace(/\s+/g, " ").trim();
+  }
   // An event already told inside the outcome (a failed parley before a fight) is not repeated.
   const told = String(outcome || "").replace(/\s+/g, " ");
   // The "Act: Title" marker of the scene just entered is already the page heading.
@@ -147,20 +163,20 @@ function savedNarration(state, view) {
   if (typeof state.lastNarration === 'string' && state.lastNarration.trim()) {
     return { text: state.lastNarration, source: 'save', model: null };
   }
-  const parts = [`Saved-game recap: ${view.scene.title}.`,
-    `You are level ${view.player.level}, with ${view.player.hp}/${view.player.maxHp} HP.`];
+  const parts = [`You pick your story up again ${view.world?.town ? `in ${view.world.town.name}` : `at “${view.scene.title}”`}.`,
+    `You are level ${view.player.level}, with ${view.player.hp} of ${view.player.maxHp} HP.`];
   if (view.combat?.active) {
-    parts.push(`Combat round ${view.combat.round}; current turn: ${view.combat.currentActorName || 'not recorded'}.`);
+    parts.push(`A fight is on, in round ${view.combat.round}${view.combat.currentActorName ? `, and it is ${view.combat.currentActorName}’s turn` : ''}.`);
     const enemies = view.combat.actors.filter(actor => actor.team === 'enemy');
-    parts.push(`Opponents: ${enemies.map(actor => `${actor.name} (${actor.hp}/${actor.maxHp} HP)`).join('; ')}.`);
+    parts.push(`Against you: ${enemies.map(actor => `${actor.name} (${actor.hp} of ${actor.maxHp} HP)`).join(', ')}.`);
   } else if (view.chat?.road?.active || view.chat?.road?.phase === 'complete') {
-    const road=view.chat.road;parts.push(road.phase==='complete'?'Lantern Road is complete.':`Lantern Road: ${road.phase}.`);
-    parts.push(...road.facts);
+    const road=view.chat.road;parts.push(road.phase==='complete'?'The medicine from Lantern Road is delivered.':'You are taking Tamsin’s medicine down Lantern Road.');
+    parts.push(...(road.known||[]));
   } else if (view.chat?.courier?.active || view.chat?.courier?.resolved) {
     const courier = view.chat.courier;
-    parts.push(courier.resolved ? 'The courier side story is resolved.' : 'The courier side story is in progress.');
+    parts.push(courier.resolved ? 'The courier at the ferry is free.' : 'The courier at the ferry still needs help.');
     if (courier.facts.length) parts.push(courier.facts[courier.facts.length - 1]);
-  } else parts.push(`Current objective: ${view.scene.objective}`);
+  } else if (!view.world?.town) parts.push(`What you mean to do: ${view.scene.objective}`);
   // Explicitly a recap: never pretend the village opening or an old reward just happened.
   return { text: parts.join(' '), source: 'save-recap', model: null };
 }
@@ -201,11 +217,11 @@ const NARRATOR_SYSTEM = [
 // `ai` is the shared AI service (src/local-ai.js). Without it — as in the
 // offline browser build — narration is always the deterministic story prose.
 async function narrate(state, view, action, events = [], result = null, ai = null) {
-  const fallback = deterministicFallback(state, view, action, events);
+  const fallback = deterministicFallback(state, view, action, events, result);
   const narrativeAction = ["opening", "scene-opening", "story-choice", "combat", "confirm-intent"].includes(action?.type);
   if (result?.ok === false || !narrativeAction || !ai || !(await ai.narrationEnabled())) {
-    state.lastNarration = fallback;
-    return { text: fallback, source: "deterministic", model: null };
+    state.lastNarration = pageText(state, action, fallback);
+    return { text: fallback, source: "deterministic", model: null, ...(isReceipt(action) ? { receipt: true } : {}) };
   }
   try {
     const prompt = `Narrate this resolved game state exactly as established:\n\n${buildNarratorPrompt(state, view, action, events)}`;
@@ -224,6 +240,8 @@ module.exports = {
   narrate,
   buildNarratorPrompt,
   deterministicFallback,
+  isReceipt,
+  pageText,
   savedNarration,
   NARRATOR_SYSTEM,
   plainProse

@@ -4,6 +4,48 @@ The game version is still **4.1.0-alpha.3**; each playtest release is tagged by
 its commit (`playtest-<commit>`). Entries are grouped by date, newest first, with
 the pull requests that made them.
 
+## A new look and a new flow (23 December 2026)
+
+- Curtis: "review the UI UX of the game, do a full redesign". Every page was
+  rebuilt. The rules, the story, the numbers and your saves are the same.
+- **Pictures.** Every place in the written story has a cut-paper scene, 46 in all,
+  drawn in code. Its colours tint the page you are reading.
+- **Five pages:** Story, Party, Journal, Town, Settings. What you do and what comes
+  of it now stand together: a purchase answers on its own row, a choice shows its
+  roll on the page where the story goes on.
+- **Choices** show the chance as a ring, who rolls and what they need. The die
+  lands on the page. Both short side stories work the same way now.
+- **Fights** fit on one screen, also on a phone. Pick an enemy, then a move; one
+  button says what will happen and the chance. Damage and healing are shown in real
+  numbers, and conditions explain themselves when pressed.
+- **After a fight** one strip says what you won, what you found and who is hurt.
+  A new level says what it brought. A lost fight is told where it was fought.
+- **Town** is a street of doors. The outfitter starts with what is better than
+  what you wear and says for whom. The first purchase took 8 taps and 6 swipes on
+  a phone; now it takes 3 taps.
+- **Party** has one page a person, the pack, and **Growth** with your path of jobs.
+- **Journal** has chapters, your choices and what came of them, and the people you
+  met. Its records are written for the player, not in the engine's words.
+- **A new story** starts in two presses. Everything else can still be changed.
+- **Settings** has three text sizes and a day or night page. Setting up an AI game
+  master is one short page.
+- **Without AI,** a typed question about the rules gets a real answer, and an answer
+  never replaces the page you are reading.
+- Found and fixed on the way: a lost early fight was told as if it happened
+  beneath the bell; the storyteller and the song about the hero could name the
+  wrong decision when two answers shared a mark; a failed AI reply showed its
+  technical reason inside the story; the browser edition could not bring its first
+  tips back; both side stories spoke in rules language.
+- After an independent review the same day: the last rules language is gone from
+  the story's own sentences. "Quest XP is capped" is now "No more XP for now", and
+  "Start the same encounter without committing to a method" is "Start the fight".
+  A phone held sideways has a fight page of its own: the fighters stay on the left,
+  the moves run past them on the right. No name offered to a new hero belongs to
+  somebody in the story. A bonus for hits in a row is only announced when it adds
+  something. On small phones the party's names and health are no longer cut.
+- Report, with what was wrong, the design and how it was tested:
+  `docs/reviews/claude-ui-ux-redesign-2026-12-23.md`.
+
 ## Tavern fees and hires in the endings (27 November 2026)
 
 - Curtis: hiring "should be proportionate to something", and a hire should be

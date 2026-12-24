@@ -5,10 +5,10 @@
 // playtest to the legendary trial is tests/campaign-playtest.js.
 const FX = require('./fixtures/book-four').install({ BRIARWATCH_PREVIEW_BOOKS: '1', BRIARWATCH_PREVIEW_PARTS: null });
 const test = require('node:test'), assert = require('node:assert/strict');
-const fs = require('node:fs'), path = require('node:path');
 const E = require('../src/engine'), P = require('../src/progression'), W = require('../src/world'), Gear = require('../src/gear'), G = require('../src/equipment');
 const { ITEMS } = require('../src/content');
 const { QUESTS } = require('../src/expansion');
+const { openPage } = require('./helpers-page');
 const high = () => .999999;
 
 const FREE_TOWNS = ['briarwatch', 'ashford', 'highpass', 'merrowgate', 'cinderfold', 'saltwick', 'vell'];
@@ -91,24 +91,37 @@ test('item cards name the 50% cap on damage dealt, and the sheet totals worn gea
   assert.equal(fake(0.7, -0.45).text, 'Worn gear in all: 50% more damage dealt (70% from worn gear, capped at 50%); 30% less damage taken (45% from worn gear, capped at 30%).');
 });
 
-test('the recap card, the Journal\'s columns and long tally lines fit a 360px phone', () => {
-  const css = fs.readFileSync(path.join(__dirname, '../public/adventure.css'), 'utf8') + fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
-  assert.match(css, /\.whats-next-recap \{[^}]*min-width:0;[^}]*overflow-wrap:anywhere;/);
-  assert.match(css, /\.whats-next \{[^}]*min-width:0;/);
-  // The Telling's two columns stack below 2 × 14rem, and long lines wrap.
-  assert.match(css, /\.telling-columns \{[^}]*grid-template-columns: repeat\(auto-fit, minmax\(min\(100%, 14rem\), 1fr\)\)/);
-  assert.match(css, /\.telling-column \{[^}]*min-width: 0;[^}]*overflow-wrap: anywhere;/);
-  const js = fs.readFileSync(path.join(__dirname, '../public/whats-next.js'), 'utf8');
-  assert.match(js, /if \(w\.bookRecap\)[^]*'whats-next-recap'[^]*w\.bookRecap\.lines/);
+test('the recap card is read in full on the story page and on the notice board', async () => {
+  const s = start({ b3_promise_old: true, b3_gave_forge: true, wards_seat: true, b3_mags_forgives: true, b3_seal_taken: true, nessa_keeper: 'later', b3_wren_cast: true }), told = recap(s);
+  const page = await openPage({ game: s });
+  for (const where of ['#whatsNext', '#workspace-prepare']) {
+    if (where !== '#whatsNext') await page.tab('prepare');
+    const words = page.text(where);
+    for (const line of [told.title, ...told.lines]) assert.equal(words.split(line).length - 1, 1, `${where}: ${line}`);
+  }
 });
 
-test('town shop cards carry the item\'s level, which a long shop on the Town tab sorts and folds by (UI review)', () => {
+test('the journal tells how the song and the Long Tally keep a chapter, under that chapter', async () => {
+  const s = start({ b3_gave_forge: true }); s.world.completed['b4-walker'] = { day: 40, quality: 'peaceful', method: 'peace', xp: 0, gold: 0 };
+  const told = E.buildView(s).journal.telling; assert.ok(told.length, 'the finished chapter has a telling');
+  const page = await openPage({ game: s }); await page.tab('journal');
+  for (const t of told) { const id = t.id.replace(/^told:/, ''), row = page.text(`[data-journal-id="quest:${id}"]`); for (const words of [t.ballad, t.tally].filter(Boolean)) assert.ok(row.includes(words.replace(/\s+/g, ' ').trim()), `${id}: ${words}`); }
+});
+
+test('town shop cards carry the item\'s level, which a long shop on the Town tab sorts and folds by (UI review)', async () => {
   const s = start({});
   const shop = E.buildView(s).world.shop;
   assert.ok(shop.length > 24, `Highpass at level 40 has a long shop (${shop.length})`);
   for (const item of shop) assert.equal(item.level, ITEMS[item.id].requires?.level || 1, item.id);
   assert.ok(shop.some((i) => i.level >= 35), 'late gear is in stock');
-  const js = fs.readFileSync(path.join(__dirname, '../public/expedition.js'), 'utf8');
-  assert.match(js, /function v4ShopGroups\(stock\)/);
-  assert.match(js, /stock\.length<=24/, 'a short shop stays one list');
+  // On the page: what is worth a look now comes first, and what nobody can use yet is folded away, lowest level first.
+  const page = await openPage({ game: s }); await page.tab('prepare'); await page.press(/^Outfitter/);
+  const first = page.$$('[data-shop-item]').filter((n) => !n.hiddenHere);
+  assert.ok(first.length > 0 && first.length <= 14, `the shop opens on ${first.length} of ${shop.length} things`);
+  await page.press(page.$('[data-shop-kind=all]'));
+  assert.deepEqual(page.$$('[data-shop-item]').map((n) => n.dataset.shopItem).sort(), shop.map((i) => i.id).sort(), 'everything on sale is under All');
+  const later = page.$('[data-shop-group=later]'); assert.equal(later.nodeName, 'DETAILS'); assert.equal(later.open, false);
+  const locked = later.querySelectorAll('[data-shop-item]'), level = (n) => shop.find((i) => i.id === n.dataset.shopItem).level;
+  assert.ok(locked.length > 0); assert.deepEqual(locked.map(level), locked.map(level).sort((a, b) => a - b));
+  for (const row of locked) { assert.match(page.text(row), /Nobody can use this yet|Only an? /); if (level(row) > s.player.level) assert.match(page.text(row), new RegExp(`from level ${level(row)}\\b`)); }
 });

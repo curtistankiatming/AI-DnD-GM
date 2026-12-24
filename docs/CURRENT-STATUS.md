@@ -1,5 +1,19 @@
 # Current development and release status
 
+## Snapshot: 23 December 2026
+
+| Item | State |
+| --- | --- |
+| Game version | 4.1.0-alpha.3 (releases are told apart by commit) |
+| Default branch | `master` |
+| Latest merged pull request | #127, 28 November, merge commit `f4df910` |
+| Written story | Books One and Two are open. Books Three and Four are written and tested, and not switched on yet |
+| Interface | Redesigned from the ground up; see [the report](reviews/claude-ui-ux-redesign-2026-12-23.md). The five pages are Story, Party, Journal, Town and Settings |
+| AI game master | Claude, OpenAI or a model on the player's computer. Full runs with real Claude and OpenAI keys are recorded in [reviews](reviews/) |
+| Still to come | Voice narration; the account page of the hosted version |
+
+The records below are kept as history. They describe the screens of their time.
+
 ## Snapshot: 11 November 2026
 
 Checked against GitHub on 11 November 2026.

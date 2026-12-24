@@ -31,7 +31,7 @@ const card = (s, id) => E.buildView(s).world.quests.find((q) => q.id === id);
 test('the end of Book Three says the 3rd job trial comes before Book Four\'s first chapter', () => {
   const s = ready('b3-firstbell', { thirdJob: false });
   const text = Book.bookEnd('b3-firstbell', s);
-  assert.match(text, /^Book Three, The Names in the Bronze, is complete\. Book Four, The Long Tally, begins\. Its first chapter, The Walker on the North Road, is on the expedition board in Highpass Watch\. First comes your 3rd job trial/);
+  assert.match(text, /^Book Three, The Names in the Bronze, is complete\. Book Four, The Long Tally, begins\. Its first chapter, The Walker on the North Road, is on the notice board in Highpass Watch\. First comes your 3rd job trial/);
   s.player.progression.thirdJob = true;
   assert.doesNotMatch(Book.bookEnd('b3-firstbell', s), /job trial/, 'A hero who already has the 3rd job is not told to take it.');
 });

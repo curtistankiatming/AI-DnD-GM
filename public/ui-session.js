@@ -23,30 +23,36 @@
     let s = String(raw || '').trim().replace(/\.json$/i, '');
     const sandbox = state?.publicTest?.mode === 'sandbox';
     if (sandbox && !s.toLowerCase().startsWith('sandbox-')) s = 'sandbox-' + s;
-    if (!sandbox && s.toLowerCase().startsWith('sandbox-')) throw new Error('Use a normal campaign save name, not the reserved sandbox- prefix.');
+    if (!sandbox && s.toLowerCase().startsWith('sandbox-')) throw new Error('Names that begin with “sandbox-” are kept for practice heroes. Choose another one.');
     if (!/^[a-z0-9][a-z0-9 _-]{0,47}$/i.test(s) || s !== s.trim() || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(s))
-      throw new Error('Use 1–48 letters, numbers, spaces, hyphens or underscores; reserved Windows names are not allowed.');
-    if (/^(sandbox-)?autosave$/i.test(s)) throw new Error('Autosave is a rolling checkpoint. Use a named save to keep a separate copy.');
+      throw new Error('A save name can hold letters, numbers, spaces and dashes, up to 48. A few words, such as “con”, are not allowed.');
+    if (/^(sandbox-)?autosave$/i.test(s)) throw new Error('The game writes the autosave itself. Give your copy another name.');
     return s;
   }
-  function suggestedSlot(state, suffix) {
-    const name = String(state?.player?.name || 'campaign').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'campaign';
-    return slotName(name.slice(0, 20) + '-' + String(suffix).replace(/[^a-z0-9]/gi, '').slice(0, 12), state);
+  // What a typed name becomes as a file: plain letters, numbers, spaces and dashes.
+  const fileName = text => String(text || '').normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').replace(/[^a-z0-9_-]+/gi, ' ').replace(/^[\s_-]+/, '').slice(0, 40).trim();
+  // "Rowan", then "Rowan 2": a name that is free, and that a player can tell from the others.
+  function freeSlot(state, saves = []) {
+    const mark = state?.publicTest?.mode === 'sandbox' ? 'sandbox-' : '', taken = new Set((saves || []).map(s => s.slot.toLowerCase()));
+    let name = fileName(state?.player?.name) || 'My story';
+    try { slotName(name, null); } catch { name = 'My story'; } // a hero called "Con" or "Autosave"
+    for (let n = 1; ; n++) { const next = n === 1 ? name : `${name} ${n}`; if (!taken.has((mark + next).toLowerCase())) return next; }
   }
   function continueSave(saves, previous) {
     const available = saves.filter(s => !s.corrupted);
     return available.find(s => s.slot === previous) || available.find(s => !s.slot.startsWith('sandbox-')) || available[0] || null;
   }
   function emptyChoices(view) {
-    if (view.combat?.active) return 'Use the combat controls for your action and target.';
-    if (view.chat?.road?.present) return 'Choose a Lantern Road approach in the conversation panel above, or describe one action.';
-    if (view.chat?.courier?.active && view.chat?.courierAvailable) return 'Choose a courier approach in the conversation panel above, or describe one action.';
-    if (view.scene.defeat) return 'Recover using the available controls, or load a saved campaign.';
+    if (view.combat?.active) return 'Pick an enemy and a move.';
+    if (view.chat?.road?.present) return 'Choose what to do about the medicine wagon.';
+    if (view.chat?.courier?.active && view.chat?.courierAvailable) return 'Choose what to do about the courier.';
+    if (view.scene.defeat) return 'Go back to town to recover, or load a saved game.';
     if (view.scene.ending) return 'The chapter has reached its epilogue.';
-    return 'No general story approach is offered here. Check the current objective and available conversation or town controls.';
+    return 'There is nothing to choose on this page just now. The town and your journal are open to you.';
   }
   function describeSave(s) {
-    return s.corrupted ? `“${s.slot}” (unreadable save)` : `“${s.slot}” — ${s.playerName}, level ${s.level}, ${s.scene}`;
+    const name = /^(sandbox-)?autosave$/i.test(s.slot) ? 'the autosave' : `“${s.slot}”`;
+    return s.corrupted ? `${name}, which can’t be read,` : `${s.playerName}, level ${s.level}, ${s.scene} (${name})`;
   }
   function create(env) {
     let sourceSlot = null, activeSlot = null, savedSnapshot = null, activeDiskSnapshot = null, working = false, saves = [];
@@ -83,7 +89,7 @@
       activeSlot = rolling ? null : slot;
       savedSnapshot = loaded ? snapshot(current()) : null;
       activeDiskSnapshot = loaded && !rolling ? snapshot(payload.state) : null;
-      env.slot(activeSlot || suggestedSlot(current(), env.unique()));
+      env.slot(activeSlot || freeSlot(current(), saves));
       env.clearDraft();
       if (slot) preferences.set(slot);
       else if (options.rollingSlot) preferences.set(options.rollingSlot);
@@ -107,25 +113,25 @@
         const same = sameCampaign(existing?.state, current());
         const externalChange = activeDiskSnapshot && existing && snapshot(existing.state) !== activeDiskSnapshot;
         if (slot !== activeSlot || !same || externalChange) {
-          const choice = await env.ask({title: 'Replace this saved file?',
-            message: `${describeSave(found)} will be replaced by ${current().player.name}. ${externalChange ? 'The saved file has changed since this session loaded or saved it. ' : ''}Choose Cancel to keep it, or save under a different name.`,
-            choices: [['cancel', 'Cancel'], ['replace', 'Replace saved file']]});
+          const choice = await env.ask({title: 'Replace this saved game?',
+            message: `${describeSave(found)} would be replaced by ${current().player.name} as you are now. ${externalChange ? 'That save has changed since you opened it, perhaps in another window. ' : ''}To keep both, cancel and save under another name.`,
+            choices: [['cancel', 'Cancel'], ['replace', 'Replace it']]});
           if (choice !== 'replace') return false;
         }
       }
       const receipt = await request('/api/session/save', {method: 'POST', body: JSON.stringify({slot, state: current()})});
-      if (receipt.status !== 'saved' || typeof receipt.slot !== 'string') throw new Error('The save was not confirmed. Keep the current campaign open.');
+      if (receipt.status !== 'saved' || typeof receipt.slot !== 'string') throw new Error('The game was not saved. Keep this page open and try again.');
       activeSlot = receipt.slot; sourceSlot = activeSlot; savedSnapshot = snapshot(current()); activeDiskSnapshot = savedSnapshot;
       env.slot(activeSlot); preferences.set(activeSlot); env.notify(`Saved as “${activeSlot}”.`, 'good'); changed();
       // A list/preference failure after a successful write is not a failed save.
-      try { await list(); } catch (e) { env.notify('Save succeeded, but the list could not refresh: ' + e.message, 'warning'); }
+      try { await list(); } catch (e) { env.notify('Saved. The list of saves could not be refreshed just now.', 'warning'); }
       return true;
     }
     async function leave(label) {
       if (!current() || (!dirty() && !hasDraft())) return true;
       const choice = await env.ask({title: `Before ${label}`,
-        message: `${current().player.name} has ${dirty() ? 'progress or conversation not saved to a named slot' : 'an unsent message'}. Save the campaign, discard these on-screen changes, or stay here. Unsent drafts are not included in saves.`,
-        choices: [['cancel', 'Cancel'], ['save', 'Save and continue'], ['discard', 'Discard and continue']]});
+        message: !dirty() ? 'You have typed a message and not sent it. It would be lost.' : env.autosaved?.() ? `${current().player.name}’s latest moves are only in the autosave, and the next game writes over it. Keep a saved copy?` : `${current().player.name}’s latest moves are not saved yet.`,
+        choices: [['cancel', 'Cancel'], ['save', 'Keep a copy and go on'], ['discard', 'Go on without a copy']]});
       if (choice === 'save') return await write(activeSlot || env.slot());
       return choice === 'discard';
     }
@@ -138,11 +144,11 @@
         if (!await leave(options.label || 'replacing this campaign')) return false;
         // New browser campaigns replace their rolling autosave even from the home screen.
         if (!current() && options.rollingSlot && (await list()).some(s => s.slot === options.rollingSlot)) {
-          const answer = await env.ask({title: 'Keep your existing autosave?', message: 'Starting another campaign replaces the rolling normal autosave. Continue or load it first to make a named save. Existing named saves are not deleted.', choices: [['cancel', 'Cancel'], ['replace', 'Start new campaign']]});
+          const answer = await env.ask({title: 'Replace your autosave?', message: 'A new story writes over the autosave. Your named saves are not touched.', choices: [['cancel', 'Cancel'], ['replace', 'Start the new story']]});
           if (answer !== 'replace') return false;
         }
         const payload = await loader();
-        if (!payload?.state || !payload?.view || payload.result?.ok === false) throw new Error('The new campaign could not be opened. Current progress is still on screen.');
+        if (!payload?.state || !payload?.view || payload.result?.ok === false) throw new Error('The new story could not be opened. Your game is still here.');
         adopt(payload, options); return true;
       }),
       load: slot => run(async () => {
@@ -157,15 +163,15 @@
       }),
       delete: slot => run(async () => {
         const found = (await list()).find(s => s.slot === slot);
-        if (!found) throw new Error('That save no longer exists. Refresh the list.');
-        const answer = await env.ask({title: 'Delete saved campaign?', message: `${describeSave(found)} will be permanently deleted. The open campaign, if any, is not deleted. This cannot be undone.`, choices: [['cancel', 'Cancel'], ['delete', 'Delete saved file']]});
+        if (!found) throw new Error('That save is already gone.');
+        const answer = await env.ask({title: 'Delete this saved game?', message: `${describeSave(found)} would be gone for good.${activeSlot === slot ? ' The game you are playing stays open.' : ''}`, choices: [['cancel', 'Keep it'], ['delete', 'Delete it']]});
         if (answer !== 'delete') return false;
         const out = await request('/api/session/delete?slot=' + encodeURIComponent(slot), {method: 'DELETE'});
-        if (out.status !== 'deleted') throw new Error('Deletion was not confirmed.');
-        if (activeSlot === slot || sourceSlot === slot) { sourceSlot = null; activeSlot = null; savedSnapshot = null; activeDiskSnapshot = null; env.slot(suggestedSlot(current(), env.unique())); }
-        env.notify(`Deleted “${slot}”.`, 'neutral'); await list(); return true;
+        if (out.status !== 'deleted') throw new Error('The save could not be deleted.');
+        if (activeSlot === slot || sourceSlot === slot) { sourceSlot = null; activeSlot = null; savedSnapshot = null; activeDiskSnapshot = null; env.slot(freeSlot(current(), saves.filter(s => s.slot !== slot))); }
+        env.notify('Deleted.', 'neutral'); await list(); return true;
       })
     };
   }
-  return {snapshot, sameCampaign, slotName, suggestedSlot, continueSave, emptyChoices, create};
+  return {snapshot, sameCampaign, slotName, fileName, freeSlot, continueSave, emptyChoices, create};
 });

@@ -124,7 +124,7 @@
     "objective": {
       "name": "Release the wagon drivers",
       "label": "Break the yard lock",
-      "description": "Two successful actions release the drivers and end the encounter without needing to defeat every guard.",
+      "description": "Two good rolls release the drivers and end the fight. You do not have to beat every guard.",
       "skill": "sleightOfHand",
       "alt": [
         "athletics"
@@ -360,7 +360,7 @@
     "objective": {
       "name": "Vent the poisoned intake",
       "label": "Turn a safe intake valve",
-      "description": "Three successful actions purge the poison and release the guardian. Antitoxin protects against the trench, not physical attacks.",
+      "description": "Three good rolls purge the poison and release the guardian. Antitoxin helps against the trench, not against weapons.",
       "skill": "nature",
       "alt": [
         "athletics",
@@ -574,7 +574,7 @@
     "objective": {
       "name": "Escort the final refugee carts",
       "label": "Open a lane for a refugee cart",
-      "description": "Three successful actions secure the evacuation. Companions hold the demolition crew away from you.",
+      "description": "Three good rolls secure the evacuation. Companions hold the demolition crew away from you.",
       "skill": "athletics",
       "alt": [
         "persuasion",
@@ -792,7 +792,7 @@
     "objective": {
       "name": "Recover the diagram and last letters",
       "label": "Preserve a sealed record drawer",
-      "description": "Three successful actions recover the essential records and end the binding. Killing enemies is not required.",
+      "description": "Three good rolls save the records that matter and end the binding. You do not have to kill anyone.",
       "skill": "investigation",
       "alt": [
         "religion",
@@ -1003,7 +1003,7 @@
     "objective": {
       "name": "Restore the beacon and free the keeper",
       "label": "Reset a beacon release",
-      "description": "Three successful actions end the encounter. The Storm Grounder also helps these objective checks.",
+      "description": "Three good rolls light the beacon and end the fight. The Storm Grounder helps with them.",
       "skill": "arcana",
       "alt": [
         "athletics",
@@ -1291,7 +1291,7 @@
     "objective": {
       "name": "Break the coercive custody seals",
       "label": "Release a witness from a binding seal",
-      "description": "Three successful actions free the witnesses and secure the keystone. Companions cannot negotiate these releases for the hero.",
+      "description": "Three good rolls free the witnesses and secure the keystone. Your companions cannot do this part for you.",
       "skill": "persuasion",
       "alt": [
         "arcana",
@@ -1553,7 +1553,7 @@
     "objective": {
       "name": "Silence the echo-stones without breaking the wards",
       "label": "Silence an echo-stone",
-      "description": "Four successful actions free the district. Finish before round seven to keep all three of Tallowmarket's wards standing.",
+      "description": "Four good rolls free the district. Finish before round seven to keep all three of Tallowmarket's wards standing.",
       "skill": "arcana",
       "alt": [
         "sleightOfHand",
@@ -1811,7 +1811,7 @@
     "objective": {
       "name": "Restore a chorus of independent wards",
       "label": "Open an independent ward channel",
-      "description": "Four successful actions break the iron chorus. Choices you made earlier on the road lower the difficulty, and the change is shown before you roll.",
+      "description": "Four good rolls break the iron chorus. Friends you made earlier on the road make them easier, and you see how much before you roll.",
       "skill": "arcana",
       "alt": [
         "persuasion",
@@ -1838,7 +1838,7 @@
         "text": "That's all of them. Ringing for themselves."
       },
       {
-        "narrate": "Your party has earned the right to say what its strength is for. Back in Highpass, the guild has prepared the first advancement trial. Not a reward for obedience, but a question."
+        "narrate": "Your party has earned the right to say what its strength is for. Back in Highpass, the guild has prepared your first trial. Not a reward for obedience, but a question."
       }
     ],
     "decisions": [
@@ -1905,7 +1905,7 @@
   },
   "trial": {
     "id": "trial",
-    "name": "Oath of the Road — First Advancement",
+    "name": "Oath of the Road",
     "level": 10,
     "town": "highpass",
     "unlock": "beacon",
@@ -1916,7 +1916,7 @@
     "faction": "wardens",
     "brief": "Show how you use your strength when victory and protection compete. Complete this trial to earn your class mastery. Your next branch, your second job, is chosen at level 20.",
     "opening": "The trainers create an echo of the road you have traveled. Your companions stand beside you; behind a fragile gate, voices ask whether your next step will leave them behind.",
-    "clue": "The trial’s gate responds to commitment, not brute force. A deliberate choice of responsibility can resolve the echo without defeating it.",
+    "clue": "The trial’s gate answers to a promise, not to force. Choose what you will be responsible for, and the echo lets go without being beaten.",
     "investigate": {
       "label": "Discuss what the road taught you with your companions",
       "skill": "insight",
@@ -2068,7 +2068,7 @@
     "objective": {
       "name": "Demonstrate responsibility under pressure",
       "label": "Secure the trial gate",
-      "description": "Three successful actions complete the demonstration. A failed trial is recoverable and cannot permanently lock an advancement.",
+      "description": "Three good rolls pass the trial. If you fail you can always try again; nothing is lost for good.",
       "skill": "athletics",
       "alt": [
         "arcana",
@@ -2079,7 +2079,7 @@
       ],
       "target": 3,
       "deadline": 7,
-      "failText": "The trainers mark the missed deadline for discussion. Finish the demonstration or withdraw and retry; your advancement cannot be permanently lost.",
+      "failText": "The trainers note that you ran late, and will want to talk about it. Finish the trial, or leave and try again; nothing is lost for good.",
       "successText": "The gate holds. The trainers acknowledge the intent behind your technique."
     },
     "foe": "oath-echo",
@@ -2271,7 +2271,7 @@
     "objective": {
       "name": "Open the relief convoy’s route",
       "label": "Release an emergency road channel",
-      "description": "Four successful actions open the gate. Your new class mastery is among your combat actions: use it to buy whoever works the channel the time they need.",
+      "description": "Four good rolls open the gate. Your new class mastery is among your combat actions: use it to buy whoever works the channel the time they need.",
       "skill": "athletics",
       "alt": [
         "arcana",
@@ -2733,7 +2733,7 @@
     "objective": {
       "name": "Hold the lower gate until the ward rings",
       "label": "Hold the gate and give the delegates time",
-      "description": "Four successful actions hold the gate long enough for the five delegates to consent and the ward to ring at full strength.",
+      "description": "Four good rolls hold the gate long enough for the five delegates to consent and the ward to ring at full strength.",
       "skill": "athletics",
       "alt": [
         "persuasion",
@@ -3132,7 +3132,7 @@
     "objective": {
       "name": "Ring Fenmere's ward through all four verses",
       "label": "Keep the shapes off the keeper as she sings",
-      "description": "Four successful actions see Ilka through the four verses of the ward-song.",
+      "description": "Four good rolls see Ilka through the four verses of the ward-song.",
       "skill": "religion",
       "alt": [
         "performance",
@@ -3554,7 +3554,7 @@
     "objective": {
       "name": "Hold the bridge without a massacre",
       "label": "Push the sergeant's line back without killing anyone",
-      "description": "Three successful actions break Brask's line so Hal can take her company back without a slaughter.",
+      "description": "Three good rolls break Brask's line so Hal can take her company back without a slaughter.",
       "skill": "athletics",
       "alt": [
         "intimidation",
@@ -4012,7 +4012,7 @@
     "objective": {
       "name": "Get Iona to the auction hall before the hammer falls",
       "label": "Get the quartermaster out and across the quays",
-      "description": "Three successful actions get Iona out of the lantern-works and across the quays to the hall before nine.",
+      "description": "Three good rolls get Iona out of the lantern-works and across the quays to the hall before nine.",
       "skill": "athletics",
       "alt": [
         "stealth",
@@ -4324,7 +4324,7 @@
     "objective": {
       "name": "Hold the hospice until dawn",
       "label": "Hold the hospice door through the night",
-      "description": "Four successful actions keep the mist out of the long room until dawn.",
+      "description": "Four good rolls keep the mist out of the long room until dawn.",
       "skill": "medicine",
       "alt": [
         "athletics",
@@ -4670,7 +4670,7 @@
     "objective": {
       "name": "Ring Hollin's Reach's bell in the memory",
       "label": "Climb the tower through the fire and ring the bell",
-      "description": "Four successful actions get you up the burning tower to ring the bell the council never rang.",
+      "description": "Four good rolls get you up the burning tower to ring the bell the council never rang.",
       "skill": "athletics",
       "alt": [
         "religion",
@@ -5114,7 +5114,7 @@
     "objective": {
       "name": "Hold the lid while the first wards are named",
       "label": "Hold the lid while the old names are read",
-      "description": "Four successful actions hold the Gloam under the lid while the first wards' names are read out.",
+      "description": "Four good rolls hold the Gloam under the lid while the first wards' names are read out.",
       "skill": "religion",
       "alt": [
         "athletics",
@@ -5432,7 +5432,7 @@
     "objective": {
       "name": "Keep the town meeting together",
       "label": "Hold the square so the meeting can finish",
-      "description": "Three successful actions break up the paid crowd before the meeting scatters.",
+      "description": "Three good rolls break up the paid crowd before the meeting scatters.",
       "skill": "intimidation",
       "alt": [
         "athletics",
@@ -5893,7 +5893,7 @@
     "objective": {
       "name": "Hold the doors and free the bell",
       "label": "Hold the casting hall doors while the bell is freed",
-      "description": "Four successful actions hold Haverick's bravos at the doors while the Mother Bell is freed from a single voice.",
+      "description": "Four good rolls hold Haverick's bravos at the doors while the Mother Bell is freed from a single voice.",
       "skill": "athletics",
       "alt": [
         "religion",
@@ -6468,7 +6468,7 @@
     "objective": {
       "name": "Quiet the Mother Bell before the room rings it",
       "label": "Quiet the bell's single note before the room agrees",
-      "description": "Three successful actions reach the Mother Bell and quiet its single note while the council finds its other voices.",
+      "description": "Three good rolls reach the Mother Bell and quiet its single note while the council finds its other voices.",
       "skill": "athletics",
       "alt": [
         "persuasion",
@@ -7069,7 +7069,7 @@
     "objective": {
       "name": "Ring the carried cold back into the forge yard",
       "label": "Hold the lanes while the two bells ring",
-      "description": "Four successful actions keep the frost-shapes off the tower stair while Tovin, Pim and Aster Vey ring the cold back into one place.",
+      "description": "Four good rolls keep the frost-shapes off the tower stair while Tovin, Pim and Aster Vey ring the cold back into one place.",
       "skill": "performance",
       "alt": [
         "religion",
@@ -7724,7 +7724,7 @@
     "objective": {
       "name": "Keep the rite out of the Lantern Hall's hands",
       "label": "Hold the ledger room until the watch comes",
-      "description": "Four successful actions keep the agents away from the ledger until Captain Sorrel's watch comes down the north stair.",
+      "description": "Four good rolls keep the agents away from the ledger until Captain Sorrel's watch comes down the north stair.",
       "skill": "athletics",
       "alt": [
         "intimidation",
@@ -8335,7 +8335,7 @@
     "objective": {
       "name": "Burn the carried cold at the gate",
       "label": "Hold the palisade while the carts burn",
-      "description": "Four successful actions hold the Gloam at the palisade while the carts and bundles are passed up to the braziers and burned.",
+      "description": "Four good rolls hold the Gloam at the palisade while the carts and bundles are passed up to the braziers and burned.",
       "skill": "athletics",
       "alt": [
         "persuasion",
@@ -9106,7 +9106,7 @@
     "objective": {
       "name": "Hold the planks while the town crosses",
       "label": "Hold the planks while Saltwick crosses to the Vell road",
-      "description": "Four successful actions keep the tide's shapes off the planks while the people of Saltwick cross the roofs to the cooper's yard and the road out.",
+      "description": "Four good rolls keep the tide's shapes off the planks while the people of Saltwick cross the roofs to the cooper's yard and the road out.",
       "skill": "athletics",
       "alt": [
         "survival",
@@ -9989,7 +9989,7 @@
     "objective": {
       "name": "Get the keys back to Oswin Pike",
       "label": "Get the three keys back to the old sergeant-at-keys",
-      "description": "Four successful actions win back the iron vault's three keys from the drill-guard and get them into Oswin Pike's hands before the vault is opened.",
+      "description": "Four good rolls win back the iron vault's three keys from the drill-guard and get them into Oswin Pike's hands before the vault is opened.",
       "skill": "athletics",
       "alt": [
         "sleightOfHand",
@@ -10705,7 +10705,7 @@
     "objective": {
       "name": "Keep the yard for the witness",
       "label": "Hold the casting yard for Maren's table",
-      "description": "Four successful actions keep the district wardens' men off the volunteers and away from Maren's table, so the witnessing can go on in the open.",
+      "description": "Four good rolls keep the district wardens' men off the volunteers and away from Maren's table, so the witnessing can go on in the open.",
       "skill": "intimidation",
       "alt": [
         "athletics",
@@ -11456,7 +11456,7 @@
     "objective": {
       "name": "Hold the square between the cart and the river meadow",
       "label": "Hold the square until the cart can be burned",
-      "description": "Four successful actions keep the frost-shapes in the square and the crowd away from the river meadow until Dera's brands can reach the cart.",
+      "description": "Four good rolls keep the frost-shapes in the square and the crowd away from the river meadow until Dera's brands can reach the cart.",
       "skill": "athletics",
       "alt": [
         "persuasion",
@@ -12066,7 +12066,7 @@
     "objective": {
       "name": "Break the waking before it reaches the wall",
       "label": "Break the chalk lines before the light reaches the river wall",
-      "description": "Four successful actions scrub out the waking's lines and keep Hesk from reading the last page, so the bound are not tied to Vell's walls.",
+      "description": "Four good rolls scrub out the waking's lines and keep Hesk from reading the last page, so the bound are not tied to Vell's walls.",
       "skill": "religion",
       "alt": [
         "arcana",
@@ -12683,7 +12683,7 @@
     "objective": {
       "name": "Hold the pit until the choice can be made",
       "label": "Hold the pit stairs against the Gloam's heart until the choice is made",
-      "description": "Four successful actions keep the Gloam's heart and Corvane's guard off the pit stairs, and get Corvane up off them, so that what Vell pays is still a choice.",
+      "description": "Four good rolls keep the Gloam's heart and Corvane's guard off the pit stairs, and get Corvane up off them, so that what Vell pays is still a choice.",
       "skill": "athletics",
       "alt": [
         "persuasion",
@@ -13422,7 +13422,7 @@
     "objective": {
       "name": "Take Hesk at the last echo-stone",
       "label": "Get through his guard to Commander Hesk at the echo-stone",
-      "description": "Four successful actions break through the last of Hesk's drill-guard and take the Commander at the foot of the pass, without the three hundred turning it into a battle.",
+      "description": "Four good rolls break through the last of Hesk's drill-guard and take the Commander at the foot of the pass, without the three hundred turning it into a battle.",
       "skill": "athletics",
       "alt": [
         "intimidation",

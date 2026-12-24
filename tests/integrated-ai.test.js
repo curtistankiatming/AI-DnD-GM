@@ -56,7 +56,7 @@ test('integrated uncapped chat, cancellation, one-time delivery and real server 
   assert.equal((await post('/api/ai/cancel',{})).status,200);
   const done=await active;assert.equal(done.status,200);state=done.payload.state;
   assert.equal(state.player.gold,oldGold+15);assert.equal(state.player.xp,oldXp+120);assert.equal(state.chat.road.promise,'kept');assert.equal(state.chat.road.cacheClaimed,false);
-  assert.match(done.payload.narration.text,/already committed/);assert.match(done.payload.result.canonical,/Your party’s trade reputation/);
+  assert.equal(done.payload.narration.text,done.payload.result.canonical);assert.equal(done.payload.narration.source,'deterministic-fallback');assert.match(done.payload.result.canonical,/Iona signs for the medicine/);
   const callCount=calls.length;assert.deepEqual(await post('/api/chat',{state:input,request}),done);assert.equal(calls.length,callCount,'same request ID must not retry narration or delivery');
   assert.equal((await post('/api/session/save',{slot:'integrated-save',state})).status,200);
   await stop();policy='normal';await start();

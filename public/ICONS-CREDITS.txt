@@ -1,0 +1,9 @@
+Icons from https://game-icons.net, by Lorc, Delapouite and contributors
+(the set as packaged in @iconify-json/game-icons 1.2.4).
+
+Licence: Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+https://creativecommons.org/licenses/by/3.0/
+
+The shapes in public/icons.js are used unchanged except for colour and size.
+Two small shapes, "ribbon" and "pennant", were drawn for this game and are not
+part of that set.

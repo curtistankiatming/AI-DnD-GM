@@ -24,7 +24,7 @@ Set these where the server runs (environment or the git-ignored `.env` beside
 
 Set up the AI game master (model, effort, narration) once on the server, in
 `.local-ai.json`, for example by running the game locally with the same folder
-and using Settings, then AI settings. In hosted mode nobody can change it from
+and using Settings, then Game master. In hosted mode nobody can change it from
 the browser.
 
 ## What it protects

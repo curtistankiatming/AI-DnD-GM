@@ -24,7 +24,7 @@
   for(const e of [...events].reverse()){
    if(!['party','roll','heal','damage','feature'].includes(e.type)||typeof e.text!=='string')continue;
    const start=e.text.startsWith(name+' ')?e.text.slice(name.length+1):'';
-   if(/^(attacks|uses|covers|supplies|grants)\b/.test(start)||e.text.includes(name+"'s "))return e.text;
+   if(/^(attacks|uses|covers|calls|grants)\b/.test(start)||e.text.includes(name+"'s "))return e.text;
   }return null;
  }
  return {members,slots,owners,category,filter,usage,comparison,readiness,actionGroup,contribution};

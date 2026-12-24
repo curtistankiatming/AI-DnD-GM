@@ -220,6 +220,7 @@ function buildView(state) {
       act: node.act,
       title: lost.title || node.title,
       location: lost.location || nodeLocation(state, node),
+      ...(lost.fight ? { lostFight: lost.fight } : {}),
       objective: lost.objective || node.objective,
       // Only the written lines that apply to this save (see liveLines).
       opening: lost.opening || (node.dialogue ? dialogueText(liveLines(state, node.dialogue)) : node.opening),
@@ -245,7 +246,7 @@ function buildView(state) {
     difficulty: state.difficulty,
     progression:P.view(state.player,state.world),
     world:W.view(state),
-    chat:{...ChatMemory.view(state),pendingPreview:pendingPreview(state),road:Road.view(state,{hasItem,checkPlan}),roadAvailable:Road.home(state),courierOptions:Courier.options(state,{hasItem,checkPlan}).map(o=>({id:o.id,label:o.label,description:o.description})),courierAvailable:Courier.available(state)},
+    chat:{...ChatMemory.view(state),pendingPreview:pendingPreview(state),road:Road.view(state,{hasItem,checkPlan}),roadAvailable:Road.home(state),courierOptions:Courier.options(state,{hasItem,checkPlan}).map(Courier.shown),courierAvailable:Courier.available(state)},
     journal:Journal.sync(state),
     pendingIntent:state.pendingIntent||null
   };

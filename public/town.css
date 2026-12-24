@@ -1,0 +1,154 @@
+/* The town: a signpost of places on the left, the open place beside it. The layout follows the room it gets
+ * (container queries), so a narrow window, a phone and a large reading size share one set of rules. */
+#workspace-prepare { container: town / inline-size; }
+.town { display: grid; grid-template-columns: 13.75rem minmax(0, 1fr); gap: 0 34px; align-items: start; }
+.place { container: place / inline-size; display: grid; gap: 26px; min-width: 0; }
+.place > *, .shelf, .notices { min-width: 0; }
+
+/* The signpost: paper boards nailed to one post, each pointing at the place it names. */
+.doors { position: sticky; top: calc(var(--bar) + 26px); isolation: isolate; display: grid; gap: 7px; padding: 12px 0 34px; }
+.doors::before { content: ""; position: absolute; z-index: -2; inset: 0 auto 0 27px; width: 13px; background: var(--line); clip-path: polygon(1px 6px, 100% 0, calc(100% - 2px) 100%, 0 calc(100% - 4px)); }
+.door { position: relative; isolation: isolate; display: grid; grid-template-columns: 27px minmax(0, 1fr); gap: 0 12px; align-items: center; min-height: 54px; padding: 7px 26px 8px 13px; border: 0; background: none; color: var(--text); text-align: left; line-height: 1.22; cursor: pointer; }
+.door::before { content: ""; position: absolute; inset: 0 8px 0 0; z-index: -1; background: var(--raised); clip-path: polygon(0 3px, calc(100% - 15px) 0, 100% 50%, calc(100% - 13px) 100%, 2px calc(100% - 2px)); transition: inset .18s ease-out, background-color .16s; }
+.door:nth-child(even)::before { clip-path: polygon(2px 0, calc(100% - 13px) 2px, 100% 52%, calc(100% - 16px) calc(100% - 1px), 0 100%); }
+.door > .icon { width: 27px; height: 27px; grid-row: 1 / 3; color: var(--place); }
+.door-name { font-weight: 700; align-self: end; }
+.door-note { font-size: .9375rem; color: var(--soft); align-self: start; }
+.door-brief { display: none; }
+.door:not(:has(.door-note)) .door-name { align-self: center; }
+.door[data-call] .door-note { color: var(--warn); font-weight: 500; }
+@media (hover: hover) { .door:hover::before { background: var(--sunk); inset-inline-end: 2px; } }
+.door[aria-pressed="true"] { color: var(--act-text); }
+.door[aria-pressed="true"]::before { background: var(--act); inset-inline-end: -10px; }
+.door[aria-pressed="true"] :is(.icon, .door-note) { color: inherit; }
+.to-doors { display: none; }
+
+/* A place. */
+.place-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; }
+.place-head > p:last-child:not(.place-purse) { flex: 1 1 100%; color: var(--soft); max-width: 62ch; }
+.place-head h2 { font-size: var(--title, 2.75rem); }
+.place-purse { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; } .place-purse .icon { color: var(--place); }
+.shelf, .notices { display: grid; gap: 10px; }
+.shelf > h3, .notices > h3, .before > h3 { font-size: 1.25rem; }
+.shelf > .link { justify-self: start; }
+.notices { gap: 9px; }
+.first-things { justify-items: start; max-width: 60ch; }
+
+/* What to see to before leaving. */
+.before { position: relative; isolation: isolate; display: grid; gap: 8px; padding: 14px 18px 12px; }
+.before::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--warn-wash); clip-path: var(--cut-b); }
+.before.is-line { grid-template-columns: 1fr auto; align-items: center; gap: 8px 16px; } .before .btn::after { background: var(--warn-wash); }
+.readiness-line { display: grid; grid-template-columns: 22px 1fr auto; gap: 2px 11px; align-items: center; line-height: 1.35; } .readiness-line .icon { width: 21px; height: 21px; color: var(--warn); }
+
+/* Goods are paper, as on the party page (party.css: .thing). Services and people are rows on the page itself,
+ * with a hand-cut rule between them. */
+.wares { display: grid; }
+.ware { position: relative; display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 4px 15px; align-items: start; padding: 14px 0 15px; }
+.ware::before { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--line); clip-path: polygon(0 1px, 38% 0, 100% 1px, 72% 100%, 0 100%); }
+.wares > :last-child::before { display: none; }
+.ware > .icon { width: 32px; height: 32px; margin-top: 2px; color: var(--place); }
+.ware-words { display: grid; gap: 3px; min-width: 0; line-height: 1.36; }
+.ware h4 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 9px; font: 700 1.125rem/1.3 var(--sans); }
+.ware h4 small, .stop h3 small { font-size: .9375rem; font-weight: 500; color: var(--soft); }
+.ware-do { display: grid; gap: 3px; justify-items: end; max-width: 13rem; text-align: right; }
+.ware > :is(.ware-more, .receipt), #workspace-prepare .thing > .receipt { grid-column: 2 / -1; }
+#goodSheet .sheet-actions { position: sticky; bottom: 0; z-index: 2; align-items: center; margin: 0 -4px; padding: 12px 4px; background: var(--page); }
+.sheet-actions > .receipt { order: -1; flex: 1 1 100%; }
+.town .thing-do { flex-direction: column; flex-wrap: nowrap; align-items: flex-end; gap: 3px; max-width: 13rem; }
+/* What the purse cannot pay lies flat, without the frame of something to press, and says beside it how much is missing. */
+.town .btn:disabled { color: var(--soft); font-weight: 500; } .town .btn:disabled::before { background: var(--sunk); } .town .btn:disabled::after { display: none; }
+.town .thing:hover .btn:disabled::before { background: var(--page); }
+.ware-more { margin-top: 6px; }
+.ware .odds { width: 46px; height: 46px; margin: -2px -4px 0; font-size: 1.0625rem; } .ware:has(> .odds) { grid-template-columns: 46px minmax(0, 1fr) auto; }
+.is-person { grid-template-columns: 56px minmax(0, 1fr) auto; } .is-person .medallion { margin-top: -4px; }
+.offer { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; margin-top: 7px; font-weight: 500; }
+.kinds > button { padding: 6px 12px; }
+.kind-count { margin-left: 7px; font-weight: 400; }
+.v4-shop { display: grid; gap: 28px; }
+.shelf-none { max-width: 58ch; }
+.shelf-fold > summary { width: fit-content; min-height: 44px; padding: 9px 0; color: var(--place); font-weight: 500; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
+.shelf-fold[open] > .shelf { margin: 10px 0 22px; }
+
+/* The name of a thing covers its whole row (party.css); what can be pressed there lies above it. */
+.town .thing :is(.thing-do, .offer, .receipt) { position: relative; z-index: 1; }
+
+.place .deed-more { margin-top: 9px; }
+
+/* Who is for hire on a tavern night (board.js), here and on the story page. */
+.hires { display: grid; gap: 7px; margin: 5px 0; } .hires li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 11px; line-height: 1.36; } .hires .icon { width: 22px; height: 22px; margin-top: 1px; color: var(--place); }
+
+/* The inn: who is staying. */
+.guests { display: none; }
+
+/* The road: a postcard of every town, hung along one line. */
+.route { position: relative; display: grid; gap: 16px; }
+.stop { position: relative; display: grid; grid-template-columns: 218px minmax(0, 1fr) auto; gap: 6px 20px; align-items: center; }
+.stop:not(:last-child)::after { content: ""; position: absolute; z-index: -1; left: 104px; top: 40px; width: 7px; height: calc(100% + 16px); background: var(--line); clip-path: polygon(2px 0, 100% 0, calc(100% - 2px) 100%, 0 100%); }
+.stop-words { display: grid; gap: 3px; } .stop h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 10px; }
+.stop > .receipt { grid-column: 1 / -1; }
+.postcard { position: relative; width: 100%; aspect-ratio: 1680 / 760; overflow: hidden; background: var(--sunk); clip-path: polygon(0 4px, 100% 0, calc(100% - 5px) 100%, 4px calc(100% - 3px)); }
+.stop:nth-child(even) .postcard { clip-path: polygon(5px 0, calc(100% - 3px) 3px, 100% calc(100% - 5px), 0 100%); }
+.stop.is-here { padding: 0; align-items: start; }
+.homeward { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.homeward .postcard { aspect-ratio: 1680 / 520; }
+
+/* Records. */
+.deeds-done, .standing { display: grid; gap: 9px; }
+.deeds-done li, .standing li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 12px; line-height: 1.36; } .deeds-done .icon, .standing .icon { width: 22px; height: 22px; margin-top: 1px; color: var(--place); }
+.ahead-level { font-size: 1.1875rem; line-height: 1.2; color: var(--place); text-align: right; }
+
+/* The board's own rows look as they do on the story page, buttons at the right, until there is no room for that. */
+.place .deed-do { max-width: 11.5rem; }
+@container place (max-width: 580px) { .kinds > button { padding-inline: 8px; } .kind-count { margin-left: 5px; } }
+@container place (max-width: 520px) {
+  .place .deed { grid-template-columns: 34px minmax(0, 1fr); } .place .deed > .icon { width: 28px; height: 28px; }
+  .place .deed-do { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; max-width: none; margin-top: 7px; text-align: left; }
+  .before.is-line { grid-template-columns: 1fr; justify-items: start; }
+  .town .thing, .ware { grid-template-columns: 30px minmax(0, 1fr); column-gap: 13px; } .town .thing > .icon, .ware > .icon { width: 28px; height: 28px; }
+  .town .thing-do, .ware-do { grid-column: 2; display: flex; flex-flow: row wrap; align-items: center; justify-content: flex-start; gap: 4px 14px; max-width: none; margin-top: 5px; text-align: left; }
+  .is-person { grid-template-columns: 50px minmax(0, 1fr); } .is-person .medallion { width: 50px; height: 50px; }
+  .stop { grid-template-columns: 116px minmax(0, 1fr); gap: 6px 14px; } .stop > .btn { grid-column: 2; justify-self: start; } .stop .postcard { grid-row: span 2; aspect-ratio: 1.45; align-self: start; } .stop:not(:last-child)::after { left: 54px; }
+  .readiness-line { grid-template-columns: 22px 1fr; align-items: start; } .readiness-line .link { grid-column: 2; justify-self: start; }
+}
+
+/* Fingers need room, also on the small buttons and links in a row. */
+@media (max-width: 899px), (pointer: coarse) { .town :is(.link, .btn, .switch > button, input) { min-height: 44px; } .town .link { display: inline-flex; align-items: center; text-align: left; } }
+@media (max-width: 899px) { .place-head h2 { font-size: var(--title, 2.25rem); } }
+@media (min-width: 900px) { .place-purse { display: none; } } /* the bar on top shows the gold there */
+@media (max-width: 899px) { .guests { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; text-align: center; } }
+@container place (max-width: 480px) { .kinds { display: grid; grid-template-columns: repeat(3, auto); } .kinds > button { padding: 6px 8px; min-height: 44px; } }
+@container place (max-width: 19rem) { .kinds { grid-template-columns: repeat(2, auto); } }
+
+/* No room for the post beside the place: the boards stand on top. On arrival they tell what is new in each place;
+ * once a door is open they fold to a small set of names. */
+@container town (max-width: 700px) {
+  .town { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .doors { position: relative; top: 0; grid-template-columns: repeat(auto-fit, minmax(9.75rem, 1fr)); gap: 8px; padding: 0; }
+  .doors::before { display: none; }
+  .door, .door:hover { padding: 8px 10px 9px 11px; gap: 0 10px; min-height: 60px; }
+  .door:nth-child(n)::before, .door[aria-pressed="true"]::before, .door:hover::before { inset: 0; clip-path: var(--cut-a); } .door:nth-child(3n+2)::before { clip-path: var(--cut-b); } .door:nth-child(3n)::before { clip-path: var(--cut-c); }
+  .door > .icon { width: 25px; height: 25px; }
+  .doors:not(.is-hub) { grid-template-columns: repeat(auto-fit, minmax(4.9rem, 1fr)); gap: 6px; }
+  .doors:not(.is-hub) .door { grid-template-columns: 1fr; justify-items: center; align-content: center; gap: 4px; min-height: 58px; padding: 7px 2px 6px; text-align: center; }
+  .doors:not(.is-hub) :is(.door-note, .door-long) { display: none; } .doors:not(.is-hub) .door-brief { display: inline; font-weight: 500; font-size: .9375rem; }
+  .doors:not(.is-hub) .door > .icon { grid-row: auto; }
+  .doors:not(.is-hub) .door[aria-pressed="true"] .door-brief { font-weight: 700; }
+  /* A door that needs you is marked, since its note is folded away. */
+  .doors:not(.is-hub) .door[data-call]:not([aria-pressed="true"])::after { content: ""; position: absolute; top: 7px; right: 9px; width: 9px; height: 9px; background: var(--warn); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+  .to-doors { display: inline-block; justify-self: start; min-height: 44px; }
+}
+/* A very small phone, or large letters: short names, so that two doors still fit side by side. */
+@container town (max-width: 20rem) {
+  .doors.is-hub { grid-template-columns: repeat(auto-fit, minmax(7.75rem, 1fr)); }
+  .doors.is-hub .door { grid-template-columns: 21px minmax(0, 1fr); gap: 0 8px; padding-inline: 9px 6px; } .doors.is-hub .door > .icon { width: 21px; height: 21px; }
+  .doors.is-hub .door-long { display: none; } .doors.is-hub .door-brief { display: inline; }
+}
+
+/* Forced colours take the fills away, so what is chosen is marked in the system's own way. */
+@media (forced-colors: active) {
+  .town :is(.door, .switch > button) { border: 1px solid ButtonText; }
+  .town :is(.door, .switch > button)[aria-pressed="true"] { forced-color-adjust: none; border: 1px solid Highlight; background: Highlight; color: HighlightText; }
+  .town :is(.door, .switch > button)[aria-pressed="true"]::before { background: none; }
+  .town .btn:disabled { border-color: GrayText; color: GrayText; }
+  .town :is(.thing, .deed, .before) { border: 1px solid; }
+}

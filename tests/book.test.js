@@ -142,14 +142,14 @@ test('a side quest helps an under-levelled hero catch up, but stops at the chapt
   const caught=playSideQuest(s).done;
   assert.equal(caught.result.ok,true,caught.result.error);
   assert.equal(caught.state.player.level,QUESTS.marsh.level,'Caught up to the chapter.');
-  assert.equal(caught.events.some(e=>/capped/.test(e.text)),false);
+  assert.equal(caught.events.some(e=>/No more XP for now/.test(e.text)),false);
   // Nearly at the next level: the same quest stops one XP short of it.
   const near=hero({level:3,xp:P.XP_NEXT[3]-50,done:['bell','road']});
   const {id,done}=playSideQuest(near);
   assert.equal(done.state.player.level,QUESTS.marsh.level,'Never past the chapter.');
   assert.equal(done.state.player.xp,P.XP_NEXT[QUESTS.marsh.level]-1);
   assert.ok(done.state.world.completed[id].xp<D.rewards(3,3,'normal',null,true).xp,'The record shows what was actually paid.');
-  assert.ok(done.events.some(e=>/capped/.test(e.text)));
+  assert.ok(done.events.some(e=>/No more XP for now/.test(e.text)));
 });
 
 test('a hero already at the chapter\'s level gets gold and story from a side quest, no XP',()=>{
@@ -225,5 +225,5 @@ test('battle XP from an AI quest is capped the same way',()=>{
   assert.ok(XP.battleXp(2,ENCOUNTERS[`quest:${id}`].enemies.map(e=>ENEMIES[e])).xp>0);
   W.awardBattleXp(state,id,events,{awardXp:E.awardXp});
   assert.equal(state.player.xp,P.XP_NEXT[2]-1);
-  assert.ok(events.some(e=>/capped/.test(e.text)));
+  assert.ok(events.some(e=>/No more XP for now/.test(e.text)));
 });

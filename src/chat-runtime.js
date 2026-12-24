@@ -5,6 +5,7 @@ const C=require('./courier-scene');
 const {VOICE_RULE}=require('./companion-voice');
 const Road=require('./road-story');
 const Journal=require('./journal');
+const Glossary=require('./glossary');
 const roadApi={hasItem:E.hasItem,checkPlan:E.checkPlan};
 const Profiles=require('./model-profiles');
 const Improvise=require('./improvise');
@@ -195,18 +196,20 @@ function payload(state,text,events=[],result={ok:true},source='deterministic',mo
   M.append(state,'guide',text);state.lastNarration=text;
   return {state,view:E.buildView(state),events,result,narration:{text,source,model}};
 }
+// An answer beside what was pressed: the page being read, and the one saved with the game, stay as they are.
+function aside(state,text){return {state,view:E.buildView(state),events:[],result:{ok:true},narration:{text,source:'deterministic',model:null,receipt:true}};}
 function rejected(state,text){return payload(state,text,[{type:'warning',text}],{ok:false,error:text});}
 const NO_ITEM=/^Name an item shown/;
 async function aiOn(provider){try{return Boolean(provider&&(await provider.config())?.enabled);}catch{return false;}}
 function fromResolved(resolved){return payload(resolved.state,resolved.result.outcomeText||resolved.result.error||resolved.events.map(e=>e.text).join(' '),resolved.events,resolved.result);}
 function ruleAnswer(state){
-  return `You are level ${state.player.level}, with ${state.player.hp}/${state.player.maxHp} HP and ${state.player.gold} gold. Dice, item use, XP and rewards are resolved by the game, not the model. Story checks show their difficulty before confirmation. Campaign instructions change style, not rules. During combat use the explicit targeting controls. “Start courier scenario” opens the ferry story; “Start Lantern Road” opens a connected optional medicine-delivery adventure in Briarwatch.`;
+  return `You are level ${state.player.level}, with ${state.player.hp}/${state.player.maxHp} HP and ${state.player.gold} gold. The dice, items, XP and rewards are always the game’s own, whoever tells the story. Every choice with a roll shows its chance first. In a fight, pick an enemy and then a move. Two short side stories, the ferry courier and Lantern Road, wait on the notice board in Briarwatch. For what has happened so far, look in the Journal.`;
 }
 // The story director: Claude writes the next adventure; the engine bounds it.
 async function commissionAdventure(state,hint,provider,rng){
   const blocked=Director.availability(state);if(blocked)return rejected(state,blocked);
   let cfg=null;try{cfg=provider&&await provider.config();}catch(e){return rejected(state,e.message);}
-  if(!cfg?.enabled||!Profiles.isCloud(cfg))return rejected(state,'New adventures are written by the AI game master (Claude or OpenAI). Turn it on under Settings, then AI settings. The expeditions already on the board stay available.');
+  if(!cfg?.enabled||!Profiles.isCloud(cfg))return rejected(state,'New adventures are written by the AI game master (Claude or OpenAI). Turn it on in Settings, under Game master. The chapters and jobs already on the notice board stay open.');
   let out;
   try{out=await provider.complete({system:Director.SYSTEM,prompt:Director.prompt(state,{hint,journal:Journal.forPrompt(state,1600),instructions:M.ensure(state).instructions}),schema:Director.schema(state),purpose:'director'});}
   catch(e){return rejected(state,e.message);}
@@ -232,7 +235,13 @@ async function commissionTrial(state,provider,rng){
 async function resolveChat(raw,request={},provider=null,rng=Math.random){
   let state=E.normalizeIncomingState(raw);const c=M.ensure(state);
   if(!request||typeof request!=='object')return rejected(state,'Send one chat request at a time.');
-  if(request.confirm){
+  // A step pressed on the page stands there with its chance beside it, as the story's own choices do: it is taken at once.
+  // The same step written as a message is asked back first.
+  if(request.pressed){
+    const o=options(state).find(o=>o.id===request.text);if(!o)return rejected(state,'That action is no longer available. Nothing was spent.');
+    c.pending={optionId:o.id,turn:state.turnCount,sceneId:state.story.nodeId,label:o.label,input:''};
+  }
+  if(request.confirm||request.pressed){
     const pending=c.pending;
     if(!pending||pending.turn!==state.turnCount||pending.sceneId!==state.story.nodeId){c.pending=null;return rejected(state,'That proposed action expired. Describe your action again.');}
     // An improvised attempt is re-validated and re-bounded by the engine on confirm.
@@ -263,9 +272,13 @@ async function resolveChat(raw,request={},provider=null,rng=Math.random){
       const prompt=JSON.stringify({preferences:M.ensure(state).instructions,action:option.label,result:canonical,events:resolved.events.map(e=>e.text),scene:E.currentNode(state).title,ownership,journal:Journal.forPrompt(state,1100)});
       const prose=await provider.complete({system:sys,prompt,purpose:'reply'});
       return payload(state,plainProse(prose.text),resolved.events,{...resolved.result,canonical},'ai-chat',prose.model);
-    }catch(error){return payload(state,`${canonical}\n\nAI narration unavailable: ${error.message} The rules result above is already committed; it will not be rolled again.`,resolved.events,{...resolved.result,canonical});}
+    }catch(error){
+      // The move has happened: tell its result in the game's own words, and keep the technical reason off the page and out of the save.
+      const told=payload(state,canonical,resolved.events,{...resolved.result,canonical},'deterministic-fallback');
+      return {...told,narration:{...told.narration,error:error.message}};
+    }
   }
-  if(request.cancel){c.pending=null;return payload(state,'Proposed action cancelled. No roll or resource change.');}
+  if(request.cancel){c.pending=null;M.append(state,'guide','Proposed action cancelled. No roll or resource change.');return aside(state,'Nothing was rolled or spent. Choose something else.');}
   let mode=request.mode||'action',text=request.text;
   if(typeof text!=='string'||!text.trim()||text.length>M.MAX_INSTRUCTIONS)return rejected(state,`Use 1–${M.MAX_INSTRUCTIONS} characters per message.`);
   text=text.trim();
@@ -282,7 +295,7 @@ async function resolveChat(raw,request={},provider=null,rng=Math.random){
   if(mode==='journal')return payload(state,Journal.recap(state));
   if(mode==='note'||mode==='forget-note'){
     const changed=mode==='note'?Journal.addNote(state,text):Journal.removeNote(state,text);
-    return changed.ok?payload(state,changed.text):rejected(state,changed.error);
+    return changed.ok?aside(state,changed.text):rejected(state,changed.error);
   }
   if(mode==='rules')return payload(state,ruleAnswer(state));
   if(mode==='adventure')return commissionAdventure(state,text,provider,rng);
@@ -306,19 +319,21 @@ async function resolveChat(raw,request={},provider=null,rng=Math.random){
   // the journal, a recap or your notes still reads them straight out. A hosted
   // game keeps the quick answers, so they stay free of the daily AI allowance.
   const cloudOn=Boolean(cfg?.enabled&&Profiles.isCloud(cfg)&&!provider?.hosted);
-  if(mode==='question'&&(!cloudOn||/journal|recap|my notes|player notes/i.test(text))){const answer=Journal.answer(state,text);if(answer)return payload(state,answer);}
+  if(mode==='question'&&(!cloudOn||/journal|recap|my notes|player notes/i.test(text))){const answer=Glossary.answer(text)||Journal.answer(state,text);if(answer)return cfg?.enabled?payload(state,answer):aside(state,answer);}
   if(cfgError)return rejected(state,cfgError.message);
   const exact=list.find(o=>o.label.toLowerCase()===text.toLowerCase()||o.id===text);
   let proposed,model=null,responseType=null;
   const inferred=mode==='action'?Road.infer(text,state,roadApi):null;
-  if(mode==='question'&&c.road&&/promise|letter|trust|bandit|rumor|axle|what.*(doing|happen)|remember/i.test(text))return payload(state,Road.answer(state,text));
-  if(!exact&&inferred?.clarify)return payload(state,inferred.clarify,[],{ok:true,kind:'clarify'});
+  if(mode==='question'&&c.road&&/promise|letter|trust|bandit|rumor|axle|what.*(doing|happen)|remember/i.test(text))return (cfg?.enabled?payload:aside)(state,Road.answer(state,text));
+  if(!exact&&inferred?.clarify)return {...aside(state,inferred.clarify),result:{ok:true,kind:'clarify'}};
   if(!exact&&inferred?.optionId)proposed={kind:'action',optionId:inferred.optionId,reply:''};
   else if(exact&&mode==='action')proposed={kind:'action',optionId:exact.id,reply:''};
   else if(!cfg?.enabled){
-    return payload(state,mode==='question'?(Road.answer(state,text)||ruleAnswer(state)):'The AI game master is off, so the game can only follow the listed choices. Pick one of them, or turn on the AI game master under Settings, then AI settings, to try anything you type.');
+    // Without an AI game master the answer stands beside the box, and the page being read stays where it is.
+    const asked=mode==='question'||/\?\s*$/.test(text);
+    return aside(state,asked?(Glossary.answer(text)||Journal.answer(state,text)||Road.answer(state,text)||ruleAnswer(state)):'Without the AI game master the story only knows the choices on the page. Pick one of them, or turn on the AI game master in Settings to try anything you can think of.');
   }else{
-    if(mode==='action'&&state.combat?.active)return rejected(state,'Use combat buttons and explicit targets during initiative. Dialogue, questions and campaign preferences do not spend combat actions.');
+    if(mode==='action'&&state.combat?.active)return rejected(state,'In a fight, pick your move from the ones on the page. Asking and talking are free.');
     try{
       const claude=Profiles.isCloud(cfg);
       const out=await provider.complete({system:claude?CLAUDE_SYSTEM:SYSTEM,prompt:context(state,cfg,text,mode,list),schema:claude?CLAUDE_SCHEMA:SCHEMA,purpose:'plan'});
@@ -326,7 +341,7 @@ async function resolveChat(raw,request={},provider=null,rng=Math.random){
       // Talking or improvising instead of taking a written choice: the detour grows and the AI steers back sooner.
       if(claude&&mode!=='question'&&['improvise','dialogue'].includes(proposed.kind))Book.countDetour(c,state.story.nodeId);
       if(!claude&&proposed.kind==='improvise')proposed={kind:'clarify',optionId:'',reply:'Choose one of the listed approaches, or enable the Claude or OpenAI provider for improvised actions.'};
-      if(mode!=='action'&&proposed.kind==='action')return rejected(state,'Dialogue and questions cannot spend an action. Switch to Action mode to attempt something.');
+      if(mode!=='action'&&proposed.kind==='action')return rejected(state,'Asking and talking never do anything by themselves. Switch to Do to try it.');
       if(mode==='question'||mode==='dialogue'){
         // Presentation routing only. Keep the raw decoder/scorer strict and do
         // not claim that re-labelling verifies the answer's factual correctness.
@@ -342,7 +357,7 @@ async function resolveChat(raw,request={},provider=null,rng=Math.random){
     }
   }
   if(proposed.kind==='improvise'){
-    if(mode!=='action')return rejected(state,'Dialogue and questions cannot spend an action. Switch to Action mode to attempt something.');
+    if(mode!=='action')return rejected(state,'Asking and talking never do anything by themselves. Switch to Do to try it.');
     const preview=E.previewImprovised(state,proposed.improvise);
     if(!preview.ok)return rejected(state,preview.error);
     c.pending={kind:'improvise',proposal:preview.proposal,optionId:'improvise',turn:state.turnCount,sceneId:state.story.nodeId,label:preview.proposal.intent,input:text};

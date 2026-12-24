@@ -372,14 +372,14 @@ function enterNode(state, nodeId, events = [], lead = null) {
   const spoken = Array.isArray(lead) ? lead : [];
   // The shared defeat screen tells the fight that was lost, not the bell's
   // (src/world.js defeatScene; Codex playtest, 25 November 2026).
-  const lostOpening = node.id === "defeat" && state.world ? W.defeatScene(state).opening : null;
-  const opening = lostOpening || (!firstVisit && node.revisit ? node.revisit : node.opening);
+  const lost = node.id === "defeat" && state.world ? W.defeatScene(state) : {};
+  const opening = lost.opening || (!firstVisit && node.revisit ? node.revisit : node.opening);
   // Told here, so a line's setFlag is set (playLines).
   const own = !firstVisit && node.revisit ? [{ narration: node.revisit }] : playLines(state, node.dialogue) || [{ narration: opening }];
   const dialogue = node.dialogue || spoken.length ? [...spoken, ...own] : null;
   state.story.lastOutcome = {
     kind: "node",
-    title: node.title,
+    title: lost.title || node.title,
     text: dialogue ? dialogueText(dialogue) : opening,
     location: nodeLocation(state, node),
     act: node.act,
@@ -673,7 +673,7 @@ function applyOutcome(state, written = {}, rng, events) {
   // The last safe ledge: rest, then go back down to the interrupted chapter.
   if (outcome.backDown) { W.backDown(state, rng, events, extensionApi()); next = null; }
   // Back up the stair after repeated defeats: to town, the chapter kept in progress.
-  if (outcome.climbUp) { const ledge = QUESTS[currentNode(state)?.ledge]; state.world.onExpedition = false; next = `town-${state.world.townId}`; events.push({ type: "rest", tone: "warning", text: ledge?.climbText || "The party climbs back up to town. The chapter waits where you left it: depart again to go back down to the same encounter." }); }
+  if (outcome.climbUp) { const ledge = QUESTS[currentNode(state)?.ledge]; state.world.onExpedition = false; next = `town-${state.world.townId}`; events.push({ type: "rest", tone: "warning", text: ledge?.climbText || "The party climbs back up to town. The chapter waits where you left it. Set out again to go back down to the same fight." }); }
   if (next) enterNode(state, next, events, outcome.dialogue);
   if (state.story.flags["books:part-end-due"] && STORY_NODES[state.story.nodeId]?.townId) {
     const id = state.story.flags["books:part-end-due"];
@@ -704,11 +704,11 @@ function resolveStoryChoice(state, choiceId, rng, events) {
   const node = currentNode(state);
   const choice = node.choices.find((candidate) => candidate.id === normalizeId(choiceId));
   if (!choice) return invalidResult(state, events, "That choice is not available in the current scene.");
-  if(node.questId&&state.world.completed[node.questId])return invalidResult(state,events,"That expedition has already been resolved. Its decisions and rewards are final.");
+  if(node.questId&&state.world.completed[node.questId])return invalidResult(state,events,"That is already finished. What you decided there stands.");
   if(node.sideJob&&state.world.jobs?.[node.sideJob])return invalidResult(state,events,"That side job is already done.");
   const firstResolution = !completedChoice(state, node.id, choice.id);
   if (choice.once && !firstResolution) {
-    return invalidResult(state, events, "That approach has already been resolved.");
+    return invalidResult(state, events, "You have already done that.");
   }
   const requirement = requirementStatus(state, choice.requires);
   if (!requirement.met) return invalidResult(state, events, choice.lockedText || requirement.reason);
@@ -748,8 +748,8 @@ function prepareInspiration(state, events) {
   if (state.player.inspiration <= 0) return invalidResult(state, events, "No Inspiration remains.");
   state.player.inspirationPrepared = !state.player.inspirationPrepared;
   const message = state.player.inspirationPrepared
-    ? "Inspiration is prepared: it will only be spent when it improves a player-led check; redundant advantage does not consume it."
-    : "Inspiration preparation cancelled.";
+    ? "Inspiration is ready for your next check: you roll two dice and keep the better one. It is spent only when it helps."
+    : "You keep your Inspiration for later.";
   events.push({ type: "resource", tone: "neutral", text: message });
   return { ok: true, kind: "resource", outcomeText: message };
 }
@@ -787,23 +787,23 @@ function storyUseItem(state, itemId, targetId, rng, events) {
     const before = target.conditions.length;
     target.conditions = target.conditions.filter((condition) => condition.id !== item.usable.condition);
     if (before === target.conditions.length) {
-      if (target.conditions.some(c=>c.id==="poisonWard")) return invalidResult(state, events, `${target.name} already has protection for the next poison save.`);
+      if (target.conditions.some(c=>c.id==="poisonWard")) return invalidResult(state, events, `${target.name} is already protected against the next poison.`);
       target.conditions.push({id:"poisonWard",name:"Antitoxin: advantage on next poison save",uses:1});
       consumeItemUse(state,id);
-      return {ok:true,kind:"item",outcomeText:`${target.name} prepares Antitoxin for the next poison saving throw.`};
+      return {ok:true,kind:"item",outcomeText:`${target.name} takes the Antitoxin early. It helps against the next poison.`};
     }
     consumeItemUse(state, id);
     return { ok: true, kind: "item", outcomeText: `${item.name} removed ${titleCase(item.usable.condition)} from ${target.name}.` };
   }
   if (item.usable.effect === "coating") {
-    if(target.conditions.some(c=>c.id==="coating"))return invalidResult(state,events,"That party member already has an unused coating.");
+    if(target.conditions.some(c=>c.id==="coating"))return invalidResult(state,events,"Their weapon is already coated.");
     target.conditions.push({id:"coating",name:"Ward oil: +1d4 radiant on next 3 weapon hits",uses:3});consumeItemUse(state,id);
     return {ok:true,kind:"item",outcomeText:`${target.name} prepares Ward Oil for three successful weapon hits.`};
   }
   if (item.usable.effect === "holyWater") {
     const node = currentNode(state);
     if (!node.id.includes("shrine") && node.id !== "bell-vault") return invalidResult(state, events, "There is no profaned focus here that holy water can meaningfully affect.");
-    if(state.story.flags.siteConsecrated)return invalidResult(state,events,"This site is already consecrated. No flask was consumed.");
+    if(state.story.flags.siteConsecrated)return invalidResult(state,events,"This place is already cleansed. No flask was used.");
     consumeItemUse(state, id);
     state.story.flags.siteConsecrated = true;
     events.push({ type: "item", tone: "good", text: "Holy water lowers Arcana and Religion check DCs at the shrine and bell vault by 2." });
@@ -832,7 +832,7 @@ function shortRest(state, rng, events) {
     P.refreshCompanion(companion, 'short');
   }
   state.player.conditions = state.player.conditions.filter((condition) => !["bleeding", "frightened", "deafened"].includes(condition.id));
-  const message = "The party takes a guarded short rest, spends recovery resources, and reviews what it has learned.";
+  const message = "The party takes a short rest, with somebody always on watch.";
   state.story.lastOutcome = { kind: "rest", title: node.title, text: message };
   recordHistory(state, "Took a short rest.", { kind: "rest" });
   pushLog(state, "Party", message, "rest");
@@ -947,7 +947,7 @@ function resolveAction(rawState, rawAction, rng = Math.random) {
   else if(action.type==='set-tactic')result=setTactic(state,action.companionId,action.tactic,events);
   else if(action.type==='check-roller'){if(action.roller==='hero')state.story.heroRolls=true;else delete state.story.heroRolls;result={ok:true,kind:'setting',outcomeText:state.story.heroRolls?'You will roll every story check yourself.':'The party member best suited to each story check will roll it.'};}
   else if(state.combat?.active){
-    result=action.type==='combat'?resolveCombatAction(state,action,rng,events):invalidResult(state,events,'Use combat controls while initiative is active.');
+    result=action.type==='combat'?resolveCombatAction(state,action,rng,events):invalidResult(state,events,'You are in a fight. Pick what to do in it first.');
   } else if(action.type==='confirm-intent'){
     const pending=state.pendingIntent;state.pendingIntent=null;
     result=pending&&pending.sceneId===state.story.nodeId?resolveStoryChoice(state,pending.choiceId,rng,events):invalidResult(state,events,'That interpretation has expired.');
@@ -968,7 +968,7 @@ function resolveAction(rawState, rawAction, rng = Math.random) {
   else result=W.handle(state,action,rng,events,extensionApi())||invalidResult(state,events,'Unknown action type.');
   if(ChatMemory.ensure(state).courier?.active&&!Courier.available(state)){
     state.chat.courier.active=false;state.chat.pending=null;
-    events.push({type:'story',text:'The courier side story is paused while you leave Briarwatch or enter combat. Its discoveries are retained.'});
+    events.push({type:'story',text:'The courier will have to wait until you are back at the ferry. What you found out is not lost.'});
   }
   if(ChatMemory.ensure(state).road?.active&&!Road.present(state)){
     state.chat.road.active=false;state.chat.pending=null;
@@ -1014,7 +1014,7 @@ function setupCatalog() {
     pointBuy: { budget: 27, min: 8, max: 15 },
     difficulties: [
       { id: "story", name: "Story", description: "Lower incoming damage and slightly weaker enemies. Decisions and checks remain consequential." },
-      { id: "standard", name: "Standard", description: "Balanced for the player plus active companions, with meaningful resource pressure." },
+      { id: "standard", name: "Standard", description: "Fair fights for a full party. Health, potions and rests matter." },
       { id: "gritty", name: "Gritty", description: "Stronger enemies and higher incoming damage. Saving before major fights is recommended." }
     ]
   };
