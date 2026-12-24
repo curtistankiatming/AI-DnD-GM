@@ -120,6 +120,12 @@ function jobNeeded(state,q){
   return JOB_NAMES[n]||'Advance your job first.';
 }
 function unlocked(state,q){return Boolean(Book.playable(state,q.id)&&completed(state,q.unlock)&&state.player.level>=minLevel(q)&&state.world.unlockedTowns.includes(q.town)&&(!q.requiresAdvancement||P.ensure(state.player).mastery)&&jobReady(state,q));}
+// A companion asks for help with their own trouble once its chapter can be
+// taken on (or is behind the party): the talk names what is ahead, and it
+// made no sense three chapters early. Nothing is lost by the wait: a talk
+// can be started and settled at any time after its chapter.
+function personalOpen(state,def){const q=QUESTS[def.quest];return Boolean(state.world?.personal?.[def.id]?.started||completed(state,def.quest)||state.world?.activeQuest===def.quest||(q&&unlocked(state,q)));}
+const personalPrompt=(state,def)=>completed(state,def.quest)&&def.promptAfter||def.prompt;
 function rewardPersonal(state,id,events){
   for(const member of state.party){const def=PERSONAL[member.id];if(!def||def.quest!==id)continue;const record=state.world.personal[member.id] ||= {};record.goalMet=true;if(record.started&&!record.rewarded)emit(events,`${member.name} wants to talk with you in town about ${def.name}.`,'party','good');}
 }
@@ -554,8 +560,9 @@ function handle(state,action,rng,events,api){
   if(action.type==='personal'){
     const a=state.party.find(m=>m.id===action.companionId),def=PERSONAL[action.companionId];if(!a||!def)return fail(events,'That companion is not present.');
     const r=w.personal[a.id] ||= {};if(r.started)return fail(events,'You have already talked about that.');
+    if(!personalOpen(state,def))return fail(events,`${a.name} has nothing to ask of you yet.`);
     r.started=true;r.goalMet=Boolean(w.completed[def.quest]);a.bond=Math.min(5,a.bond+1);
-    return emit(events,`${def.prompt} ${r.goalMet?'That is behind you now. Talk with them about what it meant.':def.goal}`,'dialogue');
+    return emit(events,r.goalMet?personalPrompt(state,def):`${def.prompt} ${def.goal}`,'dialogue');
   }
   if(action.type==='resolve-personal'){
     const a=state.party.find(m=>m.id===action.companionId),r=w.personal[action.companionId],def=PERSONAL[action.companionId];
@@ -624,7 +631,7 @@ function view(state){
     completed:Object.entries(w.completed).map(([id,v])=>({id,...v,name:Director.quest(state,id)?.name||v.name||'The Bell Beneath Briarwatch'})),
     bellComplete:completed(state,'bell'),campaignComplete:completed(state,'aftermath'),booksComplete:!Book.locked(state)&&!Book.writing(state)&&Book.chapters(state).every(q=>completed(state,q.id)),book:(()=>{const c=Book.chapter(state);return c&&c.id!=='bell'?{title:c.book,n:c.n,chapter:c.name,level:c.level,...(c.waiting?{waiting:true}:{}),...(c.locked?{locked:true,note:c.brief}:{})}:null;})(),bookRecap:Recap.recap(state),paidBook:(()=>{const b=Book.lockedBook(state);return b&&!Book.locked(state)?{n:b.n,title:b.title,...(Book.aiStory(state)?{closed:true}:{})}:null;})(),regionalCrisisResolved:completed(state,'beacon'),
     canRecruit:!empty&&Tavern.hasRoom(state)&&state.player.level>=3&&!state.party.some(m=>m.id==='nessa')&&!w.away?.nessa&&!state.story.flags['nessa:offer'],canPractice:Boolean(t&&!empty),tavern:t&&!empty?Tavern.view(state,t.id,TOWNS):null,
-    personal:state.party.filter(a=>PERSONAL[a.id]).map(a=>{const def=PERSONAL[a.id],r=w.personal[a.id]||{};return {companionId:a.id,name:def.name,prompt:def.prompt,goal:def.goal,reward:def.reward,...r,goalMet:completed(state,def.quest),canResolve:Boolean(r.started&&!r.rewarded&&completed(state,def.quest))};}),
+    personal:state.party.filter(a=>PERSONAL[a.id]&&personalOpen(state,PERSONAL[a.id])).map(a=>{const def=PERSONAL[a.id],r=w.personal[a.id]||{};return {companionId:a.id,name:def.name,prompt:personalPrompt(state,def),goal:def.goal,reward:def.reward,...r,goalMet:completed(state,def.quest),canResolve:Boolean(r.started&&!r.rewarded&&completed(state,def.quest))};}),
     setbacks:w.setbacks,
     recap:completed(state,'beacon')?(state.story.flags.ending_distributed?'The towns retain independent wards; the party keeps the roads between them open.':'A public charter limits the network’s authority and names its accountable keepers.'):'Your completed expeditions and community choices will determine the network’s future.'
   };

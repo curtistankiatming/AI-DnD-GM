@@ -50,7 +50,8 @@
       page.did ? h("p.did", { id: now ? "storyDid" : undefined }, h("span.soft", page.mode === "question" ? "You asked " : page.mode === "dialogue" ? "You said " : page.mode === "fight" ? "" : page.mode === "action" ? "You wrote " : "You chose "), h("span", page.did)) : null,
       page.rolls.length ? h("div.rolls", { id: now ? "storyChips" : undefined }, page.rolls.map(rollStrip)) : null,
       h("div.prose", { id: now ? "storyProse" : undefined }, page.lines.map(lineNode)),
-      notes.length ? h("ul.gains", { aria: { label: "What changed" } }, notes.map((n) => h("li.chip", { data: { tone: n.tone } }, icon(I.event(n.type)), n.text))) : null
+      notes.length ? h("ul.gains", { aria: { label: "What changed" } }, notes.map((n) => h("li.chip", { data: { tone: n.tone } }, icon(I.event(n.type)), n.text))) : null,
+      page.aside ? page.aside.map((t) => h("p.soft.small.page-aside", t)) : null
     ];
   }
   function earlier() {
@@ -110,7 +111,8 @@
   // What is always possible here, whatever the page says.
   function asides() {
     const town = G.view.world?.town, rest = restLine();
-    return rest || town ? h("div.line-up.asides", { key: "asides", data: { row: "asides" } }, rest, town ? button([icon("village"), `See ${town.name}`], () => G.go("prepare", { top: true })) : null) : null;
+    // The row stays when it is empty: what a short rest did is said here, where it was asked for, and not over the story.
+    return h("div.line-up.asides", { key: "asides", data: { row: "asides" } }, rest, town ? button([icon("village"), `See ${town.name}`], () => G.go("prepare", { top: true })) : null);
   }
   // The two short tales that run beside the main story (src/courier-scene.js, src/road-story.js).
   function sideStory() {
@@ -128,6 +130,8 @@
   }
   // Said once, next to the thing it explains.
   const HINT = "briarwatch.howToPlay.v1";
+  // The first roll shows what the tip tells, so the tip is not on the page that answers it, nor on any after it.
+  document.addEventListener("briarwatch:payload", ({ detail }) => { if ((detail.events || []).some((e) => e.type === "roll" && e.roll?.checkName) && store.get(HINT) !== "seen") store.set(HINT, "seen"); });
   function firstTime() {
     if (store.get(HINT) === "seen" || !G.view.scene.choices.some((c) => c.check)) return null;
     return h("div.hint#howToPlay", h("p", "Pick what your hero does. The ring shows the chance that it works; a twenty-sided die decides. A choice that goes wrong still moves the story on."), h("button.btn.btn-small", { onclick: () => { store.set(HINT, "seen"); G.render(); } }, "Got it"));

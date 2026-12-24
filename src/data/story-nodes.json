@@ -1268,7 +1268,7 @@
           },
           "lines": [
             {
-              "narrate": "Lysa won't give you names. But she lets Maren clean and bind her leg, and before she limps off into the fern she looks back once."
+              "narrate": "She won't give you Sable's orders, or who else is down there. But she lets Maren clean and bind her leg, and when Maren asks who she is, she says 'Lysa' before she can stop herself. Before she limps off into the fern she looks back once."
             },
             {
               "say": "Lysa",
@@ -1298,7 +1298,7 @@
           "dc": 10
         },
         "success": {
-          "text": "Lysa gives the route and Sable's hand-sign, then crawls away when released.",
+          "text": "She gives you the route, and the hand-sign that gets a friend past the sentries. 'Lysa,' she says, when {you ask|@ asks} whose word this is. Then {you let|@ lets} go of her, and she crawls away into the fern without looking back.",
           "setFlags": {
             "rootGateKnown": true,
             "sableHandSign": true,
@@ -1309,7 +1309,7 @@
           }
         },
         "failure": {
-          "text": "She calls {your} bluff and spits in the fern. Orin takes the map from the fallen satchel, and Lysa is gone into the trees before anyone thinks to stop her.",
+          "text": "She calls {your} bluff and spits in the fern, and she is gone into the trees before anyone thinks to stop her. Orin turns out the satchel she left behind. The map is in it, and a name inked inside the flap in careful letters: Lysa.",
           "setFlags": {
             "rootGateKnown": true,
             "lysaGone": true
@@ -1777,7 +1777,7 @@
       {
         "id": "maren-rite",
         "label": "Follow Maren's plan: restore the original warding verse",
-        "description": "Use the true name or binding evidence to turn the ritual against Sable.",
+        "description": "Use her true name, or what you know of the old verse, to turn the ritual against Sable.",
         "keywords": [
           "maren plan",
           "restore rite",
@@ -1787,7 +1787,8 @@
           "companion": "maren",
           "cluesAny": [
             "bell-true-name",
-            "wraith-bound"
+            "wraith-bound",
+            "hushed-verse"
           ]
         },
         "check": {
@@ -1904,8 +1905,33 @@
         "narrate": "The last door shakes with every toll from below. Through its seams you can see Sable inside a ring of black candles, and inside the cracked bell above him, the outline of someone pressing against the bronze."
       },
       {
-        "say": "maren",
-        "text": "The verse. Give it back its real words and the chains will show."
+        "oneOf": [
+          {
+            "say": "maren",
+            "text": "The verse. Give it back its real words and the chains will show.",
+            "when": {
+              "clue": "bell-true-name"
+            }
+          },
+          {
+            "say": "maren",
+            "text": "The verse. Give it back its real words and the chains will show.",
+            "when": {
+              "clue": "wraith-bound"
+            }
+          },
+          {
+            "say": "maren",
+            "text": "The verse. Give it back its real words and the chains will show.",
+            "when": {
+              "clue": "hushed-verse"
+            }
+          },
+          {
+            "say": "maren",
+            "text": "Somebody taught that bell to answer. If I had the words I could ask it myself. I haven't."
+          }
+        ]
       },
       {
         "say": "orin",
@@ -1956,7 +1982,8 @@
         "success": {
           "text": "The silver chime cuts through the black toll. The spirit turns from you to Sable and the binding burns away from its wrists.",
           "setFlags": {
-            "spiritFreed": true
+            "spiritFreed": true,
+            "spiritNamed": true
           },
           "combat": "finale-sable-only"
         },
@@ -2025,7 +2052,8 @@
         "result": {
           "text": "The key turns once. Every chain but Sable's personal tether falls away, leaving the spirit free to resist him.",
           "setFlags": {
-            "spiritFreed": true
+            "spiritFreed": true,
+            "chainUnlocked": true
           },
           "combat": "finale-sable-only"
         }
@@ -2065,31 +2093,232 @@
   },
   "ending": {
     "id": "ending",
-    "act": "Epilogue",
+    "act": "Chapter I • Consequences",
     "title": "When the Bell Answers",
-    "location": "Briarwatch at Dawn",
+    "location": "The bell-vault, and Briarwatch at dawn",
     "safeRest": true,
-    "objective": "The chapter is complete. Review the consequences of your choices.",
-    "opening": "Dawn reaches Briarwatch before the party does. The ward-bell sounds once across the wet roofs—not as an alarm, but as an answer. Villagers step into the road while your companions carry the proof, the wounded, and the names of those who did not return.",
-    "ending": true,
+    "objective": "Tell Briarwatch what was under it.",
     "choices": [
       {
-        "id": "new-chapter",
-        "label": "Conclude the chapter",
-        "description": "Record the ending and leave the party ready for a future campaign chapter.",
-        "keywords": [
-          "conclude",
-          "finish",
-          "epilogue"
-        ],
+        "id": "report-bell",
+        "label": "Tell Aveline all of it",
+        "description": "This finishes the first adventure and opens the roads beyond Briarwatch.",
         "once": true,
         "autoSuccess": true,
         "result": {
-          "text": "Briarwatch begins the work of choosing new wardens. Your party's bonds—and its disagreements—will follow you beyond the village.",
-          "setFlags": {
-            "chapterComplete": true
-          }
+          "text": "It takes a while to tell. Aveline writes down every name, and asks you to spell two of them. Then she unlocks the village strongbox and counts coins onto the table, and counts them again. 'Nobody promised you this,' she says. 'I'd like that noted.' By the time you have finished your soup, two road wardens are standing in the doorway with their hats in their hands. They have heard that you are good at this.",
+          "completeQuest": "bell",
+          "nextNode": "town-briarwatch"
         }
+      }
+    ],
+    "lines": [
+      {
+        "narrate": "Nobody has to fight him. He stands in the middle of his circle with an acolyte holding each of his arms, looking at the ledger in your hand as if it were somebody else's writing.",
+        "when": {
+          "flag": "cultDefects"
+        }
+      },
+      {
+        "narrate": "Sable goes down on one knee at the edge of his own circle. His sabre slides past him into the pit, and it is a long time before anybody hears it land.",
+        "when": {
+          "notFlag": "cultDefects"
+        }
+      },
+      {
+        "narrate": "The silver chime is still ringing in your hand. The shape in the bell has stopped pushing at the bronze. It has a face now, tired and curious, and it looks at Sable, and then it looks at you.",
+        "when": {
+          "flag": "spiritNamed",
+          "notFlag": "cultDefects"
+        }
+      },
+      {
+        "narrate": "The last chain slides off the bell by its own weight and goes down after it. The shape inside puts out a hand and finds nothing in front of it. It stands there the way anybody stands when a door they have been leaning on is opened.",
+        "when": {
+          "flag": "spiritFreed",
+          "noneFlag": [
+            "spiritNamed",
+            "cultDefects"
+          ]
+        }
+      },
+      {
+        "narrate": "The cut chains go over the edge, one after another. The shape in the bell puts out a hand and finds nothing in front of it. It stands there the way anybody stands when a door they have been leaning on is opened.",
+        "when": {
+          "flag": "cultDefects"
+        }
+      },
+      {
+        "say": "Aster Vey",
+        "text": "I know that name. I haven't heard it in such a long time. Is it still my watch?",
+        "when": {
+          "flag": "spiritNamed",
+          "notFlag": "cultDefects"
+        }
+      },
+      {
+        "say": "The spirit",
+        "text": "It's open. Who opened it? Is it still my watch?",
+        "when": {
+          "flag": "spiritFreed",
+          "noneFlag": [
+            "spiritNamed",
+            "cultDefects"
+          ]
+        }
+      },
+      {
+        "say": "The spirit",
+        "text": "It's open. Who opened it? Is it still my watch?",
+        "when": {
+          "flag": "cultDefects"
+        }
+      },
+      {
+        "say": "maren",
+        "text": "Only if you want it.",
+        "when": {
+          "flag": "spiritFreed"
+        }
+      },
+      {
+        "narrate": "You tell her it is, if she wants it.",
+        "when": {
+          "flag": "spiritFreed",
+          "absent": "maren"
+        }
+      },
+      {
+        "narrate": "She thinks about it. Then the bell is empty, and something goes up past you through the rock towards the tower, like somebody taking the stairs two at a time.",
+        "when": {
+          "flag": "spiritFreed"
+        }
+      },
+      {
+        "narrate": "The thing of smoke and iron dust does not fall. It comes apart slowly, the way breath does on a cold morning, and for a moment there is a person standing in the middle of it, turning round and round as if she had put something down and lost it.",
+        "when": {
+          "notFlag": "spiritFreed"
+        }
+      },
+      {
+        "say": "The spirit",
+        "text": "I was on the rope. There was somebody on the rope. Was it me?",
+        "when": {
+          "notFlag": "spiritFreed"
+        }
+      },
+      {
+        "narrate": "Then there is nobody there. The bell hums to itself, very low, and will not quite stop.",
+        "when": {
+          "notFlag": "spiritFreed"
+        }
+      },
+      {
+        "say": "maren",
+        "text": "That isn't gone. That's lost. It isn't the same thing.",
+        "when": {
+          "notFlag": "spiritFreed"
+        }
+      },
+      {
+        "narrate": "Sable has not taken his eyes off the bronze key. His hand goes to his belt, where it used to hang, and comes away again.",
+        "when": {
+          "flag": "chainUnlocked",
+          "noneFlag": [
+            "spiritNamed",
+            "cultDefects"
+          ]
+        }
+      },
+      {
+        "say": "Sable",
+        "text": "I kept that book so that somebody would know what it cost. Not one of you ever asked me where the candles came from.",
+        "when": {
+          "flag": "cultDefects"
+        }
+      },
+      {
+        "say": "Sable",
+        "text": "A willing spirit rings when it likes. I did tell you. I hope for their sakes that she likes it in February.",
+        "when": {
+          "flag": "spiritFreed"
+        }
+      },
+      {
+        "say": "Sable",
+        "text": "There. Now she's nobody's. I would have kept them safe, every house of them, and I'd do it again tomorrow. Think of me the first night it doesn't ring.",
+        "when": {
+          "notFlag": "spiritFreed"
+        }
+      },
+      {
+        "say": "orin",
+        "text": "Tell them that at Highpass."
+      },
+      {
+        "narrate": "You climb back up through the root-gate into grey light and wet leaves, with Sable walking in front. Nobody talks. It is a long way home when nobody talks."
+      },
+      {
+        "narrate": "You have just reached the first houses when the ward-bell rings. Once. There is nobody in the tower, and the cut rope has not moved. It does not sound like an alarm. It sounds like somebody answering.",
+        "when": {
+          "flag": "spiritFreed"
+        }
+      },
+      {
+        "narrate": "You have just reached the first houses when the ward-bell rings. It is one note, thin and a little flat, and it stops too soon, like somebody trying a stair in the dark. But there is nobody in the tower, and the cut rope has not moved.",
+        "when": {
+          "notFlag": "spiritFreed"
+        }
+      },
+      {
+        "narrate": "Doors open all down the street. People come out onto their steps in blankets and look up. Reeve Aveline is standing in the middle of the square in yesterday's clothes, counting."
+      },
+      {
+        "say": "Aveline",
+        "text": "Forty-one. That's all of them. That's all of them, even the Pellows."
+      },
+      {
+        "say": "Aveline",
+        "text": "My grandmother had a name for that bell. Aster Vey. I thought it was only a name for a bell.",
+        "when": {
+          "flag": "spiritFreed",
+          "noneFlag": [
+            "spiritNamed"
+          ]
+        }
+      },
+      {
+        "narrate": "Tovin is at the infirmary window, holding on to the sill.",
+        "when": {
+          "notFlag": "tovinFrightened"
+        }
+      },
+      {
+        "say": "Tovin",
+        "text": "It's ringing. You can hear it too, can't you? It isn't only me?",
+        "when": {
+          "notFlag": "tovinFrightened"
+        }
+      },
+      {
+        "say": "maren",
+        "text": "It isn't only you.",
+        "when": {
+          "notFlag": "tovinFrightened"
+        }
+      },
+      {
+        "narrate": "Tovin is at the infirmary window, holding on to the sill, with his whole face turned up to the sound. Then he sees you, and steps back from the glass.",
+        "when": {
+          "flag": "tovinFrightened"
+        }
+      },
+      {
+        "narrate": "By noon they have put Sable on the miller's cart, in chains, for Highpass. He sits up very straight in it. He does not look round at the tower until the cart is nearly over the hill and he thinks nobody can see."
+      },
+      {
+        "say": "nessa",
+        "text": "He looked. I saw him."
       }
     ]
   },

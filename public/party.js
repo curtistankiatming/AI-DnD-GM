@@ -442,9 +442,9 @@
     const now = q.rewarded ? h("p.soft", `Settled. ${who} is ${STYLES[q.style]?.[0].toLowerCase() || "at peace"}: ${STYLES[q.style]?.[1] || ""}.`)
       : q.canResolve ? [h("p", h("strong", `It is done. How should ${who} carry it from here?`)), inTown() ? h("div.line-up", Object.entries(STYLES).map(([id, [name, gives]]) => button([name, h("small", gives)], () => void settle(id), { key: "settle-" + id, cls: "aid-do", data: { settle: id } }))) : h("p.soft", `${who} will talk about it in town.`)]
       : q.started ? h("p", h("strong", "You promised. "), q.goal)
-      : inTown() ? [h("p.soft", q.goalMet ? "You have already done what this takes." : q.goal), doing(`Tell ${who} you will help`, start, { key: "personal-" + a.id, said: `${who} will remember that.${q.goalMet ? "" : " Now see it through."}`, options: { quiet: true, did: `Promise to help ${who}` } })] : h("p.soft", `${who} will talk about it in town.`);
+      : inTown() ? [q.goalMet ? null : h("p.soft", q.goal), doing(q.goalMet ? `Sit down with ${who}` : `Tell ${who} you will help`, start, { key: "personal-" + a.id, said: `${who} will remember that.${q.goalMet ? "" : " Now see it through."}`, options: { quiet: true, did: q.goalMet ? `Sit down with ${who}` : `Promise to help ${who}` } })] : h("p.soft", `${who} will talk about it in town.`);
     const [, level, skill, does] = /^At level (\d+), (.+?) becomes available: (.*)$/.exec(q.reward) || [], reward = skill ? `${q.rewarded ? "Unlocked" : "Unlocks"} ${skill}${G.view.player.level < level ? ` from level ${level}` : ""}: ${does}` : q.reward;
-    return h("article.quest", { key: "personal", data: { row: "personal-" + a.id } }, icon("conversation"), h("div", h("h3", q.name), q.rewarded ? null : h("p.thing-tale", q.prompt), now, h("p.soft", B.words(reward))));
+    return h("article.quest", { key: "personal", data: { row: "personal-" + a.id } }, icon("conversation"), h("div", h("h3", q.name), q.started ? null : h("p.thing-tale", q.prompt), now, h("p.soft", B.words(reward))));
   }
   function person(a) {
     const leaving = a.uneasy ? h("p.leaving", { key: "leaving" }, h("strong", `${nameOf(a)} may leave. `), "They are unhappy with how this chapter is going, and may go away for a while if it ends like this. Choices they agree with can still change that.") : null;

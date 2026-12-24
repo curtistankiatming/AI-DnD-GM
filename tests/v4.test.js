@@ -135,7 +135,7 @@ test('resolution XP is equal for peaceful and combat routes and rewards cannot b
  a.story.nodeId='q-road-after';const again=E.resolveAction(a,{type:'story-choice',choiceId:QUESTS.road.decisions[1].id});assert.equal(again.state.player.xp,xp);assert.equal(again.state.player.gold,g);
 });
 test('companion personal reward changes actual statistics and enables the combination',()=>{
- let s=hero('fighter',7);s=act(s,{type:'personal',companionId:'orin'});s.world.completed.bridge={};const ac=s.party[0].ac;s=act(s,{type:'resolve-personal',companionId:'orin',choice:'watchful'});assert.equal(s.party[0].ac,ac+1);E.startCombat(s,'quest:signal',createSeededRng(11),[]);assert.ok(E.buildView(s).combat.actions.some(a=>a.id==='combo:orin'));
+ let s=hero('fighter',7);assert.equal(E.resolveAction(s,{type:'personal',companionId:'orin'}).result.ok,false,'not before the bridge is within reach');s.world.completed.bridge={};s=act(s,{type:'personal',companionId:'orin'});const ac=s.party[0].ac;s=act(s,{type:'resolve-personal',companionId:'orin',choice:'watchful'});assert.equal(s.party[0].ac,ac+1);E.startCombat(s,'quest:signal',createSeededRng(11),[]);assert.ok(E.buildView(s).combat.actions.some(a=>a.id==='combo:orin'));
 });
 test('support and aggressive companions make mechanically distinct decisions',()=>{
  const base=battle();for(const a of base.combat.actors)a.conditions=[];const scenarios={};for(const tactic of ['support','aggressive']){let s=deepClone(base);s=act(s,{type:'set-tactic',companionId:'maren',tactic});const r=E.resolveAction(s,{type:'combat',actionId:'end-turn'},createSeededRng(2222));scenarios[tactic]=r.events.map(e=>e.text).join('\n');}

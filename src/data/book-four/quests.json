@@ -5,6 +5,14 @@
     "book": 4,
     "part": 1,
     "name": "The Walker on the North Road",
+    "titles": {
+      "approach": "The Fire Goes Out on the North Road",
+      "crisis": "Rue Between Two Soldiers"
+    },
+    "goals": {
+      "approach": "See that nobody is left below the wall"
+    },
+    "fought": "The shapes go by on either side of you, down through the gateway and past the watch-fires, and do not look round. The watch have let go of Rue's arms. She is standing on the inside of the gate, writing something down as fast as she can.",
     "level": 40,
     "town": "highpass",
     "unlock": "b3-firstbell",
@@ -269,6 +277,15 @@
     "book": 4,
     "part": 1,
     "name": "Two Accounts",
+    "titles": {
+      "approach": "One Lamp in the Cellar Window",
+      "crisis": "The Foreman's Crowbar"
+    },
+    "goals": {
+      "approach": "Reach the toll-house before they do",
+      "crisis": "Keep the founders' account in Ashford"
+    },
+    "fought": "The foreman puts the crowbar down on the step himself, carefully, as if it belonged to somebody. The toll-house door is off its hinges, and the account is still behind it. Windows are going up all round the square.",
     "level": 41,
     "town": "ashford",
     "unlock": "b4-walker",
@@ -519,6 +536,15 @@
     "book": 4,
     "part": 1,
     "name": "The Song About You",
+    "titles": {
+      "approach": "The First Hour of the Night",
+      "crisis": "Knee-Deep in the Lanes"
+    },
+    "goals": {
+      "approach": "Find out why the watch has gone quiet",
+      "crisis": "Wake the village"
+    },
+    "fought": "The last shape in the lanes puts out a hand to a kitchen window, and is gone before it touches the glass. Somewhere up the hill a pot starts banging, and then a bucket, and then the whole of Briarwatch, nowhere near the tune.",
     "level": 42,
     "town": "briarwatch",
     "unlock": "b4-records",
@@ -816,6 +842,15 @@
     "book": 4,
     "part": 1,
     "name": "The North Company",
+    "titles": {
+      "approach": "Forty Wagons",
+      "crisis": "'Haddow, B.'"
+    },
+    "goals": {
+      "approach": "Reach the families before the tide does",
+      "crisis": "Tell them who lives at the other end"
+    },
+    "fought": "The Hall's guards give back to the harbour gate with their lantern-poles trailing. Nobody is in the wagons now. The families stand about among the teams, asking who lives at the other end of the road, and for the first time somebody is telling them.",
     "level": 43,
     "town": "merrowgate",
     "unlock": "b4-ballad",
@@ -1060,6 +1095,15 @@
     "book": 4,
     "part": 1,
     "name": "The Lamp Roster",
+    "titles": {
+      "approach": "Four Words at the Ladder",
+      "crisis": "Fire on the Next Roof"
+    },
+    "goals": {
+      "approach": "Get to the lamp-store",
+      "crisis": "Bring all six of them off"
+    },
+    "fought": "The last of the shapes lets go of the gutter and drops back into the white. Six lamplighters come over on the rope with their faces black. Then there is nobody on the store roof but Davin, and he comes last, hand over hand, and does not look down once.",
     "level": 44,
     "town": "saltwick",
     "unlock": "b4-company",
@@ -1335,6 +1379,15 @@
     "book": 4,
     "part": 1,
     "name": "Rue's Book",
+    "titles": {
+      "approach": "Lanterns before Dawn",
+      "crisis": "The Carter's Fire"
+    },
+    "goals": {
+      "approach": "Find out what they mean to do with the book",
+      "crisis": "Get Rue's book back"
+    },
+    "fought": "The last of the shapes goes back up the north road through the smoke, and the watch pull down what is still burning to shut the gap. It is the carter who finds the book under the beams, scorched at the edges. He holds it for a while. Then he gives it to you.",
     "level": 45,
     "town": "highpass",
     "unlock": "b4-davin",
@@ -1505,10 +1558,15 @@
         { "narrate": "{You get|@ gets} to the fire, but the carter has had enough of being looked at. He throws the book at the fire. It hits the gatehouse timbers behind the flames instead, and the old timbers have been dry all summer. They catch like kindling, the whole face of the founders' gate, and through the gap the fire opens in the gatehouse the white comes in off the north road." }
       ]
     },
+    "opens": [
+      {
+        "narrate": "The carter sees you start towards him. He does not run. He throws the book at the fire, and it goes over the flames and hits the gatehouse timbers behind them, and the old timbers have been dry all summer. The whole face of the founders' gate catches like kindling. Then the first beam falls in, and through the gap it leaves the white comes in off the north road."
+      }
+    ],
     "objective": {
       "name": "Hold the founders' gate",
-      "label": "Keep the white out of the burning gatehouse until the book is out of the fire",
-      "description": "Four good rolls hold the shapes back at the burning gatehouse until the book is out of the fire and the gap is shut.",
+      "label": "Get the book back, whatever comes down the road after it",
+      "description": "Four good rolls get Rue's book back, and shut the founders' gate against the white.",
       "skill": "athletics",
       "alt": ["survival", "intimidation", "medicine"],
       "target": 4,
@@ -1588,6 +1646,15 @@
     "book": 4,
     "part": 1,
     "name": "The Signal Key",
+    "titles": {
+      "approach": "The Dusk Ringing",
+      "crisis": "Three Knocks"
+    },
+    "goals": {
+      "approach": "Keep the lid still",
+      "crisis": "Get whoever is knocking out alive"
+    },
+    "fought": "The shapes slide back down the rungs into the dark. Then a hand comes up over the lip of the hatch, an ordinary cold one, and a miner takes hold of it and pulls, and there are three people sitting on the lid where there were none.",
     "level": 46,
     "town": "cinderfold",
     "unlock": "b4-book",
@@ -1903,6 +1970,15 @@
     "book": 4,
     "part": 1,
     "name": "The Letters on the Floor",
+    "titles": {
+      "approach": "Nine Hundred Years of Buttons",
+      "crisis": "The Floor Wants Something Back"
+    },
+    "goals": {
+      "approach": "Reach Fennick's clerks",
+      "crisis": "Get every letter back where it lay"
+    },
+    "fought": "The shapes lie down again among the cups and the buttons, each in the place it got up from. The clerks put the last letter back where it was. Fennick finds the line in his book, and ticks it, and only then does anybody breathe out.",
     "level": 47,
     "town": "vell",
     "unlock": "b4-key",
@@ -2165,6 +2241,15 @@
     "book": 4,
     "part": 1,
     "name": "The Embassy",
+    "titles": {
+      "approach": "The Evening Coach",
+      "crisis": "Other Lamps on the Road"
+    },
+    "goals": {
+      "approach": "Find out who has stopped it",
+      "crisis": "See that both delegates live to vote"
+    },
+    "fought": "The men on the road have dropped their lamps and run, the ones who can. The coach door opens an inch. 'Is it over?' says somebody inside, very steadily. 'Only I had got as far as the third paragraph.'",
     "level": 48,
     "town": "highpass",
     "unlock": "b4-letters",
@@ -2431,6 +2516,15 @@
     "book": 4,
     "part": 1,
     "name": "The Hall of Legends",
+    "titles": {
+      "approach": "Snow Going Sideways",
+      "crisis": "The Open Middle of the Hall"
+    },
+    "goals": {
+      "approach": "Rope everyone, even the brave ones",
+      "crisis": "Lose nobody in the white"
+    },
+    "fought": "The heaped snow falls once more and does not get up. For a moment the far wall is there, and a door in it, and Rue is already pointing. You go, all of you, hand over hand along the rope, before the weather can change its mind.",
     "level": 49,
     "town": "highpass",
     "unlock": "b4-embassy",
@@ -2665,6 +2759,15 @@
     "book": 4,
     "part": 2,
     "name": "Written on the Doors",
+    "titles": {
+      "approach": "The Lamps Go Out, Door by Door",
+      "crisis": "The Old Ones Are Slow"
+    },
+    "goals": {
+      "approach": "Find out what a town does when the white comes",
+      "crisis": "Leave nobody in the street"
+    },
+    "fought": "The white lets go of the street. The slowest of them comes up to the well on somebody's arm, and puts her hand on the rim, and looks round at you as if you had done something odd. 'You stayed out in it,' she says.",
     "level": 50,
     "town": "highpass",
     "nextTown": "lantry",
@@ -2924,6 +3027,15 @@
     "book": 4,
     "part": 2,
     "name": "The Captain's Order",
+    "titles": {
+      "approach": "Two Hundred on One Rope",
+      "crisis": "An Arm across the Road"
+    },
+    "goals": {
+      "approach": "Keep them walking",
+      "crisis": "Let nobody stop, and nobody untie"
+    },
+    "fought": "The road is open. The column comes through it with frost in its hair, saying its names down the rope, and at the back Sedge says his own. That is all of them. Nobody has untied.",
     "level": 51,
     "town": "lantry",
     "nextTown": "orme",
@@ -3284,6 +3396,15 @@
     "book": 4,
     "part": 2,
     "name": "The Long Tally",
+    "titles": {
+      "approach": "The Hall Fills at Dusk",
+      "crisis": "Surety for the Answer"
+    },
+    "goals": {
+      "approach": "Find out what Sloe wants with you",
+      "crisis": "Leave the Hall free, and nobody badly hurt"
+    },
+    "fought": "The tally-guard lower their spears, the ones who still have them, and sit down along the oldest wall. There is nobody between you and the doors. Not a book has moved. A clerk comes out from under a desk with a lamp in one hand and bandages in the other.",
     "level": 52,
     "town": "orme",
     "nextTown": "orme",
@@ -3618,6 +3739,15 @@
     "book": 4,
     "part": 2,
     "name": "The House of Letting Go",
+    "titles": {
+      "approach": "The Giving Night",
+      "crisis": "Too Much"
+    },
+    "goals": {
+      "approach": "Keep watch on the yard",
+      "crisis": "Keep the grieving on this side of the door"
+    },
+    "fought": "The surge goes past the house and on down the valley with a noise like a cart going away. Inside, forty people are standing between the benches with their arms still held out. Yarrow shuts the door. She has never done it on a giving night before, and it sticks.",
     "level": 53,
     "town": "orme",
     "nextTown": "orme",
@@ -3919,6 +4049,15 @@
     "book": 4,
     "part": 2,
     "name": "Rue's Mother",
+    "titles": {
+      "approach": "Heath's Lamp Is Lit",
+      "crisis": "Rue Will Not Move"
+    },
+    "goals": {
+      "approach": "Keep the white from the last doors",
+      "crisis": "Stay with her on the step"
+    },
+    "fought": "The white goes back down the lane, past the seventh door and the fifth, and lies down at the third, where it lies most winters. Nothing has touched Heath's step. Rue turns round to look at the door behind her, as if to be sure it is the same one.",
     "level": 54,
     "town": "orme",
     "nextTown": "orme",
@@ -4234,6 +4373,15 @@
     "book": 4,
     "part": 2,
     "name": "The Reckoner's Sum",
+    "titles": {
+      "approach": "The Vote Is Rung",
+      "crisis": "Face Up, Face Down"
+    },
+    "goals": {
+      "approach": "Learn which way the towns will fall",
+      "crisis": "Have the vote written as it falls"
+    },
+    "fought": "'Stop,' says Sloe, and the tally-guard stop, the ones still on their feet. Burdock has not lifted his pen the whole time. He writes the doors down the way they fell, and sands the page, and turns it round so that anybody can read it.",
     "level": 55,
     "town": "orme",
     "nextTown": "orme",
@@ -4596,6 +4744,15 @@
     "book": 4,
     "part": 2,
     "name": "The Bells of Dunnet",
+    "titles": {
+      "approach": "Axes at the Middle Stone",
+      "crisis": "Forty Strokes"
+    },
+    "goals": {
+      "approach": "Keep two villages from each other's throats",
+      "crisis": "Get Wem off the stones"
+    },
+    "fought": "The white lies down along the stones. Above you the bell gets to forty, and stops. Wem goes up the shelf in the dark with its children on its shoulders, toward the only lamps there are, and Dunnet comes out into its street to see who it is.",
     "level": 56,
     "town": "orme",
     "nextTown": "orme",
@@ -4807,6 +4964,15 @@
     "book": 4,
     "part": 2,
     "name": "The Hush",
+    "titles": {
+      "approach": "No Fire to Sit Round",
+      "crisis": "The White Comes Up through the Ground"
+    },
+    "goals": {
+      "approach": "See what they are waiting for",
+      "crisis": "Save the ones with nothing left to give"
+    },
+    "fought": "The shapes at the edge of the hollow are gone. The walkers go up the side of it because you do, a hand in a hand in a hand, and at the top they sit down again, close together. Nobody asks what it was about.",
     "level": 57,
     "town": "orme",
     "nextTown": "orme",
@@ -5035,6 +5201,15 @@
     "book": 4,
     "part": 2,
     "name": "The Road to the Peaks",
+    "titles": {
+      "approach": "Zigzags in the Rock",
+      "crisis": "The Ropes Stop"
+    },
+    "goals": {
+      "approach": "Get three thousand people climbing",
+      "crisis": "Leave nobody on the lowest turns"
+    },
+    "fought": "The white slides off the lowest turn and lies in the gorge below it. The last rope comes up past you with the sledges, and Burdock comes up with them, walking backwards the whole way, with both hands on the hide.",
     "level": 58,
     "town": "orme",
     "nextTown": "orme",
@@ -5279,6 +5454,15 @@
     "book": 4,
     "part": 2,
     "name": "The North Door",
+    "titles": {
+      "approach": "Drifted to the Latch",
+      "crisis": "Three Thousand on the Open Snow"
+    },
+    "goals": {
+      "approach": "Find out what is behind it",
+      "crisis": "Get them under a roof"
+    },
+    "fought": "The slope is yours for as long as the storm takes to draw breath. You put your shoulder to the north door, and it opens a hand's width, and then a cart's, and the ropes go in past you one after another out of the snow.",
     "level": 59,
     "town": "orme",
     "nextTown": "highpass",
@@ -5502,6 +5686,15 @@
     "book": 4,
     "part": 3,
     "name": "The Knot on the Hook",
+    "titles": {
+      "approach": "The Last of the North Road",
+      "crisis": "'Put Them Back Out'"
+    },
+    "goals": {
+      "approach": "See that nobody is left in the street",
+      "crisis": "Keep the Wold inside"
+    },
+    "fought": "The white goes by under the arch and on down the pass. When it has gone, there are men of the watch and people of the Wold standing together in the gateway, out of breath, and nobody is holding anybody's arm.",
     "level": 60,
     "town": "highpass",
     "nextTown": "highpass",
@@ -5786,6 +5979,15 @@
     "book": 4,
     "part": 3,
     "name": "Nine Hundred Years, Itemised",
+    "titles": {
+      "approach": "The Night Sitting",
+      "crisis": "Twenty Men with Cudgels"
+    },
+    "goals": {
+      "approach": "Let nobody stop the reading",
+      "crisis": "Hear it to the last winter"
+    },
+    "fought": "The men from the yard are sitting among the turned-over benches, and some of them are holding their heads. The reading has not stopped once. It is nine winters from the end. Nobody leaves.",
     "level": 61,
     "town": "highpass",
     "nextTown": "briarwatch",
@@ -6105,6 +6307,15 @@
     "book": 4,
     "part": 3,
     "name": "The Quiet Night",
+    "titles": {
+      "approach": "The Dark That Does Not Last",
+      "crisis": "A Light in the Last House"
+    },
+    "goals": {
+      "approach": "Keep Briarwatch quiet until dawn",
+      "crisis": "Bring back whoever is down there"
+    },
+    "fought": "The long dead of Briarwatch stop at their own gates, and look up at their own dark windows, and go back to the wood. The old woman from the end of the mill lane has been fetched up through them in a blanket. She would like it known that she had her shoes on.",
     "level": 62,
     "town": "briarwatch",
     "nextTown": "highpass",
@@ -6416,6 +6627,15 @@
     "book": 4,
     "part": 3,
     "name": "Sable's Last Lesson",
+    "titles": {
+      "approach": "Twelve Beside a Cart",
+      "crisis": "He Said Yes"
+    },
+    "goals": {
+      "approach": "Find out what they have come for",
+      "crisis": "Keep Sable in Highpass"
+    },
+    "fought": "The foreman lets go of the cart and sits down on its step with a hand to his ribs, and the rest of the twelve put their ropes down beside him. Sorrel's watch swing the yard gate shut and drop the bar. Nobody is taking Sable anywhere tonight.",
     "level": 63,
     "town": "highpass",
     "nextTown": "ashford",
@@ -6733,6 +6953,15 @@
     "book": 4,
     "part": 3,
     "name": "The Ford",
+    "titles": {
+      "approach": "Ashford Watches from the Wall",
+      "crisis": "The River Goes Quiet"
+    },
+    "goals": {
+      "approach": "Bring the column down to the water",
+      "crisis": "Turn nobody round in the water"
+    },
+    "fought": "The river goes back to being brown and loud. People come up out of it in their ropes, coughing, and sit down on the south bank wherever they happen to be. Somebody is calling the names from the tail of the line to the head, and somebody answers to every one.",
     "level": 64,
     "town": "ashford",
     "nextTown": "merrowgate",
@@ -7059,6 +7288,15 @@
     "book": 4,
     "part": 3,
     "name": "The Hospice",
+    "titles": {
+      "approach": "The Council Sits at Noon",
+      "crisis": "A Cart for Cinder Fold"
+    },
+    "goals": {
+      "approach": "See that Sloe is heard",
+      "crisis": "Keep her out of that cart"
+    },
+    "fought": "The last of the Hall's blue goes back up the front stair with the paper still in his hand. Sloe has not moved off the bottom step. She wipes her slate with her sleeve, and looks up at the front bench, and waits for them to sit.",
     "level": 65,
     "town": "merrowgate",
     "nextTown": "cinderfold",
@@ -7377,6 +7615,15 @@
     "book": 4,
     "part": 3,
     "name": "The Signal",
+    "titles": {
+      "approach": "Midnight, and Thick Snow",
+      "crisis": "The Door at the Bottom"
+    },
+    "goals": {
+      "approach": "Get somebody up to the lamp",
+      "crisis": "Let the deep workings see a light"
+    },
+    "fought": "The rope-men sit down on the stair where they are, one below another, all the way round the turn. Nobody says anything. Then the light changes on the wall, and every one of them looks up. The lamp is lit.",
     "level": 66,
     "town": "cinderfold",
     "nextTown": "cinderfold",
@@ -7686,6 +7933,15 @@
     "book": 4,
     "part": 3,
     "name": "The Rope Families",
+    "titles": {
+      "approach": "The Town Waits in the Street",
+      "crisis": "The Great Doors Open"
+    },
+    "goals": {
+      "approach": "Find a way in that nobody has to die for",
+      "crisis": "Stop the midnight ringing"
+    },
+    "fought": "The last of the champions leans on his maul, and then lets go of it, and it rolls off the lid with a noise like a door. Along the iron the rope families look at it. One of them puts her rope down. Then the one beside her does.",
     "level": 67,
     "town": "cinderfold",
     "nextTown": "cinderfold",
@@ -7976,6 +8232,15 @@
     "book": 4,
     "part": 3,
     "name": "The Lid",
+    "titles": {
+      "approach": "The Round Warm Room",
+      "crisis": "Two Winters in One Room"
+    },
+    "goals": {
+      "approach": "See what is coming up through the floor",
+      "crisis": "Keep them both from the bell"
+    },
+    "fought": "The two winters go down through the floor by different cracks, like neighbours who are not speaking. Overhead the nine have come into time. The Parting Bell stops humming, and it is so quiet in the vault that you can hear people breathing up on the lid.",
     "level": 68,
     "town": "cinderfold",
     "nextTown": "cinderfold",
@@ -8246,6 +8511,15 @@
     "book": 4,
     "part": 3,
     "name": "The Parting Bell",
+    "titles": {
+      "approach": "Five Minutes to Midnight",
+      "crisis": "The Faces on the Coins"
+    },
+    "goals": {
+      "approach": "Settle who touches it first",
+      "crisis": "Keep the bell from the songs"
+    },
+    "fought": "The Shade goes out of the hall a face at a time, the coin, the gatehouse arch, the broadsheet, until there is nobody up there that anyone made up. The nine ring once more, together, and stop. The Parting Bell is still on the floor.",
     "level": 69,
     "town": "cinderfold",
     "nextTown": "briarwatch",

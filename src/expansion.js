@@ -128,7 +128,7 @@ function dialogueText(lines){return everyLine(lines).map(l=>l.narration||`${l.sp
 // A written line is told only when it applies now: its speaker is in the
 // party, and its optional "when" holds (flag / is, notFlag, anyFlag, noneFlag,
 // party, absent, class, spec, bondAtLeast, bondBelow, item, notItem, clue,
-// notClue, access, notAccess). The written text keeps every line; this picks the ones for this save.
+// notClue, access, notAccess, done). The written text keeps every line; this picks the ones for this save.
 function lineApplies(state, line) {
   const inParty = (id) => state.party.some((member) => member.id === id);
   const hire = require('./roster').hireIn(state);
@@ -147,6 +147,8 @@ function lineApplies(state, line) {
   if (w.notFlag && f[w.notFlag]) return false;
   if (Array.isArray(w.anyFlag) && !w.anyFlag.some((flag) => f[flag])) return false;
   if (Array.isArray(w.noneFlag) && w.noneFlag.some((flag) => f[flag])) return false;
+  // done: a chapter this save has finished.
+  if (w.done && !state.world?.completed?.[w.done]) return false;
   if (w.party && !inParty(w.party)) return false;
   if (w.absent && inParty(w.absent)) return false;
   if (w.class && state.player.classId !== w.class) return false;
@@ -274,15 +276,18 @@ function installQuest(q){
   clue(evidence,q.clueName||`A lead on ${q.name.replace(/^(The|An?) /,m=>m.toLowerCase())}`,q.clue);
   const preparation=`prepared:${q.id}`;
   const approach=`approach:${q.id}`;
+  // Where a page happens. "where" names a page's own place when the chapter's one line is too wide for it.
+  const at=phase=>q.where?.[phase]||q.region;
   // The best-suited party member rolls each check (21 November 2026), so the
   // chapters to level 10, where Help is almost always on hand, are 2 harder
   // to keep the average odds near 60-70% (docs/BALANCE-2026-11-21-CHECKS.md).
   const D=Math.floor(A/2)+(q.level<=10?2:0);
   // hero: true on a check means the hero always rolls it (their own trial, their own oath).
+  // On a peaceful way it is also "fair": every class can pass it (fairEase in src/engine.js).
   const own=c=>c.hero?{hero:true}:{};
   const investigate={skill:q.investigate.skill,alternateSkills:q.investigate.alt,dc:11+D,tools:q.investigate.tools,...own(q.investigate)};
   const routeCheck={skill:q.route.skill,alternateSkills:q.route.alt,dc:12+D,tools:q.route.tools,...own(q.route)};
-  STORY_NODES[`${prefix}-start`]={id:`${prefix}-start`,act:`Chapter • Level ${q.level}`,title:q.name,location:q.region,objective:q.brief,...toldOpening(q.opening),safeRest:true,questId:q.id,phase:'start',choices:[
+  STORY_NODES[`${prefix}-start`]={id:`${prefix}-start`,act:`Chapter • Level ${q.level}`,title:q.name,location:at('start'),objective:q.brief,...toldOpening(q.opening),safeRest:true,questId:q.id,phase:'start',choices:[
     // What the party carried from the last chapter ("carried", Codex playtest
     // 25 November 2026: the middle of Book Four repeated the same steps in
     // every town). One entry per earlier decision, each with its own words:
@@ -292,10 +297,10 @@ function installQuest(q){
     choice('investigate',q.investigate.label,{check:investigate,description:'Find out what is going on before you act. What you learn makes a peaceful end easier, and even a failed roll turns up something useful.',success:{...told(q.investigate.success),clues:[evidence],setFlags:{[preparation]:true}},failure:{...told(q.investigate.failure),clues:[evidence],setFlags:{[`partial:${q.id}`]:true}}}),
     // Optional conversations before setting out ("talks"): lines only, no
     // rolls or rewards; they may change approval or set a flag later lines read.
-    ...(q.talks||[]).map(t=>choice(`talk-${t.id}`,t.label,{description:t.description||'A conversation. It costs nothing and changes nothing but what people think and know.',...(t.requires?{requires:t.requires}:{}),result:{lines:t.lines,...(t.approval?{approval:t.approval}:{}),...(t.setFlags?{setFlags:t.setFlags}:{})}})),
+    ...(q.talks||[]).map(t=>choice(`talk-${t.id}`,t.label,{description:t.description||'A conversation. No roll.',...(t.requires?{requires:t.requires}:{}),result:{lines:t.lines,...(t.approval?{approval:t.approval}:{}),...(t.setFlags?{setFlags:t.setFlags}:{})}})),
     choice('advance',q.route.label,{nextNode:`${prefix}-approach`,description:'On to the heart of it.'})
   ]};
-  STORY_NODES[`${prefix}-approach`]={id:`${prefix}-approach`,act:`Chapter • Level ${q.level}`,title:q.titles?.approach||q.route.label,location:q.region,objective:q.route.label,...toldOpening(q.approach||'You can take the way ahead with care, or go straight through. The right supplies and a trained skill make the careful way safer.'),safeRest:false,questId:q.id,phase:'approach',choices:[
+  STORY_NODES[`${prefix}-approach`]={id:`${prefix}-approach`,act:`Chapter • Level ${q.level}`,title:q.titles?.approach||'The way in',location:at('approach'),objective:q.goals?.approach||'Choose how you get there.',...toldOpening(q.approach||'You can take the way ahead with care, or go straight through. The right supplies and a trained skill make the careful way safer.'),safeRest:false,questId:q.id,phase:'approach',choices:[
     choice('careful',q.route.label,{check:routeCheck,description:q.route.safe?'Talk your way there. If it fails nobody is hurt, but what comes next is no easier.':`${q.route.tools?.length?'The right gear helps. ':''}Do it well and what comes next is easier. ${q.id==='trial'?'If it fails, you still go on.':`If it fails, the whole party is hurt${q.route.poison?' and may be poisoned':''}, but you still go on.`}`,success:{...told(q.route.success),setFlags:{[approach]:true},nextNode:`${prefix}-crisis`},failure:{...told(q.route.failure),partyDamage:q.id==='trial'||q.route.safe?'0':`${1+Math.floor(L/5)}d4`,poison:q.route.safe?undefined:q.route.poison,nextNode:`${prefix}-crisis`}}),
     // "direct" may give a chapter its own words for the no-roll approach.
     choice('direct',q.direct?.label||'Take the obvious route and keep the party together',{description:'No roll. You arrive in the open, and what comes next is no easier.',result:{text:q.direct?.text||'The party arrives together, in plain sight. Nobody is surprised to see you, and what happens next is still yours to decide.',nextNode:`${prefix}-crisis`}})
@@ -303,20 +308,23 @@ function installQuest(q){
   // A peaceful way may be easier after an earlier choice ("easierWith": a
   // story flag and the reason shown): the DC drops by 2 while it is set.
   // "harderWith" is the same, and raises the DC by 2.
-  STORY_NODES[`${prefix}-crisis`]={id:`${prefix}-crisis`,act:`Chapter • Level ${q.level}`,title:q.titles?.crisis||q.objective.name,location:q.region,objective:q.objective.name,...toldOpening(q.crisis),safeRest:false,questId:q.id,phase:'crisis',choices:[
-    choice('resolve',q.peaceful.label,{...(q.peaceful.labelNoLead?{labelNoLead:q.peaceful.labelNoLead}:{}),check:{skill:q.peaceful.skill,alternateSkills:q.peaceful.alt,dc:14+D,lead:evidence,...own(q.peaceful),...(q.peaceful.easierWith?{easierWith:q.peaceful.easierWith}:{}),...(q.peaceful.harderWith?{harderWith:q.peaceful.harderWith}:{})},description:'End it without a fight. What you found out and how you came here make it easier; knowing nothing makes it harder. If it fails, the fight begins.',success:{...told(q.peaceful.success),setFlags:{[`method:${q.id}`]:'peace'},nextNode:`${prefix}-after`},failure:{...told(q.peaceful.failure),combat:`quest:${q.id}`}}),
+  // "opens": what happens when the party starts the fight itself, for a chapter
+  // whose fight needs something to happen first (the peaceful way's failure
+  // tells it otherwise).
+  STORY_NODES[`${prefix}-crisis`]={id:`${prefix}-crisis`,act:`Chapter • Level ${q.level}`,title:q.titles?.crisis||q.objective.name,location:at('crisis'),objective:q.goals?.crisis||(q.titles?.crisis?q.objective.name:'Settle it with words, by doing the job, or by force.'),...toldOpening(q.crisis),safeRest:false,questId:q.id,phase:'crisis',choices:[
+    choice('resolve',q.peaceful.label,{...(q.peaceful.labelNoLead?{labelNoLead:q.peaceful.labelNoLead}:{}),check:{skill:q.peaceful.skill,alternateSkills:q.peaceful.alt,dc:14+D,lead:evidence,...own(q.peaceful),...(q.peaceful.hero?{fair:true}:{}),...(q.peaceful.easierWith?{easierWith:q.peaceful.easierWith}:{}),...(q.peaceful.harderWith?{harderWith:q.peaceful.harderWith}:{})},description:'End it without a fight. What you found out and how you came here make it easier; knowing nothing makes it harder. If it fails, the fight begins.',success:{...told(q.peaceful.success),setFlags:{[`method:${q.id}`]:'peace'},nextNode:`${prefix}-after`},failure:{...told(q.peaceful.failure),combat:`quest:${q.id}`}}),
     // Extra written resolutions for this crisis ("crisisChoices"): lines, flags
     // and approval, then on to the chapter's ending, like a peaceful success.
     ...(q.crisisChoices||[]).map(c=>choice(c.id,c.label,{description:c.description||'',...(c.requires?{requires:c.requires}:{}),result:{lines:c.lines,setFlags:{[`method:${q.id}`]:'peace',...(c.setFlags||{})},...(c.approval?{approval:c.approval}:{}),nextNode:`${prefix}-after`}})),
-    choice('objective',`Protect the party while you ${lowerFirst(q.objective.label)}`,{description:q.objective.description,result:{text:'Your companions take their places around you. Do the job, or beat everyone who stands in its way.',combat:`quest:${q.id}`}}),
-    choice('confront','Confront the threat directly',{description:'Start the fight. Once it begins you can still do the job instead of fighting, or get away.',combat:`quest:${q.id}`})
+    choice('objective',`Protect the party while you ${lowerFirst(q.objective.label)}`,{description:q.objective.description,result:{...(q.opens?told(q.opens):{text:'Your companions take their places around you. Do the job, or beat everyone who stands in its way.'}),combat:`quest:${q.id}`}}),
+    choice('confront','Confront the threat directly',{description:'Start the fight. Once it begins you can still do the job instead of fighting, or get away.',...(q.opens?{result:{...told(q.opens),combat:`quest:${q.id}`}}:{combat:`quest:${q.id}`})})
   ]};
-  STORY_NODES[`${prefix}-after`]={id:`${prefix}-after`,act:'Consequences',title:q.titles?.after||`After ${q.name.replace(/^(The|An?) /,m=>m.toLowerCase())}`,location:q.region,objective:q.continues?'Decide how this ends, then go on.':'Decide how this ends, then go back to town.',...toldOpening(q.after),safeRest:true,questId:q.id,phase:'after',choices:q.decisions.map(d=>choice(d.id,d.label,{description:d.description||'This cannot be undone. The pay is the same whichever you choose.',...(d.requires?{requires:d.requires}:{}),result:{...told(d.text),setFlags:{[d.flag]:true,...(d.setFlags||{})},completeQuest:q.id,reputation:d.rep,...(d.flagsIf?{flagsIf:d.flagsIf}:{}),...(d.gold?{gold:d.gold}:{}),...(d.approval?{approval:d.approval}:{}),...(q.continues?{goOn:q.id}:{}),nextNode:`town-${q.nextTown||q.town}`}}))};
+  STORY_NODES[`${prefix}-after`]={id:`${prefix}-after`,act:'Consequences',title:q.titles?.after||`After ${q.name.replace(/^(The|An?) /,m=>m.toLowerCase())}`,location:at('after'),objective:q.continues?'Decide how this ends, then go on.':'Decide how this ends, then go back to town.',...toldOpening(q.after),safeRest:true,questId:q.id,phase:'after',choices:q.decisions.map(d=>choice(d.id,d.label,{description:d.description||'This cannot be undone. The pay is the same whichever you choose.',...(d.requires?{requires:d.requires}:{}),result:{...told(d.text),setFlags:{[d.flag]:true,...(d.setFlags||{})},completeQuest:q.id,reputation:d.rep,...(d.flagsIf?{flagsIf:d.flagsIf}:{}),...(d.gold?{gold:d.gold}:{}),...(d.approval?{approval:d.approval}:{}),...(q.continues?{goOn:q.id}:{}),nextNode:`town-${q.nextTown||q.town}`}}))};
   // A straight-on chapter ("continues": true, Book Three's stair) goes from
   // its decision to the next chapter's opening (src/world.js goOn), and its
   // end is the safe ledge a defeat in the next chapter wakes on: "ledge" is
   // what is told there, and its one choice rests and goes back down.
-  if(q.continues)STORY_NODES[`${prefix}-ledge`]={id:`${prefix}-ledge`,act:'The last ledge',title:q.ledgeTitle||'The last ledge',location:q.region,objective:`${q.ledgeLabel||'Rest, then go back down'}.`,lines:q.ledge||[{narrate:'You wake where the last part of the way ended, with the dark below you.'}],safeRest:true,sideStory:true,ledge:q.id,
+  if(q.continues)STORY_NODES[`${prefix}-ledge`]={id:`${prefix}-ledge`,act:'The last ledge',title:q.ledgeTitle||'The last ledge',location:at('ledge'),objective:`${q.ledgeLabel||'Rest, then go back down'}.`,lines:q.ledge||[{narrate:'You wake where the last part of the way ended, with the dark below you.'}],safeRest:true,sideStory:true,ledge:q.id,
     choices:[choice('down',q.ledgeLabel||'Rest, then go back down',{once:false,description:'Sleep on the ledge until everyone is well again, then go back to the fight that beat you. Nothing you did before is undone.',result:{backDown:true}}),
       // A safety valve (systems review, 22 November 2026): after three defeats
       // in the same chapter the party may climb back up to town to level, shop
@@ -332,7 +340,7 @@ function installQuest(q){
   ENEMIES[minion]={id:minion,name:q.retainerName||(type==='undead'?'Bound Record Keeper':type==='wild'?'Ashbound Reedling':'Bound Retainer'),maxHp:f.retainer.maxHp,ac:f.retainer.ac,level,abilities:{str:12,dex:12,con:12,int:9,wis:11,cha:9},attack:{name:'Guarding Strike',bonus:f.retainer.attackBonus,damage:f.retainer.damage,damageType:'bludgeoning'},aiRole:'soldier',tags:type==='undead'?['undead']:[],xp:0};
   // "flagScale" ({story flag: multiplier}) makes a chapter's fight harder or
   // easier when an earlier choice was made (src/combat.js flagScale).
-  ENCOUNTERS[`quest:${q.id}`]={id:`quest:${q.id}`,name:q.name,enemies:[q.foe,minion,minion],storyScale:0.82,standardScale:1,grittyScale:1.18,xp:0,loot:[],...(q.flagScale?{flagScale:q.flagScale}:{}),intro:plain(q.crisis),...(Array.isArray(q.crisis)?{introLines:q.crisis.map(storyLine)}:{}),questId:q.id,objective:q.objective,victoryNode:`${prefix}-after`,defeatNode:'defeat'};
+  ENCOUNTERS[`quest:${q.id}`]={id:`quest:${q.id}`,name:q.name,enemies:[q.foe,minion,minion],storyScale:0.82,standardScale:1,grittyScale:1.18,xp:0,loot:[],...(q.flagScale?{flagScale:q.flagScale}:{}),intro:plain(q.crisis),...(Array.isArray(q.crisis)?{introLines:q.crisis.map(storyLine)}:{}),questId:q.id,objective:q.objective,...(q.fought?{fought:q.fought}:{}),victoryNode:`${prefix}-after`,defeatNode:'defeat'};
 }
 for(const q of Object.values(QUESTS))installQuest(q);
 // Conversation scenes (src/data/scenes.json): companions talk with each other
@@ -424,20 +432,20 @@ for(const node of Object.values(STORY_NODES)){
 const townPages=town=>[...(town?.emptied?[{...town.emptied,services:['storage'],emptied:true}]:[]),...(Array.isArray(town?.pages)?town.pages:[])];
 // The page a town shows this save now, or null for its usual page.
 const townPage=(state,id)=>{const f=state?.story?.flags||{};return townPages(TOWNS[id]).find(p=>p.flag&&f[p.flag])||null;};
+// "arrivals" in towns.json is what the town is like now: a list of lines with
+// "when", the latest first, for the season and the big things that happened
+// there. The first that fits is told on arriving, and the description while
+// none does (a new player, 24 December 2026: every town had one text for the
+// whole game). A page of its own comes before them.
+const arrival=town=>town.arrivals?{oneOf:[...town.arrivals.map(storyLine),{narration:town.description}]}:null;
 for(const town of Object.values(TOWNS)){
   const pages=townPages(town),flags=pages.map(p=>p.flag);
   STORY_NODES[`town-${town.id}`]={id:`town-${town.id}`,act:'Downtime & preparation',title:town.name,location:town.subtitle,objective:'Rest, trade, and choose where the road goes next.',opening:town.description,safeRest:true,townId:town.id,choices:[],
-    ...(pages.length?{locationPages:pages.map(p=>({flag:p.flag,location:p.subtitle||town.subtitle})),dialogue:[{narration:town.description,when:{noneFlag:flags}},...pages.map((p,i)=>({narration:p.description||town.description,when:{flag:p.flag,...(i?{noneFlag:flags.slice(0,i)}:{})}}))]}:{})};
+    ...(pages.length?{locationPages:pages.map(p=>({flag:p.flag,location:p.subtitle||town.subtitle})),dialogue:[arrival(town)?{...arrival(town),when:{noneFlag:flags}}:{narration:town.description,when:{noneFlag:flags}},...pages.map((p,i)=>({narration:p.description||town.description,when:{flag:p.flag,...(i?{noneFlag:flags.slice(0,i)}:{})}}))]}:arrival(town)?{dialogue:[arrival(town)]}:{})};
 }
 // Where a node is, as this save sees it (a town node's pages).
 const nodeLocation=(state,node)=>{const f=state?.story?.flags||{};return node?.locationPages?.find(p=>f[p.flag])?.location||node?.location;};
 
-// Continue the original story rather than reset the party or fake a level grant.
-STORY_NODES.ending.ending=false;
-STORY_NODES.ending.act='Chapter I • Consequences';
-STORY_NODES.ending.objective='Report to Briarwatch and open the roads beyond the bell.';
-STORY_NODES.ending.opening='The immediate threat beneath Briarwatch has ended. The village waits for your account; what you chose will follow the party onto the wider roads.';
-STORY_NODES.ending.choices=[choice('report-bell','Report to the town and prepare for the next adventure',{result:{text:'Aveline pays you what was agreed, counts it out twice, and introduces you to the road wardens.',completeQuest:'bell',nextNode:'town-briarwatch'}})];
 STORY_NODES['briarwatch-square'].townId='briarwatch';
 STORY_NODES['tovin-infirmary'].townId='briarwatch';
 STORY_NODES.defeat.choices=[choice('recover','Accept rescue and return to a safe town',{once:false,description:'It costs a quarter of your gold at most, and nothing in a trial. You keep everything else, and the fight waits for you.',result:{text:'The survivors and local wardens retrieve the party. The setback remains in the journal; the road is not over.',recover:true}})];
@@ -445,7 +453,7 @@ STORY_NODES.defeat.choices=[choice('recover','Accept rescue and return to a safe
 const v=C.STORY_NODES['bell-vault'];
 const expose=v.choices.find(c=>c.id==='expose-sable');
 expose.success.combat=undefined;expose.success.nextNode='ending';
-expose.success.text='The ledger makes Sable’s lie impossible to sustain. His followers cut the binding, disarm him and surrender him to your party. Evidence wins what a blade need not.';
+expose.success.text='The ledger passes from hand to shaking hand. One of the acolytes reads a line of it aloud, and then the price beside it. Nobody had told them there was a price. They put their knives to the chains, and somebody takes the sabre out of Sable’s belt, and he lets them.';
 expose.success.setFlags.spiritFreed=true;
 // A practice battle gives the actual new specialization a safe place to operate.
 ENEMIES['training-echo']={id:'training-echo',name:'Guild Training Echo',maxHp:160,ac:15,level:10,abilities:{str:14,dex:12,con:14,int:12,wis:12,cha:12},attack:{name:'Blunted Echo',bonus:5,damage:'1d6+2',damageType:'bludgeoning'},aiRole:'soldier',xp:0};

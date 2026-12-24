@@ -5,6 +5,14 @@
     "book": 3,
     "part": 2,
     "name": "The Price of a Yes",
+    "titles": {
+      "approach": "Hot Pies and a Guild Band",
+      "crisis": "Asked Once in Public"
+    },
+    "goals": {
+      "approach": "Find Coll before they read his line"
+    },
+    "fought": "The guards are down, or gone from the pit stairs, and the casting master has shut his book on his thumb. There is nobody now between Bett Haddow and the platform. She has put down the bucket at last. Coll sees her, and comes down.",
     "level": 30,
     "town": "merrowgate",
     "unlock": "b3-paid",
@@ -661,6 +669,14 @@
     "book": 3,
     "part": 2,
     "name": "Wren's Bell",
+    "titles": {
+      "approach": "Forty Feet of Iron",
+      "crisis": "The Lid Heaves"
+    },
+    "goals": {
+      "approach": "Learn how long the lid will hold"
+    },
+    "fought": "The hand on the lid opens, and falls away up the galleries in long white strips. Somewhere in the fight the crews on the ropes have found the beat. Nobody can say who gave it to them. The nine are ringing in time.",
     "level": 31,
     "town": "cinderfold",
     "unlock": "b3-price",
@@ -1523,6 +1539,14 @@
     "book": 3,
     "part": 2,
     "name": "The Order",
+    "titles": {
+      "approach": "Benches on the Roof",
+      "crisis": "Twelve Men and a Coil of Rope Each"
+    },
+    "goals": {
+      "approach": "See that Varn lives to be tried"
+    },
+    "fought": "The sergeant looks at the men he has left, and at the drop, and at the plank you are still standing on. 'It wasn't that much money,' he says. They go down the far ladder a good deal slower than they came up it.",
     "level": 32,
     "town": "saltwick",
     "unlock": "b3-wren",
@@ -2152,6 +2176,14 @@
     "book": 3,
     "part": 2,
     "name": "The Town That Said No",
+    "titles": {
+      "approach": "The Wall of White",
+      "crisis": "Eleven Carts, Four Streets"
+    },
+    "goals": {
+      "approach": "Empty four streets before dark"
+    },
+    "fought": "The shapes stop at the foot of the old wall, as if they had come to a street they did not know. Behind you people are coming in at the north gate, on carts and on foot, and Iona is standing in the gateway counting every one of them out loud.",
     "level": 33,
     "town": "ashford",
     "unlock": "b3-order",
@@ -2648,6 +2680,14 @@
     "book": 3,
     "part": 2,
     "name": "The Witness's Seal",
+    "titles": {
+      "approach": "No Answer from the Council",
+      "crisis": "They Want the Witness"
+    },
+    "goals": {
+      "approach": "Keep a crowd from becoming a riot"
+    },
+    "fought": "The big men go, one of them with his arm over another's shoulders, and leave Lenn Gaddis behind on the step in his good coat. The crowd looks at him. For the first time today nobody in the square is shouting.",
     "level": 34,
     "town": "highpass",
     "unlock": "b3-ashford",
@@ -3309,6 +3349,14 @@
     "book": 3,
     "part": 2,
     "name": "The Winter Watch",
+    "titles": {
+      "approach": "Nobody Follows the Chart",
+      "crisis": "The Lanterns Go Out"
+    },
+    "goals": {
+      "approach": "Be sure the line will hold while they talk"
+    },
+    "fought": "The frost draws off between the trees and leaves the grass standing up stiff behind it. Along the edge the lanterns are being lit again, those that will still light. The last is the one at the stream. Pim is holding it, and it shakes, and it stays lit.",
     "level": 35,
     "town": "briarwatch",
     "unlock": "b3-seal",
@@ -3976,6 +4024,14 @@
     "book": 3,
     "part": 2,
     "name": "Hesk's Company",
+    "titles": {
+      "approach": "Ranks of Four",
+      "crisis": "A Mark for Every Four"
+    },
+    "goals": {
+      "approach": "Be between them and the door"
+    },
+    "fought": "The hired guard give way from the rim, dragging their own by the collar, and you are standing at the iron door with the cold coming up into your face. The rear ranks are pressed back against the vault walls. Fennick has not made a mark for some time.",
     "level": 36,
     "town": "vell",
     "unlock": "b3-winter",
@@ -4567,6 +4623,14 @@
     "book": 3,
     "part": 2,
     "name": "The Deep",
+    "titles": {
+      "approach": "The Candle-End",
+      "crisis": "Faces at the Edge of the Light"
+    },
+    "goals": {
+      "approach": "Keep all thirty-eight of them together"
+    },
+    "fought": "The last of the faces is nobody you know, after all. It goes back down into the deep without turning round. One by one the lamps come up to their proper brightness, and along the line people let go of the shoulder in front, and then think better of it.",
     "level": 37,
     "town": "vell",
     "unlock": "b3-company",
@@ -5259,6 +5323,14 @@
     "book": 3,
     "part": 2,
     "name": "The First Promise",
+    "titles": {
+      "approach": "The Ring of Blue Fire",
+      "crisis": "The Ends Nearly Meet"
+    },
+    "goals": {
+      "approach": "Reach the gap before it closes"
+    },
+    "fought": "The captains' tapers are out on the rock. There is a gap in the ring as wide as a cart, and through it the people inside can see, for the first time, how far the floor goes on.",
     "level": 38,
     "town": "vell",
     "unlock": "b3-deep",
@@ -5885,6 +5957,14 @@
     "book": 3,
     "part": 2,
     "name": "The First Bell",
+    "titles": {
+      "approach": "The Heart of the Fire",
+      "crisis": "The Last Half Page"
+    },
+    "goals": {
+      "approach": "Reach him before the last line"
+    },
+    "fought": "Hesk's sword goes away across the swept floor, and the book falls open with its last line still in it, unread. The blue fire sinks until it is no higher than a hand, and then it is only oil. He is on his knees beside it, looking at the place where the words would have gone.",
     "level": 39,
     "town": "vell",
     "unlock": "b3-promise",

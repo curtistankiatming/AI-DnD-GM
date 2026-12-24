@@ -80,6 +80,9 @@
   function compose({ text = '', events = [], lastOutcome = null, heading = '', foes = [], fight = null, gained = {} } = {}) {
     if (fight) return afterFight({ text, events, lastOutcome, heading, fight, gained });
     const rolls = [], notes = [], seen = events.filter(e => e && e.text && e.type !== 'story');
+    // What the game has to say about itself (the written story is over, and how to go on) comes last, and small.
+    const aside = events.filter(e => e && e.aside && e.text).map(e => e.text);
+    for (const a of aside) text = String(text).split(a).join(' ');
     let rest = flat(text);
     const drop = part => { const p = flat(part); if (p && rest.includes(p)) { rest = flat(rest.replace(p, ' ')); return true; } return false; };
     // The scene's own words keep their shape: paragraphs, and who says what.
@@ -103,7 +106,7 @@
       const r = e.type === 'roll' ? roll(e, foes) : null;
       if (r) rolls.push(r); else if (!(lastOutcome && flat(lastOutcome.text) === flat(e.text))) notes.push({ type: e.type, tone: e.tone || 'neutral', text: words(plain(brief(e))) });
     }
-    return { rolls, notes, lines: [...(lead ? [line(lead)] : []), ...told, ...(tail ? [line(tail)] : [])] };
+    return { rolls, notes, ...(aside.length ? { aside } : {}), lines: [...(lead ? [line(lead)] : []), ...told, ...(tail ? [line(tail)] : [])] };
   }
   return { compose, roll, plain, words, flat, short, line };
 });

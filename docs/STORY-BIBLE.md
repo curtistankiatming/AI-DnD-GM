@@ -248,6 +248,38 @@ give it `parts` and release them one at a time with `out` in `src/book.js`,
 so heroes wait at "to be continued" between parts instead of passing to the AI
 storyteller.
 
+Every chapter, in every book, also has (24 December 2026, from a new player's
+comments):
+
+- `fought` (required): what is told when the chapter is won by beating everyone.
+  One short paragraph about these people in this place. It must be true for every
+  party, and leave the decision that follows open.
+- `titles` and `goals` (`approach`, `crisis`, `after`): the heading and the goal
+  line of a page. A heading names what is there. It does not repeat the button that
+  led to it.
+- `where` (`start`, `approach`, `crisis`, `after`): a page's own place, when the
+  chapter's `region` is too wide for it.
+- `opens`: what happens when the party starts the fight itself, for a chapter whose
+  threat is not there yet when the page opens.
+- `peaceful.hero`: only the hero may settle it. Such a check is made fair for every
+  class (`fairEase` in `src/engine.js`): at least about one chance in ten with no
+  preparation, and more for each thing found out or done first.
+
+## How a town greets you
+
+`arrivals` in `src/data/towns.json` is what a town is like when you come back:
+lines in order, the latest first, each with `"when": {"done": "<chapter id>"}` and,
+where a decision matters, a `flag`. The first one that fits is told instead of the
+town's `description`. Say what the season is and what the party's work changed. A
+chapter of a book the player cannot open is never done, so its line is never told.
+
+## When a companion speaks of their own trouble
+
+`src/data/personal.json` holds one request each for Orin, Maren and Nessa, tied to
+a chapter (`quest`). They ask (`prompt`) once that chapter can be taken on. If it is
+already behind you they say `promptAfter` instead, so nothing is lost by coming late,
+and the move you learn together is never out of reach.
+
 ## How scenes are written
 
 Conversation scenes live in `src/data/scenes.json`; see its `_note` and

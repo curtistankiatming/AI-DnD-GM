@@ -16,7 +16,7 @@ function hero(cls = 'fighter', level = 1) { const s = E.createNewGame({ name: 'P
 
 test('chapter middles are headed by what happens in that chapter, not the same three words', () => {
   const titles = ['approach', 'crisis', 'after'].map((phase) => STORY_NODES[`q-road-${phase}`].title);
-  assert.deepEqual(titles, ['Cross under the causeway and reach the drivers', 'Release the wagon drivers', 'After the Toll of Empty Wagons']);
+  assert.deepEqual(titles, ['The Tollhouse on the Causeway', "Captain Venn's Offer", 'After the Toll of Empty Wagons']);
   for (const node of Object.values(STORY_NODES)) assert.ok(!['The approach', 'The deciding moment', 'What you leave behind'].includes(node.title), node.id);
   assert.equal(CLUES['chairs-evidence'].name, 'A lead on the Chair Problem');
 });

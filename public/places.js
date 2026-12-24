@@ -23,9 +23,9 @@
   'underroad':'tunnel','root-gate':'rootgate','hollow-court':'court','vault-antechamber':'bellvault:door','bell-vault':'bellvault:ringing','ending':'briarwatch',
   'lantern-road-wagon':'road','lantern-road-crossing':'ford:brook','lantern-road-infirmary':'interior:beds',
   // Nights and mornings between the chapters
-  'scene-bridge-camp':'camp','scene-chairs-camp':'highpass','scene-fenmere-bakery':'gloam','scene-southroad-camp':'camp','scene-harbour-camp':'interior',
+  'scene-bridge-camp':'camp','scene-chairs-camp':'highpass','scene-fenmere-bakery':'gloam','scene-southroad-camp':'bridge','scene-harbour-camp':'interior',
   'scene-keeper-cards':'interior:beds','scene-hollin-camp':'interior','scene-cinderfold-camp':'signal:snow','scene-vote-camp':'forge',
-  'scene-oath-epilogue':'forge','scene-oath-epilogue-oath':'casting','scene-oath-epilogue-end':'briarwatch',
+  'scene-oath-epilogue':'forge','scene-oath-epilogue-account':'hall','scene-oath-epilogue-oath':'casting','scene-oath-epilogue-end':'briarwatch',
   'scene-letter-camp':'forge','scene-rite-camp':'highpass','scene-pass-camp':'interior','scene-saltwick-camp':'ironroad:fires','scene-vell-ysolde':'vell',
   'scene-vell-camp':'interior','scene-witness-camp':'ironroad:fires','scene-home-aster':'briarwatch','scene-home-camp':'briarwatch','scene-vault-camp':'vell',
   'scene-b3-partone-end':'forge','scene-b3-partone-end-corvane':'highpass','scene-price-camp':'interior','scene-wren-nessa':'cinderfold','scene-order-mags':'saltwick',
@@ -56,7 +56,7 @@
   bell:'bellvault:ringing',
   road:'road',marsh:'marsh',bridge:'bridge',archive:'archive',signal:'signal',summit:'summit',breach:'quiet',beacon:'beacon',trial:'trial',aftermath:'road',
   // Book Two
-  chairs:['hall','highpass','pass','hall'],fenmere:'gloam',southroad:['briarwatch','road','bridge','camp'],harbour:['merrowgate','merrowgate','hall','merrowgate'],
+  chairs:['hall','highpass','pass','hall'],fenmere:'gloam',southroad:['briarwatch','bridge'],harbour:['merrowgate','merrowgate','hall','merrowgate'],
   keeper:['interior','merrowgate','interior:beds'],hollin:['ruins','ruins','hall','ruins'],cinderfold:['cinderfold','gallery','lid','cinderfold'],
   vote:['forge','briarwatch'],motherbell:['cinderfold','casting','casting:ringing','casting'],oath:['casting','casting','casting:ringing','casting'],
   // Book Three

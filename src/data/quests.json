@@ -2,6 +2,14 @@
   "road": {
     "id": "road",
     "name": "The Toll of Empty Wagons",
+    "titles": {
+      "approach": "The Tollhouse on the Causeway",
+      "crisis": "Captain Venn's Offer"
+    },
+    "goals": {
+      "approach": "Get to the drivers' yard"
+    },
+    "fought": "Venn sits down against his own tollhouse wall, and the last of his guards put their hands up. The signal cord hangs loose with nobody left to pull it, and the drivers are already hammering on the inside of the yard gate.",
     "level": 2,
     "town": "briarwatch",
     "unlock": "bell",
@@ -249,6 +257,14 @@
   "marsh": {
     "id": "marsh",
     "name": "Bitter Water at Fenmere",
+    "titles": {
+      "approach": "The Yellow Trench",
+      "crisis": "The Water Stands Up"
+    },
+    "goals": {
+      "approach": "Find where the bitter water comes in"
+    },
+    "fought": "The ash comes out of the guardian in one long grey breath, and what is left sinks back into the race and is only water. Ilka goes past you to the valves with her sleeves rolled up and opens them a hand's width at a time, watching both banks.",
     "level": 3,
     "town": "ashford",
     "unlock": "road",
@@ -263,14 +279,42 @@
         "narrate": "Fenmere is two villages pretending to be one: the upper bank on its rise, with the well and the church, and the lower bank down among the reeds, where the gatherers cut rushes and smoke eels. Between them stands the new sluice-house, which the upper bank paid for and the lower bank did not ask for."
       },
       {
-        "narrate": "Reeds lie flat around it. A sick heron watches from a dry pipe. On the upper bank, villagers stand holding pitchforks they are pretending are for hay. On the lower bank, the gatherers hold eel-spears behind their headwoman, old Sefa, and are not pretending anything."
+        "narrate": "Reeds lie flat around it. A sick heron watches from a dry pipe. On the upper bank, villagers stand holding pitchforks they are pretending are for hay. On the lower bank, the gatherers hold eel-spears behind their headwoman, old Sefa, and are not pretending anything.",
+        "when": {
+          "notFlag": "special_snapjaw"
+        }
       },
       {
-        "narrate": "On the sluice-house steps in the middle, a young woman with a little bell on a cord round her neck is trying to make both sides listen to her, and neither is."
+        "narrate": "On the sluice-house steps in the middle, a young woman with a little bell on a cord round her neck is trying to make both sides listen to her, and neither is.",
+        "when": {
+          "notFlag": "special_snapjaw"
+        }
       },
       {
         "say": "Ilka",
-        "text": "I'm the keeper! It's the ward's water! If everybody would just... Nobody poisoned anybody!"
+        "text": "I'm the keeper! It's the ward's water! If everybody would just... Nobody poisoned anybody!",
+        "when": {
+          "notFlag": "special_snapjaw"
+        }
+      },
+      {
+        "narrate": "Reeds lie flat around it. A sick heron watches from a dry pipe. The pitchforks are standing in a row along the upper bank, stuck in by the points, and half of the people they belong to are down in the reeds up to the knee, holding stakes for old Sefa to hit. For the time being nobody is shouting. But the well is still bitter. Every so often somebody goes up to try it, and comes back, and shakes their head.",
+        "when": {
+          "flag": "special_snapjaw"
+        }
+      },
+      {
+        "narrate": "On the sluice-house steps a young woman with a little bell on a cord round her neck is watching them as if they might stop if she breathed.",
+        "when": {
+          "flag": "special_snapjaw"
+        }
+      },
+      {
+        "say": "Ilka",
+        "text": "They've not said one word about the water since you came back up. But it's still in there. Whatever it is. They're going to run out of weir to mend, and then they'll remember.",
+        "when": {
+          "flag": "special_snapjaw"
+        }
       },
       {
         "narrate": "At the edge of it all, a white-haired woman with a brown goat on a rope watches the whole thing and says nothing at all."
@@ -464,6 +508,14 @@
   "bridge": {
     "id": "bridge",
     "name": "The Last Cart over Ashford",
+    "titles": {
+      "approach": "Under the Span",
+      "crisis": "Hal's Orders"
+    },
+    "goals": {
+      "approach": "Be at the gate before the bell"
+    },
+    "fought": "Hal goes down on one knee and stays there. She looks at the charges, and then at the girl in the last cart, and tells what is left of her crew to put their matches out.",
     "level": 4,
     "town": "ashford",
     "unlock": "marsh",
@@ -660,6 +712,14 @@
   "archive": {
     "id": "archive",
     "name": "Letters from the Drowned Archive",
+    "titles": {
+      "approach": "The Long Aisles",
+      "crisis": "The Clerk at the Cabinet"
+    },
+    "goals": {
+      "approach": "Find the one dry room"
+    },
+    "fought": "The archivist stops in the middle of a word. Its arms come down at last, and it settles on the chamber floor like a dropped coat. The cabinet behind it was never locked.",
     "level": 5,
     "town": "ashford",
     "unlock": "bridge",
@@ -883,6 +943,14 @@
   "signal": {
     "id": "signal",
     "name": "A Light above the Storm",
+    "titles": {
+      "approach": "The Charged Rings",
+      "crisis": "The Keeper on the Floor"
+    },
+    "goals": {
+      "approach": "Reach the platform"
+    },
+    "fought": "The sentinel's bronze head drops forward, and the rings run down one after another until there is only wind. 'Good,' says the keeper from the floor. 'Now the arm.' It takes all of you to lift it, and she keeps hold of the release the whole time.",
     "level": 6,
     "town": "highpass",
     "unlock": "archive",
@@ -1172,6 +1240,14 @@
   "summit": {
     "id": "summit",
     "name": "The Price of a Keystone",
+    "titles": {
+      "approach": "Three Camps on the Glasswind",
+      "crisis": "The Woman in the Grey Coat"
+    },
+    "goals": {
+      "approach": "Bring them to one table"
+    },
+    "fought": "The agent folds up quietly, the way she did everything, and her seals go dull and drop off the witnesses' wrists. Bek is still sitting on the keystone. He never got up.",
     "level": 7,
     "town": "highpass",
     "unlock": "signal",
@@ -1405,6 +1481,14 @@
   "breach": {
     "id": "breach",
     "name": "The Quiet District",
+    "titles": {
+      "approach": "Behind the Bakery",
+      "crisis": "The Magistrate's Two Voices"
+    },
+    "goals": {
+      "approach": "Reach the square without waking the street"
+    },
+    "fought": "The tall bell-warden topples, and the magistrate's face in its bronze goes still. All down the street the echo-stones miss a beat, then another, then stop. Past the wall the mist stays where it is. People stand in their doorways, looking at their own hands.",
     "level": 8,
     "town": "highpass",
     "unlock": "summit",
@@ -1644,6 +1728,14 @@
   "beacon": {
     "id": "beacon",
     "name": "The Chorus at Dawn",
+    "titles": {
+      "approach": "Inside the Rings",
+      "crisis": "Corvane's Voice"
+    },
+    "goals": {
+      "approach": "Reach the cradle"
+    },
+    "fought": "The Single Voice stops in the middle of a word. The keystone drops into its cradle, and for one breath the rings hold nothing at all. Nobody, anywhere on the mountain, is being told anything.",
     "level": 9,
     "town": "highpass",
     "unlock": "breach",
@@ -1906,19 +1998,49 @@
   "trial": {
     "id": "trial",
     "name": "Oath of the Road",
+    "titles": {
+      "approach": "The Echo's Road",
+      "crisis": "The Gate Cracks"
+    },
+    "goals": {
+      "approach": "Walk it while they watch"
+    },
+    "fought": "The echo goes down on one knee, and then it is not there. The trainers do not clap. Hobday walks out onto the sand and looks at where your feet have been: every mark of them is between the echo and the gate.",
     "level": 10,
     "town": "highpass",
     "unlock": "beacon",
     "xp": 0,
     "gold": 0,
     "region": "The guild’s echo court",
-    "threat": "A supervised trial of judgment and technique. Failure has no gold penalty and can be retried; your class mastery cannot be lost to one bad roll.",
+    "threat": "Nobody is badly hurt in the echo court, and nobody is turned away for good. If it goes wrong you can come back tomorrow and try again.",
     "faction": "wardens",
-    "brief": "Show how you use your strength when victory and protection compete. Complete this trial to earn your class mastery. Your next branch, your second job, is chosen at level 20.",
-    "opening": "The trainers create an echo of the road you have traveled. Your companions stand beside you; behind a fragile gate, voices ask whether your next step will leave them behind.",
-    "clue": "The trial’s gate answers to a promise, not to force. Choose what you will be responsible for, and the echo lets go without being beaten.",
+    "brief": "The roadwardens' guild at Highpass will write you into its book as a master of your craft, if you can answer one question with a gate at your back. It is the same question every time. Nobody ever passed by being told the answer.",
+    "opening": [
+      {
+        "narrate": "The guild's echo court is a walled yard behind the smithy, with sand on the floor and a wooden gate at the far end that does not go anywhere. A small woman called Hobday is raking the sand. She has done it every morning for thirty years, and she does not stop to say hello."
+      },
+      {
+        "say": "Hobday",
+        "text": "That's where the people are. Behind there. They aren't real, so don't shout to them. You'll want to."
+      },
+      {
+        "narrate": "She sets three grey stones down along the wall, and they begin to hum. Behind the gate somebody coughs. Somebody else asks whether the wagons have come. You know that voice. It is one of the drivers from the toll road."
+      },
+      {
+        "narrate": "Then the echo walks out onto the sand. It has your coat on, and your way of standing. It looks at you as if it is a little sorry for you."
+      },
+      {
+        "say": "nessa",
+        "text": "Does it always look like that?"
+      },
+      {
+        "say": "Hobday",
+        "text": "It looks like whoever's asking. You can beat it, or you can mind the gate, and we'd like to see which. Everybody says they'll do both."
+      }
+    ],
+    "clue": "The gate answers to a promise, not to force. Say who you will answer for, and the echo has nothing left to fight you about.",
     "investigate": {
-      "label": "Discuss what the road taught you with your companions",
+      "label": "Ask the others what they remember of the road",
       "skill": "insight",
       "alt": [
         "history",
@@ -1926,7 +2048,7 @@
       ],
       "success": [
         {
-          "narrate": "The trainers dim the echo and leave you the bench by the gate. Nobody hurries you."
+          "narrate": "Hobday puts her hand flat on one of the stones, and the humming stops. There is a bench by the gate. She says to take as long as you like, and goes to see about the kettle."
         },
         {
           "say": "orin",
@@ -1971,12 +2093,12 @@
           }
         },
         {
-          "narrate": "Each of them is holding a different day of the road. Between them, the trial’s question gets smaller and sharper: not what you can do, but who you do it for."
+          "narrate": "Each of them has kept a different day of the road. Not one of them has picked a day when you won a fight."
         }
       ],
       "failure": [
         {
-          "narrate": "The trainers leave you the bench by the gate. It goes badly."
+          "narrate": "Hobday leaves you the bench by the gate, and goes to see about the kettle. It goes badly."
         },
         {
           "say": "orin",
@@ -2041,7 +2163,7 @@
       "hero": true
     },
     "route": {
-      "label": "Demonstrate your class technique on the approach",
+      "label": "Walk the course, and show them what you do best",
       "skill": "athletics",
       "alt": [
         "arcana",
@@ -2050,24 +2172,39 @@
         "medicine",
         "survival"
       ],
-      "success": "The trainers recognize a practiced technique used for a purpose. The gate responds.",
-      "failure": "The technique falters, and a trainer resets the echo. You learn from the miss and proceed without losing your path.",
+      "success": "You take the course at your own pace and in your own way. Hobday stops raking. She looks along the sand at where you have come from, and nods, once, as if somebody had told her and she had not believed them.",
+      "failure": "You are halfway along when your foot goes, and the whole course starts again from the beginning, humming. 'Everybody does that,' says Hobday. 'Go on from where you are.'",
       "hero": true
     },
-    "crisis": "The echo offers an easy victory while the gate behind it cracks. The trainers watch whether you pursue the enemy or take responsibility for the people in your care.",
+    "crisis": [
+      {
+        "narrate": "The echo comes at you, and stops, and drops its guard. One good blow would finish it. It can see that you know that."
+      },
+      {
+        "narrate": "Behind you the gate cracks, slowly, from top to bottom. The driver's voice says, quite calmly, that the hinge is going."
+      },
+      {
+        "narrate": "Hobday has put down the rake."
+      }
+    ],
     "peaceful": {
-      "label": "Name your responsibility and let the easy victory go",
+      "label": "Let the easy win go, and hold the gate together",
       "skill": "insight",
       "alt": [
-        "persuasion"
+        "persuasion",
+        "athletics",
+        "arcana",
+        "investigation",
+        "religion",
+        "survival"
       ],
-      "success": "You refuse the false choice. The echo bows and the gate opens; the trial recognizes your judgment.",
-      "failure": "The words are not enough. The trainers ask you to show the decision while the echo presses its attack.",
+      "success": "You turn your back on it. You get your shoulder under the hinge and feel the weight come down, and you wait to be hit. Nobody hits you. When you look round, the echo is standing there with its hands empty, and then it is only sand. 'Thank you,' says the driver's voice, sounding surprised, and then that has gone too.",
+      "failure": "You turn to the gate. But you look back over your shoulder on the way, and it sees you look. 'Go on, then,' says Hobday. 'Show me.' And the echo comes on.",
       "hero": true
     },
     "objective": {
-      "name": "Demonstrate responsibility under pressure",
-      "label": "Secure the trial gate",
+      "name": "Hold the gate until the echo gives up",
+      "label": "Hold the gate together",
       "description": "Three good rolls pass the trial. If you fail you can always try again; nothing is lost for good.",
       "skill": "athletics",
       "alt": [
@@ -2079,15 +2216,15 @@
       ],
       "target": 3,
       "deadline": 7,
-      "failText": "The trainers note that you ran late, and will want to talk about it. Finish the trial, or leave and try again; nothing is lost for good.",
-      "successText": "The gate holds. The trainers acknowledge the intent behind your technique."
+      "failText": "The gate leans, and goes over, and lies down in the sand. Hobday says you were late, and she would like a word about it afterwards. Beat the echo, or leave and try again another day; nothing is lost for good.",
+      "successText": "The gate holds. Hobday walks across and gives it a push with one hand, to be sure."
     },
     "foe": "oath-echo",
     "foeName": "Echo of the Unchosen Road",
     "enemyTheme": "trial",
     "after": [
       {
-        "narrate": "The echo is gone. The gate is still standing, and so are the people behind it. The trainers wait with the guild’s book open. The Oath of the Road is one sentence long, and they will not say it for you."
+        "narrate": "The echo is gone. There is nobody behind the gate, and there never was, and it is a while before any of you stops listening for them. Hobday takes the guild's book out from under her coat and finds the page. The Oath of the Road is one sentence long, and she will not say it for you."
       },
       {
         "say": "orin",
@@ -2110,7 +2247,7 @@
       {
         "id": "accept",
         "label": "Swear the Oath of the Road: for the people who cannot hold the road themselves",
-        "description": "Speak your oath. The guild records it, and the road remembers it. Every oath earns the same class mastery.",
+        "description": "Say it out loud, and the guild writes it down. Whichever you swear, you have passed.",
         "text": [
           {
             "narrate": "“I will hold the road for the people who cannot hold it themselves, and I will not leave them behind to win.”"
@@ -2120,7 +2257,7 @@
             "text": "Good."
           },
           {
-            "narrate": "The guild writes it down. Your second job is chosen at level 20. A relief convoy is stuck on the Highpass road and needs you now; the practice arena stays open for safe experiments."
+            "narrate": "Hobday writes it down, and blots it with her sleeve. There is a boy at the yard gate with snow on his boots, who has been told not to interrupt. A relief convoy is stuck on the Highpass road, he says, and could somebody come now. 'Go on,' says Hobday. 'The sand will be here if you want to practise.'"
           }
         ],
         "rep": {
@@ -2134,7 +2271,7 @@
       {
         "id": "companions",
         "label": "Swear the Oath of the Road: for the ones who walk it with you",
-        "description": "Speak your oath. The guild records it, and the road remembers it. Every oath earns the same class mastery.",
+        "description": "Say it out loud, and the guild writes it down. Whichever you swear, you have passed.",
         "text": [
           {
             "narrate": "“I will walk the road with the people beside me, and I will not ask them to go where I will not.”"
@@ -2144,7 +2281,7 @@
             "text": "You already don’t. You just never said it."
           },
           {
-            "narrate": "The guild writes it down. Your second job is chosen at level 20. A relief convoy is stuck on the Highpass road and needs you now; the practice arena stays open for safe experiments."
+            "narrate": "Hobday writes it down, and blots it with her sleeve. There is a boy at the yard gate with snow on his boots, who has been told not to interrupt. A relief convoy is stuck on the Highpass road, he says, and could somebody come now. 'Go on,' says Hobday. 'The sand will be here if you want to practise.'"
           }
         ],
         "rep": {
@@ -2158,7 +2295,7 @@
       {
         "id": "towns",
         "label": "Swear the Oath of the Road: for the towns, even when they cannot agree",
-        "description": "Speak your oath. The guild records it, and the road remembers it. Every oath earns the same class mastery.",
+        "description": "Say it out loud, and the guild writes it down. Whichever you swear, you have passed.",
         "text": [
           {
             "narrate": "“I will keep the road open for every town on it, and I will not choose which of them is worth saving.”"
@@ -2171,7 +2308,7 @@
             "narrate": "“Especially Fenmere.”"
           },
           {
-            "narrate": "The guild writes it down. Your second job is chosen at level 20. A relief convoy is stuck on the Highpass road and needs you now; the practice arena stays open for safe experiments."
+            "narrate": "Hobday writes it down, and blots it with her sleeve. There is a boy at the yard gate with snow on his boots, who has been told not to interrupt. A relief convoy is stuck on the Highpass road, he says, and could somebody come now. 'Go on,' says Hobday. 'The sand will be here if you want to practise.'"
           }
         ],
         "rep": {
@@ -2183,11 +2320,23 @@
         }
       }
     ],
-    "approach": "The trainers have laid out the echo’s road: a course built to show your technique, and beside it a plain path straight to the gate. Either is allowed. Both are watched."
+    "approach": "There are two ways across the sand. One is laid out with posts and ropes and chalk marks, so that people can show what they are good at. The other is just sand. Hobday says that she watches both.",
+    "direct": {
+      "label": "Walk straight across to the gate",
+      "text": "You walk straight across. Your boots leave one plain line of prints from the bench to the gate, and Hobday looks at it for some time."
+    }
   },
   "aftermath": {
     "id": "aftermath",
     "name": "The Road You Keep",
+    "titles": {
+      "approach": "The Shade of the Crates",
+      "crisis": "Who Will Answer for Them?"
+    },
+    "goals": {
+      "approach": "Get in before the shade moves"
+    },
+    "fought": "The bell-warden stops with one iron arm in the air. The order it has been repeating since the beacon fell runs down like a clock, and Oda has the first cart rolling before it is quite finished.",
     "level": 10,
     "town": "highpass",
     "unlock": "trial",
@@ -2197,7 +2346,7 @@
     "region": "The returning caravan road",
     "threat": "One of the iron chorus's last bell-wardens is holding a relief caravan at a gate. Ward Oil can affect its guards; a climbing kit reaches the emergency channel above the gate.",
     "faction": "trade",
-    "brief": "Take your new mastery onto the road. A bell-warden left over from the iron chorus has mistaken a relief convoy for an invading army, and the first free towns need the convoy's medicine.",
+    "brief": "A relief convoy is stuck at a gate on the Highpass road. The iron bell-warden that keeps the gate has taken a line of sick people and a load of medicine for an invading army, and nobody can tell it otherwise. The towns on the far side are waiting for what is in the crates.",
     "opening": [
       {
         "narrate": "Children have painted the convoy's crates with the signs of their towns. Ahead, at a gate of pale metal, a tall iron bell-warden is repeating an evacuation order that has been out of date since the beacon fell. Nobody told it. Nobody was left whose job it was to tell it."
@@ -2208,17 +2357,17 @@
     ],
     "clue": "The bell-warden still accepts the old roadwardens' oath of responsibility. Its own emergency channel can open the gate without waking anything else that answered to the chorus.",
     "investigate": {
-      "label": "Read the obsolete evacuation orders with the drivers",
+      "label": "Read the old orders on the gatepost with the drivers",
       "skill": "investigation",
       "alt": [
         "insight",
         "history"
       ],
-      "success": "The contradictory commands reveal an emergency channel. It was designed for a keeper who would take personal responsibility for admitting the convoy.",
-      "failure": "The exact wording is damaged, but the drivers remember a keeper’s oath. You know enough to challenge its orders, though not how to make it easy."
+      "success": "There are three orders nailed up, one on top of another, and the oldest is at the bottom. It says a keeper may open the gate from a channel up in the gallery, in an emergency, if the keeper will put their own name to everybody who comes through. It has never been taken down. It has only been covered up.",
+      "failure": "The bottom half of the oldest order has gone to mush. But one of the drivers had to learn it at school, and can give you most of it. A keeper. A name. Something about a gallery. Then he goes red, and says there was more."
     },
     "route": {
-      "label": "Reach the emergency channel above the gate",
+      "label": "Get up to the emergency channel above the gate",
       "skill": "athletics",
       "alt": [
         "sleightOfHand",
@@ -2228,10 +2377,21 @@
         "climbing-kit",
         "silk-rope"
       ],
-      "success": "The party reaches the channel before the guards can close the gallery. {Your new training makes the opening feel usable, not merely lucky.|@ finds the opening, and makes it look easy.}",
-      "failure": "A guard breaks the gallery brace. The party reaches the channel with injuries and without surprise."
+      "success": "{You go|@ goes} up what is left of the ladder and over the rail while the guards are still turning round, and {reach|reaches} down a hand for the next one.",
+      "failure": "A guard gets a hook into the brace of the gallery and leans on it. You arrive at the channel all together, along with the ladder, and there is nobody in the pass who does not know where you are."
     },
-    "crisis": "The bell-warden asks who will answer for the people beyond its gate. Its guards advance. You may offer a binding promise, disable the bell-warden, or work the channel while your companions keep the road open.",
+    "crisis": [
+      {
+        "narrate": "The bell-warden stops in the middle of its order. Its head comes round with a noise like a dry axle, and for the first time today it says something new."
+      },
+      {
+        "say": "The bell-warden",
+        "text": "Who will answer for these people?"
+      },
+      {
+        "narrate": "Its guards have begun to walk forward. Behind you Oda is telling the children to get under the cart, in the voice of somebody who would like them to think it is a game."
+      }
+    ],
     "peaceful": {
       "label": "Take responsibility for the convoy under the keepers’ oath",
       "skill": "persuasion",
@@ -2262,15 +2422,15 @@
           }
         },
         {
-          "narrate": "The bell-warden accepts a responsible keeper in place of a distant master. It opens the gate and records the convoy’s destination, not its obedience."
+          "narrate": "The bell-warden thinks about it for as long as it takes Oda to say a word the children should not hear. Then it steps to one side, and the gate goes up. 'Noted,' it says."
         }
       ],
-      "failure": "The damaged bell-warden refuses the oath. You must make room for the convoy before its guards enforce the old order.",
+      "failure": "'That name is not on the list,' says the bell-warden, and it goes back to the beginning of the order. The guards keep walking.",
       "hero": true
     },
     "objective": {
       "name": "Open the relief convoy’s route",
-      "label": "Release an emergency road channel",
+      "label": "Open the gate from the gallery",
       "description": "Four good rolls open the gate. Your new class mastery is among your combat actions: use it to buy whoever works the channel the time they need.",
       "skill": "athletics",
       "alt": [
@@ -2282,14 +2442,14 @@
       "target": 4,
       "deadline": 6,
       "failText": "The convoy loses a day’s supply while it waits. Open the road to get the medicine through; the delay will be remembered.",
-      "successText": "The convoy passes between lowered weapons. People see what your new title means before anyone announces it."
+      "successText": "The gate goes up with a shriek, and the convoy goes under it as fast as sick people can, between guards who have not been told what to do next. Oda counts the carts through, out loud, and then counts them again."
     },
     "foe": "last-command",
     "foeName": "The Last Bell-Warden",
     "enemyTheme": "construct",
     "after": [
       {
-        "narrate": "The convoy reaches the first settlement before dusk. Your mastery has faced something more demanding than a title ceremony: people depending on the way you choose to act."
+        "narrate": "The convoy is in the first village before dark. They put the sick in a barn that has a stove in it, and Oda goes round them once more with a lamp, and comes out, and sits down on the step. 'Same number,' she says. 'I've got the same number I had this morning.'"
       },
       {
         "narrate": "The drivers have news from over the mountains. High Warden Corvane has gone home to Vell. Nobody on the convoy knows what he will do there. Nobody is sorry he has gone."
@@ -2301,7 +2461,7 @@
         "label": "Leave local keepers in charge of the road",
         "text": [
           {
-            "narrate": "The convoy appoints a keeper from each town. Your party leaves a working agreement rather than another command."
+            "narrate": "Each town on the road picks somebody to keep the gate, and they draw straws for who sleeps in the gallery. Oda gets the short one. She says that she has slept in worse."
           },
           {
             "narrate": "On the road home a rider in Highpass colours meets the convoy. The towns are sending delegates to Highpass, and the first council of the free wards sits at the end of the week. Captain Sorrel wants your party there. She did not say why, which from Sorrel means she expects trouble."
@@ -2318,7 +2478,17 @@
         "label": "Found a voluntary road patrol with the companions",
         "text": [
           {
-            "narrate": "Your companions help volunteers agree on duties they can refuse or revise. The road belongs to those who keep it open."
+            "narrate": "Eleven people put their names down for the patrol before supper, and two of them can ride."
+          },
+          {
+            "say": "orin",
+            "text": "Nobody has to do this. Say that back to me."
+          },
+          {
+            "narrate": "They say it back to him.",
+            "when": {
+              "party": "orin"
+            }
           },
           {
             "narrate": "On the road home a rider in Highpass colours meets the convoy. The towns are sending delegates to Highpass, and the first council of the free wards sits at the end of the week. Captain Sorrel wants your party there. She did not say why, which from Sorrel means she expects trouble."
@@ -2386,6 +2556,14 @@
       "nessa"
     ],
     "name": "The Chair Problem",
+    "titles": {
+      "approach": "The Alarm at Sunset",
+      "crisis": "The Mist at the Palisade"
+    },
+    "goals": {
+      "approach": "Reach the camp below the ward"
+    },
+    "fought": "The last of the shapes comes apart on the palisade. The ward is still ringing at a third of its strength, and the mist draws back down the pass all the same, slowly, like something that can wait. Up in the gate arch five delegates are still arguing.",
     "level": 10,
     "town": "highpass",
     "unlock": "aftermath",
@@ -2891,6 +3069,14 @@
     "id": "fenmere",
     "book": 2,
     "name": "Fenmere Under the Gloam",
+    "titles": {
+      "approach": "The Miller's House",
+      "crisis": "The White Field Climbs"
+    },
+    "goals": {
+      "approach": "Bring in the two families still below"
+    },
+    "fought": "The last of them stops an arm's length from the churchyard wall and comes apart into ordinary frost. Behind you Ilka is still singing. Her voice cracked some time ago and she has not stopped, and the white field lies down at the wall and comes no further.",
     "level": 11,
     "town": "highpass",
     "unlock": "chairs",
@@ -3223,6 +3409,20 @@
       "orin"
     ],
     "name": "The Long Road South",
+    "titles": {
+      "approach": "The Cabbages at Kell's Bridge",
+      "crisis": "Brask's Line"
+    },
+    "goals": {
+      "approach": "Get across and find Hal"
+    },
+    "where": {
+      "start": "Briarwatch, on the way to the south road",
+      "approach": "The old beacon station on the south road",
+      "crisis": "Kell's Bridge, on the south road",
+      "after": "The beacon station at Kell's Bridge"
+    },
+    "fought": "Brask sits down in the road with his helmet in his lap. What is left of his line looks at him, and then at Hal, and the weapons go down on the planks one at a time. Nobody is dead. Hal counts twice to be sure.",
     "level": 12,
     "town": "briarwatch",
     "unlock": "fenmere",
@@ -3649,6 +3849,14 @@
     "id": "harbour",
     "book": 2,
     "name": "The Harbour Bell",
+    "titles": {
+      "approach": "Four Bravos and a Bell-Pull",
+      "crisis": "The Quartermaster in the Chair"
+    },
+    "goals": {
+      "approach": "Find where they are keeping Iona"
+    },
+    "fought": "Coyle goes down among the finished lamps and does not get up to argue. 'Somebody will be sending the guild a bill for those,' says Iona, while the rope is cut. 'What time is it?' It is twenty to nine. You run.",
     "level": 13,
     "town": "merrowgate",
     "unlock": "southroad",
@@ -4134,6 +4342,14 @@
       "maren"
     ],
     "name": "The Last Name on the List",
+    "titles": {
+      "approach": "Half the Lamps Are Dark",
+      "crisis": "White on the Tide Steps"
+    },
+    "goals": {
+      "approach": "Be at the door when the mist comes"
+    },
+    "fought": "What came up the steps loses its hold on the stone and goes out with the tide. The shutters are thick with frost on one side and wet on the other. In the long room thirty people are still telling each other their names.",
     "level": 14,
     "town": "merrowgate",
     "unlock": "harbour",
@@ -4468,6 +4684,14 @@
     "id": "hollin",
     "book": 2,
     "name": "Hollin's Reach",
+    "titles": {
+      "approach": "The Frosted Streets",
+      "crisis": "That Night, Eleven Years Ago"
+    },
+    "goals": {
+      "approach": "Find out what happened here"
+    },
+    "fought": "You fight the fire down the stair and out along the street, and it was never going to matter, because it has already happened. Then there is nothing left of that night to burn. The lamps go out in the hall. The long table is empty, and your hands smell of smoke.",
     "level": 15,
     "town": "merrowgate",
     "unlock": "keeper",
@@ -4796,6 +5020,14 @@
       "nessa"
     ],
     "name": "Cinder Fold",
+    "titles": {
+      "approach": "The Oldest Galleries",
+      "crisis": "The Lid Breathes"
+    },
+    "goals": {
+      "approach": "Follow the small bells down"
+    },
+    "fought": "What was holding the lid lets go of it. The iron drops the last finger's width with a sound you feel in your knees, and the nine first wards ring on, slower now, the way people breathe after running.",
     "level": 16,
     "town": "cinderfold",
     "unlock": "hollin",
@@ -5202,6 +5434,14 @@
     "id": "vote",
     "book": 2,
     "name": "The Vote",
+    "titles": {
+      "approach": "Torches in the Snow",
+      "crisis": "The Shouting Starts"
+    },
+    "goals": {
+      "approach": "Find out what the carters are here for"
+    },
+    "fought": "The last of the hired carters goes off down the Ashford road holding his ear. Somebody stands the torch up again. Nobody who came to vote has gone home. Aveline finds her place on the page with one finger, and starts again from the beginning.",
     "level": 17,
     "town": "briarwatch",
     "unlock": "cinderfold",
@@ -5570,6 +5810,14 @@
       "nessa"
     ],
     "name": "The Mother Bell",
+    "titles": {
+      "approach": "Elske at the Rope",
+      "crisis": "One by One, the Bells Stop"
+    },
+    "goals": {
+      "approach": "Stop her before she rings"
+    },
+    "fought": "The captain of bravos goes down in the doorway, and the men behind him find they were not paid enough to climb over him. Behind you a rope creaks. Elske Marrow has let go of it, and one after another, a long way off, the other bells begin again.",
     "level": 18,
     "town": "cinderfold",
     "unlock": "vote",
@@ -6060,6 +6308,14 @@
       "nessa"
     ],
     "name": "The Second Oath",
+    "titles": {
+      "approach": "The Middle of the Circle",
+      "crisis": "One Voice Again"
+    },
+    "goals": {
+      "approach": "Say who the hero answers to"
+    },
+    "fought": "The note breaks up into nine, and then into nobody can say how many, and then it is only an old bell settling on its beam. In the quiet Elske says, very clearly, 'I withdraw it,' and the whole room breathes out.",
     "level": 19,
     "town": "cinderfold",
     "unlock": "motherbell",
@@ -6552,6 +6808,14 @@
     "book": 3,
     "part": 1,
     "name": "The Letter from Vell",
+    "titles": {
+      "approach": "The Cart in the Forge Yard",
+      "crisis": "White in the Lanes"
+    },
+    "goals": {
+      "approach": "Be ready when the light goes"
+    },
+    "fought": "The frost horse goes to its knees in the lane and does not get up. The rest of them have turned round. They are walking back to the forge yard, toward the sound of two bells, and Dera is waiting there with the forge doors open.",
     "level": 20,
     "town": "briarwatch",
     "unlock": "oath",
@@ -7232,6 +7496,14 @@
     "book": 3,
     "part": 1,
     "name": "Sable's Rite",
+    "titles": {
+      "approach": "Footsteps in the Wall",
+      "crisis": "The Drain under the Ledger Room"
+    },
+    "goals": {
+      "approach": "Find out who wants the rite"
+    },
+    "fought": "Wend sits down on the ledger-room floor with his pleasant voice gone, and his men lay their cudgels beside him in a row. The guide never raised a hand to anyone. The ledger has not left the room, and all eleven pages are in it.",
     "level": 21,
     "town": "highpass",
     "unlock": "b3-letter",
@@ -7933,6 +8205,14 @@
     "book": 3,
     "part": 1,
     "name": "The Pass in Spring",
+    "titles": {
+      "approach": "Six Hundred at the Gate",
+      "crisis": "What Is in the Carts"
+    },
+    "goals": {
+      "approach": "Find out why the white has stopped"
+    },
+    "fought": "What rose from the carts comes apart over the braziers. After that nobody has to be asked. They bring up the sacks themselves, and the blankets, and the barrows, and last of all Hanne Ostrow puts her sister's cradle on the fire and stands there until it has caught.",
     "level": 22,
     "town": "highpass",
     "unlock": "b3-rite",
@@ -8534,6 +8814,14 @@
     "book": 3,
     "part": 1,
     "name": "The Last Roof",
+    "titles": {
+      "approach": "The Last of the Oil",
+      "crisis": "Mill Street Goes Dark"
+    },
+    "goals": {
+      "approach": "Learn how high the white comes"
+    },
+    "fought": "The last shape on the planks tips over the gutter without a sound. Behind you a long string of lamps is going up the Vell road, and Mags Peller is at the cooper's ladder, counting heads out loud. She gets to three hundred. She counts again.",
     "level": 23,
     "town": "saltwick",
     "unlock": "b3-pass",
@@ -9399,6 +9687,14 @@
     "book": 3,
     "part": 1,
     "name": "The Casting Yard",
+    "titles": {
+      "approach": "Three Locks",
+      "crisis": "The Dead Middle of the Night"
+    },
+    "goals": {
+      "approach": "Find out who wants them opened"
+    },
+    "fought": "The lieutenant is sitting on the flags, winded, with his hat off. Oswin Pike takes the three keys back one at a time, and puts each of them in its own place on his belt. Then he bends down in his nightshirt and picks up his lamp.",
     "level": 24,
     "town": "vell",
     "unlock": "b3-saltwick",
@@ -10185,6 +10481,14 @@
     "book": 3,
     "part": 1,
     "name": "The Witness",
+    "titles": {
+      "approach": "The Table in the Yard",
+      "crisis": "Hesk on the Iron Step"
+    },
+    "goals": {
+      "approach": "See that she is let finish"
+    },
+    "fought": "The wardens' men pick up their own and go. Nobody cheers. Maren sets the table back on its legs, and then the two chairs, and sits down in one of them, and waits for somebody to take the other.",
     "level": 25,
     "town": "vell",
     "unlock": "b3-vell",
@@ -10911,6 +11215,14 @@
     "book": 3,
     "part": 1,
     "name": "Home for Help",
+    "titles": {
+      "approach": "Market Day",
+      "crisis": "The White by the Well"
+    },
+    "goals": {
+      "approach": "Find the cold before the crowd does"
+    },
+    "fought": "The last of the shapes folds up by the well, and Dera puts a brand to the cart before anything else can climb out of it. A man from the farms is standing in the mill lane with a hay-fork, looking at it as if somebody else had put it in his hands.",
     "level": 26,
     "town": "briarwatch",
     "unlock": "b3-witness",
@@ -11663,6 +11975,14 @@
     "book": 3,
     "part": 1,
     "name": "The Quiet Bells",
+    "titles": {
+      "approach": "Thirty-One Iron Bells",
+      "crisis": "Page Six"
+    },
+    "goals": {
+      "approach": "Reach Hesk before he reads"
+    },
+    "fought": "The last of the grey shapes rings like a dropped pan and is gone. The light drains back down the chalk lines and out through the floor, and Hesk is not reading any more. In the quiet the bells begin to talk, very low, each in its own voice.",
     "level": 27,
     "town": "vell",
     "unlock": "b3-home",
@@ -12234,6 +12554,14 @@
     "book": 3,
     "part": 1,
     "name": "The Great Bell of Vell",
+    "titles": {
+      "approach": "The Red Yard",
+      "crisis": "The Names on the Pit Stair"
+    },
+    "goals": {
+      "approach": "Reach Corvane before the casting"
+    },
+    "fought": "The great shape breaks on the heat of the pit, and for a moment all its faces are nearly somebody. Then it is only frost on hot stone, hissing. Corvane has stopped reading. His guard have turned their pikes round to face the gate.",
     "level": 28,
     "town": "vell",
     "unlock": "b3-vault",
@@ -13014,6 +13342,14 @@
     "book": 3,
     "part": 1,
     "name": "What Was Paid",
+    "titles": {
+      "approach": "Camp at the Last Stone",
+      "crisis": "Hesk by Firelight"
+    },
+    "goals": {
+      "approach": "Get to Hesk past three hundred men"
+    },
+    "fought": "Hesk's sword goes ringing across the road, and he does not go after it. He sits down on the plinth of the echo-stone with his arm in his lap. Three hundred men look at him, and not one of them steps forward.",
     "level": 29,
     "town": "vell",
     "unlock": "b3-greatbell",

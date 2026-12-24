@@ -4,6 +4,39 @@ The game version is still **4.1.0-alpha.3**; each playtest release is tagged by
 its commit (`playtest-<commit>`). Entries are grouped by date, newest first, with
 the pull requests that made them.
 
+## What a new player asked for (24 December 2026)
+
+A fresh player went from level 1 to 71 and wrote down what they loved and what
+bothered them. Eleven changes were approved. No rule or number changed except the
+peaceful ways in the job trials, and older saves open as before.
+
+- **The first adventure has its ending.** It used to stop with one sentence. Now it
+  closes on a scene in the vault, one for each of the four ways it can end: Sable's
+  last words, what becomes of the bell-warden, and the bell heard from below.
+- **Seventy chapters, seventy last lines.** Every fight won used to end with the same
+  sentence. Each chapter now has its own.
+- **The written story ends on a page.** After Book Two, Aveline reads back what you
+  decided and who remembers it. The note about the AI game master is small print
+  under the page.
+- **A roll that starts a fight is shown**, with what went wrong, at the top of the
+  first page of the fight.
+- **Job trials are fair to every class.** For some heroes the peaceful way stood at 0%.
+  Now every class and branch has at least about one chance in ten unprepared, one in
+  four prepared, by something it is trained in. The fights are the same.
+- **Towns notice.** Briarwatch, Highpass and Ashford greet you by the season and by
+  what has happened since.
+- **Companions ask for help when their chapter is within reach**, not three chapters
+  early. If it is already behind you they speak of that instead.
+- **Oath of the Road and The Road You Keep** are rewritten, with people in them.
+- **Small faults in the story.** The lookout says her name before anyone uses it.
+  Maren speaks of the verse only when you can use it. Nothing burns at the gatehouse
+  before the fire. Fenmere puts its pitchforks down once Old Snapjaw is dead. Aveline
+  no longer pays "what was agreed" when nothing was.
+- **On the page.** Headings no longer repeat the button you pressed. A talk says only
+  that there is no roll. The first tip leaves after the first roll. What a short rest
+  did is said under the button and not over the story. Kell's Bridge looks like a
+  bridge.
+
 ## The last move is never missing from the autosave (24 December 2026)
 
 - The full version of the game answers a move first and writes the autosave just

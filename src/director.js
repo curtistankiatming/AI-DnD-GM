@@ -374,12 +374,48 @@ function trialAvailability(state) {
   if (open(state).some(q => q.trial === kind)) return 'Your trial is already on the notice board.';
   return null;
 }
-// The written trial, used when the AI game master is off. Each branch's trial
-// tests what that job is about.
+// The written trial, used when the AI game master is off. Each class is tested
+// on its own craft: the way there, the marker, and a way to pass without a
+// fight that uses something the class is trained in. {judge} is the examiner
+// or the legend.
 const TRIAL_SKILLS = {
-  fighter: ['athletics', 'intimidation', 'athletics'], rogue: ['stealth', 'deception', 'sleightOfHand'], wizard: ['arcana', 'investigation', 'arcana'],
-  cleric: ['religion', 'insight', 'medicine'], ranger: ['survival', 'perception', 'nature'], bard: ['performance', 'persuasion', 'history']
+  fighter: ['athletics', 'athletics'], rogue: ['stealth', 'sleightOfHand'], wizard: ['arcana', 'arcana'],
+  cleric: ['religion', 'medicine'], ranger: ['survival', 'nature'], bard: ['performance', 'history']
 };
+const TRIAL_PEACE = {
+  fighter: {
+    skill: 'athletics', alt: ['intimidation', 'perception'], label: 'Stand your ground and let the {judge} try to move you',
+    success: "The {judge} puts a shoulder to you, and then the same shoulder with a run-up. When it is over your heels have made two grooves in the sand, and that is all. 'Well,' the {judge} says, out of breath, and puts the weapon down. 'That's the job.'",
+    failure: 'You go back one step. It is only one, but the {judge} has seen it, and picks up the weapon.'
+  },
+  rogue: {
+    skill: 'stealth', alt: ['sleightOfHand', 'investigation'], label: "Give the {judge} back their own keys",
+    success: "You hold out a ring of keys. The {judge} looks at it, and then goes through every pocket, slowly. 'When?' You say it was at the gate, during the speech. The {judge} puts the weapon down to put the keys away, and does not pick it up again.",
+    failure: "A hand closes on your wrist before the keys are clear of the pocket. 'Nearly,' says the {judge}, and lets go, and steps back, and draws."
+  },
+  wizard: {
+    skill: 'arcana', alt: ['investigation', 'history'], label: 'Finish the working chalked on the floor of the circle',
+    success: "Somebody began it a long time ago and stopped at the fourth line. You rub out the third and write it again, and after that the rest follows. The {judge} reads it twice through. 'The third,' the {judge} says. 'All these years I've been looking at the fourth.'",
+    failure: 'The last line will not come out even, and the chalk goes hot in your fingers. The {judge} waits until you have put it down before drawing. That much is only manners.'
+  },
+  cleric: {
+    skill: 'medicine', alt: ['religion', 'insight'], label: 'Ask the {judge} to sit down and show you that arm',
+    success: "It was set badly, a long time ago, by somebody in a hurry. You say so, and you say what ought to be done about it. The {judge} sits on the edge of the circle with one sleeve rolled up and hears all of it, and only afterwards seems to remember that there was going to be a fight. 'No,' the {judge} says. 'I think that was it.'",
+    failure: "The {judge} lets you look. 'They all tell me that,' the {judge} says, and rolls the sleeve down, and stands up, and lifts the weapon with that arm to show you."
+  },
+  ranger: {
+    skill: 'survival', alt: ['perception', 'nature'], label: 'Read the ground, and say who has stood here today',
+    success: "Two foxes. A boy with a broom. And somebody heavy, before it was light, who stood on this spot for a long time and kept shifting from foot to foot. The {judge} looks at the sand. 'I was nervous,' the {judge} says. 'I'd hoped it didn't show.'",
+    failure: "You get the foxes, and the boy with the broom. 'And me,' says somebody, an arm's length behind you. You never heard the {judge} move. The weapon is already out."
+  },
+  bard: {
+    skill: 'persuasion', alt: ['performance', 'history'], label: 'Tell the {judge} the story of how they earned the name',
+    success: "You tell it the way it was told to you, with the rain left in and the brave speech left out. The {judge} listens, looking at the ground. 'Who told you about the horse?' the {judge} says at last, and there is no fight after that.",
+    failure: "You tell it well. But it was another year, and another bridge, and the {judge} was not there. 'I liked it, though,' the {judge} says, and draws."
+  }
+};
+// What the hero looks at to find out how the last candidate failed.
+const TRIAL_EYE = { fighter: 'perception', rogue: 'investigation', wizard: 'investigation', cleric: 'medicine', ranger: 'perception', bard: 'persuasion' };
 const TRIAL_PLACES = {
   third: { region: 'The Proving Ground beyond the old border road', ground: 'the Proving Ground', judges: 'elders', judge: 'examiner' },
   fourth: { region: 'The Hall of Legends above the Highpass peaks', ground: 'the Hall of Legends', judges: 'legends of old', judge: 'legend' }
@@ -387,19 +423,19 @@ const TRIAL_PLACES = {
 // 'a' or 'an' before a job or judge name (an Aegis Paragon, an examiner).
 const article = (word) => `${/^[aeiou]/i.test(String(word)) ? 'an' : 'a'} ${word}`;
 function writtenTrial(state, kind = P.nextTrial(state.player) || 'third') {
-  const b = P.branchOf(state.player), [route, peace, obj] = TRIAL_SKILLS[state.player.classId] || TRIAL_SKILLS.fighter;
+  const b = P.branchOf(state.player), classId = TRIAL_PEACE[state.player.classId] ? state.player.classId : 'fighter', [route, obj] = TRIAL_SKILLS[classId], peace = TRIAL_PEACE[classId];
   const hero = state.player.name, from = kind === 'fourth' ? b.third : b.name, to = b[kind], at = TRIAL_PLACES[kind];
-  const Judge = at.judge[0].toUpperCase() + at.judge.slice(1);
+  const Judge = at.judge[0].toUpperCase() + at.judge.slice(1), named = line => line.replaceAll('{judge}', at.judge);
   return {
     name: `The ${to} Trial`, region: at.region, faction: 'wardens',
     brief: `The ${at.judges} of the ${b.name} path have named ${hero} a candidate. Pass their trial to rise from ${from} to ${to}.`,
     threat: `The trial ends with ${article(at.judge)} who fights the way ${article(to)} must: ${b.style.toLowerCase()}`,
     opening: `${framing(state, kind)}Banners of every ${from} who came before line the road to ${at.ground}. ${article(at.judge).replace(/^a/, 'A')} waits at the gate.`,
     clue: `The ${at.judges} care less about winning than about how ${article(to)} wins.`,
-    investigate: { label: `Hear the ${at.judges} out`, skill: 'insight', alt: ['history', 'persuasion'], success: 'They tell you what the last candidate got wrong.', failure: 'They say little, but you learn the order of the trials.' },
+    investigate: { label: 'Find out what the last candidate got wrong', skill: 'insight', alt: [TRIAL_EYE[classId], 'history'], success: 'The boy who sweeps the circle shows you where the last one stood, and then where they ought to have stood. It is about a yard to the left.', failure: 'The boy who sweeps the circle says he only sweeps. But he has not swept yet today, and the marks in the sand tell you what order things happen in.' },
     route: { label: `Walk the road to ${at.ground}`, skill: route, alt: ['athletics', 'survival'], tools: [], success: 'You reach the final circle with strength to spare.', failure: 'The road takes its toll, but you reach the final circle.' },
     crisis: `The final ${at.judge} steps into the circle. ${b.style} Show that you are ready.`,
-    peaceful: { label: `Answer the ${at.judge} with the creed of your path`, skill: peace, alt: ['persuasion', 'insight'], success: `The ${at.judge} lowers their weapon and bows.`, failure: `The ${at.judge} shakes their head and raises their weapon.` },
+    peaceful: { label: named(peace.label), skill: peace.skill, alt: peace.alt, success: named(peace.success), failure: named(peace.failure) },
     objective: { name: 'The trial marker', label: 'Claim the trial marker', description: `Take the marker from the centre of the circle while the ${at.judge} watches.`, skill: obj, alt: ['athletics', 'acrobatics'], failText: `The marker slips away; the ${at.judge} presses on.`, successText: 'The marker is yours.' },
     foeName: `The ${to} ${Judge}`, enemyTheme: 'soldier',
     after: `The ${at.judges} gather. The banner of the ${to} is yours to carry.`,

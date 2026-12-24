@@ -165,7 +165,8 @@ test('written lines can depend on which books this session may read', () => {
   const end = STORY_NODES['scene-oath-epilogue-end'] || Object.values(STORY_NODES).find((n) => (n.dialogue || []).some((l) => /end of the written story/.test(l.narration || '')));
   assert.ok(end, 'The Book Two epilogue ends on a line about what comes next.');
   const lines = end.dialogue.filter((l) => l.when && ('access' in l.when || 'notAccess' in l.when));
-  assert.equal(lines.length, 2);
+  assert.deepEqual([...new Set(lines.map((l) => l.when.access ?? l.when.notAccess))], [3], 'Only Book Three makes a difference here.');
+  assert.ok(lines.some((l) => 'access' in l.when) && lines.some((l) => 'notAccess' in l.when), 'There is a word for both.');
   const { liveLines } = require('../src/expansion');
   const lines3 = [{ narrate: 'a', when: { notAccess: 3 } }, { narrate: 'b', when: { access: 2 } }];
   const s = ready('oath');

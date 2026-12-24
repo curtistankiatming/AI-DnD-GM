@@ -1312,7 +1312,7 @@ function finishCombat(state,result,rng,events){
     const qid=encounter.questId;
     state.story.flags[`method:${qid}`]=result==='objective'?'objective':'force';
     if(result==='setback'){(state.world.progress[qid]||={}).setback=true;state.world.setbacks++;}
-    const text=c.objective.failed&&result==='objective'?`${c.objective.name}: done, but late. What the delay cost still stands.`:c.objective.failed?`${c.objective.failText} The fight itself is over.`:result==='objective'?c.objective.successText:result==='setback'?c.objective.failText:`The fight is won, and with nobody left to stop you the job is finished. ${c.objective.name}: done.`;
+    const text=c.objective.failed&&result==='objective'?`${c.objective.name}: done, but late. What the delay cost still stands.`:c.objective.failed?`${c.objective.failText} The fight itself is over.`:result==='objective'?c.objective.successText:result==='setback'?c.objective.failText:encounter.fought||`The fight is won, and with nobody left to stop you the job is finished. ${c.objective.name}: done.`;
     events.push({type:'objective',tone:result==='setback'?'warning':'good',text});
     if(!state.story.flags[`won:${encounter.id}`]){W.awardBattleXp(state,qid,events,{awardXp});W.awardChapterBattleXp(state,qid,events,{awardXp},flagScale(state,encounter));}
     state.story.lastOutcome={kind:'combatVictory',title:name,text};
