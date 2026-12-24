@@ -15,8 +15,8 @@ On other systems, run "npm install" once and then "npm start".
 
 PLAY WITH THE CLAUDE AI GAME MASTER (optional, recommended)
 With Claude on, you can type anything you want to try, Claude narrates the
-story, and after the first story it can write new adventures for you. The game
-still rolls the dice and tracks items, gold and experience.
+story, and it can write side quests and new adventures for you. The game still
+rolls the dice and tracks items, gold and experience.
 1. Get an API key from console.anthropic.com, under API keys. Usage is billed
    to your Anthropic account.
 2. Press "Add an AI game master" on the title page, paste the key into the box
@@ -24,7 +24,7 @@ still rolls the dice and tracks items, gold and experience.
    (Already playing? Open Settings, then "Set up an AI game master".)
 The key stays on this computer in a private file and is never put in a save.
 Without a key the game works fully offline with its written story and choices.
-A local model server can be used instead of Claude; see GAME-GUIDE.md.
+OpenAI or a local model server can be used instead of Claude; see GAME-GUIDE.md.
 EVALUATE-MODEL.bat offers a guided three-prompt test for a local model.
 
 NO-INSTALL BROWSER EDITION
@@ -34,16 +34,19 @@ edition never calls an AI model. To build it from source, run
 "npm run build:public" and open dist-public/briarwatch-playtest.html.
 
 UPDATING FROM AN OLDER VERSION
-Back up the old installation and export a JSON save before updating or changing
+Back up the old installation before updating. In the browser edition, use
+Settings, "This game", "Save a backup file" before updating or changing
 browsers. Do not overwrite old files or publish saves or credentials. Keep the
 local server and any model private; neither is a secure public service.
 
 WHAT IS IN THE GAME
-The written campaign runs from level 1 to 10 and ends with the Oath of the
-Road trial. Heroes then grow to level 100 through jobs: a 2nd job at level 20
-(three branches per class), a 3rd job at 40 and a 4th job at 70, each unlocked
-by a trial, with an ultimate skill at 100. After that, renown ranks continue
-without end. Lantern Road is an optional journey in Briarwatch with lasting
-consequences. The journal remembers confirmed facts, promises and leads. With
-Claude on, the AI game master writes new adventures after the bell
-investigation; you choose Normal, Hard or Heroic before each one.
+The written campaign runs from level 1 to 20 in two books. Book One ends at
+level 10 with the Oath of the Road trial and what comes after it; Book Two ends
+at level 20 with the 2nd job (three branches per class). Heroes then grow to
+level 100: a 3rd job at 40 and a 4th job at 70, each unlocked by a trial, with
+an ultimate skill at 100. After that, renown ranks continue without end.
+Lantern Road is an optional journey in Briarwatch with lasting consequences.
+The journal remembers confirmed facts, promises and leads. With an AI game
+master on, you can ask for small side quests after the bell investigation, and
+for full adventures of your own once the written story is finished. You choose
+Normal, Hard or Heroic before each one.

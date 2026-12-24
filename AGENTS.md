@@ -85,10 +85,10 @@
   and new AI calls must use the request's provider, not the shared one.
 - Keep save schema compatibility explicit. Use an OS temporary SAVE_DIR for all
   HTTP tests; never touch real saves or include them in commits/releases.
-- Authored content is levels 1–10; the cap is 100, reached through AI-directed
-  adventures. XP rewards are shares of the current level (`src/xp.js`); growth
-  past level 20 is bounded (proficiency +6, enemy AC/attacks/DCs stop at their
-  level-20 values). After 100, with the 4th job, XP earns renown ranks with capped boons
+- Authored content is levels 1–20 (Books One and Two; Books Three and Four are
+  written but hidden); the cap is 100, reached through AI-directed adventures.
+  XP rewards are shares of the current level (`src/xp.js`); growth past level
+  20 is bounded (proficiency +6, enemy AC/attacks/DCs stop at their level-20 values). After 100, with the 4th job, XP earns renown ranks with capped boons
   (`src/progression.js`). Job skills (class mastery at 10, 1st-job skills at
   13/16, three 2nd-job branches per class with skills at 20/25/30/35, and each
   branch's 3rd job at 40/48/56/64 as `thirdSkills` and 4th job at 70/80/90/100 as

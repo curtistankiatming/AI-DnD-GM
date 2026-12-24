@@ -4,7 +4,19 @@ The game version is still **4.1.0-alpha.3**; each playtest release is tagged by
 its commit (`playtest-<commit>`). Entries are grouped by date, newest first, with
 the pull requests that made them.
 
-## A new look and a new flow (23 December 2026)
+## Guides brought up to date, and the practice list (24 December 2026)
+
+- After the redesign the README, the game guide, START-HERE, the status page and the
+  public testing page were checked against the game. They now name both open books
+  (levels 1 to 20), five towns, OpenAI beside Claude, the present names of the
+  buttons, and the present numbers for new adventures.
+- **Practice heroes in the browser download.** The list of places to start named 70
+  chapters, and 56 of them could not be started: the 50 chapters of Books Three and
+  Four, which are not switched on yet, and six of Book Two, whose towns stayed
+  closed. The list now holds the 20 open chapters, and every one can be started.
+  A practice hero is introduced in plain words.
+
+## A new look and a new flow (23 December 2026, PR #128)
 
 - Curtis: "review the UI UX of the game, do a full redesign". Every page was
   rebuilt. The rules, the story, the numbers and your saves are the same.
