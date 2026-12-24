@@ -65,9 +65,11 @@ for(const [label,reply,pattern]of [
   assert.equal(ai.status().busy,false);
 });
 test('cancelling a Claude request aborts it and frees the service',async t=>{
-  let seen;const client={factory:()=>({beta:{messages:{create:(_b,opts)=>{seen=opts.signal;return new Promise((_r,reject)=>opts.signal.addEventListener('abort',()=>reject(new Error('aborted')),{once:true}));}}}})};
+  let seen,arrive;const arrived=new Promise(r=>{arrive=r;});
+  const client={factory:()=>({beta:{messages:{create:(_b,opts)=>{seen=opts.signal;arrive();return new Promise((_r,reject)=>opts.signal.addEventListener('abort',()=>reject(new Error('aborted')),{once:true}));}}}})};
   const {ai}=await service(t,client);const pending=ai.complete({system:'s',prompt:'p'});
-  await new Promise(r=>setImmediate(r));
+  // The second request may only start once the first one holds the service: both read the settings file first.
+  await arrived;
   await assert.rejects(ai.complete({system:'s',prompt:'again'}),/busy/);
   assert.equal(ai.cancel(),true);await assert.rejects(pending,/cancelled/);assert.equal(seen.aborted,true);assert.equal(ai.status().busy,false);
 });
